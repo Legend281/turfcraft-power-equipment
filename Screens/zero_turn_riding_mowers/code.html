@@ -1,0 +1,708 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zero-Turn &amp; Riding Mowers — TurfCraft Power Equipment</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#173F2B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CFFBDE',
+        'on-primary-container': '#0E3724',
+        'secondary': '#244F37',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFCDB',
+        'on-secondary-container': '#0A3822',
+        'accent': '#A5C76A',
+        'on-accent': '#171C19',
+        'accent-container': '#D9FD9A',
+        'on-accent-container': '#233600',
+        'charcoal': '#171C19',
+        'on-charcoal': '#F7F8F5',
+        'background': '#F7F8F5',
+        'on-background': '#171C19',
+        'surface': '#FFFFFF',
+        'on-surface': '#171C19',
+        'surface-container-low': '#F7F8F5',
+        'surface-container': '#EBF3EB',
+        'surface-container-high': '#DDE5DD',
+        'on-surface-variant': '#58605B',
+        'muted-text': '#737B75',
+        'outline': '#8B938C',
+        'outline-variant': '#DDE4DD',
+        'success': '#244F37',
+        'on-success': '#FFFFFF',
+        'warning': '#854D0E',
+        'on-warning': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '72px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['42px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Promotional Announcement Bar -->
+    <div class="bg-charcoal text-on-charcoal border-b border-secondary">
+      <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin py-2 flex flex-wrap items-center justify-between gap-gutter-sm">
+        <p class="font-body text-body-sm text-on-charcoal text-balance">
+          <span class="font-label text-label-sm text-accent uppercase mr-gutter-sm">Spring Fleet Event</span>
+          Free ground shipping on OEM replacement parts over $99 · Same-day dispatch before 3 PM EST
+        </p>
+        <div class="hidden md:flex items-center gap-gutter-lg font-body text-body-sm text-on-charcoal">
+          <span class="inline-flex items-center gap-gutter-xs tabular-nums">
+            <span class="material-symbols-outlined text-title-sm text-accent" aria-hidden="true">call</span>
+            (419) 555-0184
+          </span>
+          <a href="#order-tracking" class="underline hover:text-accent transition-colors duration-state-change ease-state-change">Order Tracking</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary Header & Navigation -->
+    <header class="sticky top-0 z-40 bg-surface border-b border-outline-variant">
+      <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+        <div class="flex items-center justify-between gap-gutter-md py-gutter-md">
+          <a href="../homepage/Homepage.html" class="flex items-center gap-gutter-sm shrink-0">
+            <div class="w-9 h-9 bg-primary text-accent rounded flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">agriculture</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-lg text-on-surface tracking-tight leading-none">TURFCRAFT</span>
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">Power Equipment</span>
+            </div>
+          </a>
+
+          <div class="hidden lg:flex flex-1 max-w-xl">
+            <label class="relative flex items-center w-full">
+              <span class="sr-only">Search mowers, OEM part numbers, or SKUs</span>
+              <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+              <input type="search" placeholder="Search mowers, OEM part numbers (e.g. 539112057), or engines..." class="w-full pl-10 pr-24 py-2.5 bg-surface-container-low text-on-surface font-body text-body-md placeholder:text-on-surface-variant border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <button type="button" class="absolute right-1.5 px-gutter-md py-1.5 bg-primary text-on-primary font-label text-label-md rounded-sm hover:bg-secondary transition-colors duration-state-change ease-state-change">
+                Search
+              </button>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm sm:gap-gutter-md min-w-0 shrink-0">
+            <a href="#account" class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-2 text-on-surface hover:text-primary font-label text-label-md transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+              <span>Account</span>
+            </a>
+
+            <a href="#wishlist" aria-label="Wishlist (2 saved items)" class="relative inline-flex items-center justify-center w-10 h-10 text-on-surface border border-outline-variant rounded hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">favorite</span>
+              <span id="wishlist-count-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 bg-surface-container-high text-on-surface rounded-full border border-outline-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">2</span>
+              </span>
+            </a>
+
+            <a href="../shopping-cart/ShoppingCart.html" aria-label="Shopping Cart (3 items)" class="relative inline-flex items-center gap-gutter-sm px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_cart</span>
+              <span class="hidden sm:inline font-label text-label-md">Cart</span>
+              <span id="cart-count-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 bg-accent text-on-accent rounded-full">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">3</span>
+              </span>
+            </a>
+
+            <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 text-on-surface border border-outline-variant rounded hover:bg-surface-container">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+            </button>
+          </div>
+        </div>
+
+        <nav aria-label="Primary Categories" class="hidden lg:flex items-center justify-between border-t border-outline-variant py-2.5">
+          <ul class="flex items-center gap-gutter-xl font-label text-label-lg text-on-surface">
+            <li><a href="../shop-all/ShopAllProducts.html" class="hover:text-primary transition-colors duration-state-change ease-state-change">Shop All Equipment</a></li>
+            <li><a href="#top" aria-current="page" class="text-primary border-b-2 border-primary pb-2.5 -mb-2.5">Zero-Turn &amp; Riding</a></li>
+            <li><a href="#parts" class="hover:text-primary transition-colors duration-state-change ease-state-change">Mower &amp; Engine Parts</a></li>
+            <li><a href="#brands" class="hover:text-primary transition-colors duration-state-change ease-state-change">Brands</a></li>
+            <li>
+              <a href="#parts-finder" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-lg hover:text-secondary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">build_circle</span>
+                Find Parts for Your Mower
+              </a>
+            </li>
+            <li><a href="#used" class="hover:text-primary transition-colors duration-state-change ease-state-change">Used Fleet &amp; Deals</a></li>
+          </ul>
+          <a href="#guides" class="font-label text-label-md text-on-surface-variant hover:text-primary">Maintenance Guides</a>
+        </nav>
+
+        <div id="mobile-menu" hidden class="lg:hidden pb-gutter-md pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-md">
+          <label class="relative flex items-center w-full">
+            <span class="sr-only">Search mowers or part numbers</span>
+            <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search mowers, OEM parts, or SKUs..." class="w-full pl-10 pr-gutter-md py-2 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded">
+          </label>
+          <ul class="grid grid-cols-2 gap-gutter-sm font-label text-label-md text-on-surface">
+            <li><a href="../shop-all/ShopAllProducts.html" class="block py-1.5">Shop All Equipment</a></li>
+            <li><a href="#top" class="block py-1.5 text-primary">Zero-Turn &amp; Riding</a></li>
+            <li><a href="#parts-finder" class="block py-1.5">Find Parts</a></li>
+            <li><a href="#brands" class="block py-1.5">Brand Directory</a></li>
+            <li><a href="#engines" class="block py-1.5">Replacement Engines</a></li>
+            <li><a href="#guides" class="block py-1.5">Maintenance Guides</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- Category Hero Banner -->
+      <section class="relative bg-charcoal text-on-charcoal overflow-hidden border-b border-secondary">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrC2hJD3a1ghbYMmTC8itzy5S1jehEyoTb68URXqfUCN8XvBvvaES6_QP5kD6PPtxDqbqC1ENNBAQGLhid6mwLdsVNT-j6twu_17cLwLSxnn7J6p1pAKZdHnhsNwhO7xNTXMSI5miInAFGWcRs0u1B5-n4dBdgzS9fq-T7HczFRMmcFUkboWJeYecyeZgBlKXT5LHEaTQqERGYABuh48tpDe322sD_wBgEzcy-iZLRpUXWD4yCL8lHOEp7oxPTU4" alt="Commercial zero-turn riding lawn mower on freshly striped turf" class="w-full h-[360px] lg:h-[380px] object-cover object-center">
+        <div class="absolute inset-0 bg-gradient-to-r from-charcoal/95 via-charcoal/80 to-charcoal/25"></div>
+        <div class="absolute inset-0 flex items-center">
+          <div class="max-w-[1360px] w-full mx-auto px-gutter-md lg:px-page-margin">
+            <div class="max-w-2xl flex flex-col gap-gutter-md">
+              <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs font-body text-body-sm text-accent">
+                <a href="../homepage/Homepage.html" class="hover:underline">Home</a>
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_right</span>
+                <span class="text-surface">Zero-Turn &amp; Riding Mowers</span>
+              </nav>
+              <h1 class="font-display text-display-md-mobile md:text-display-md text-surface text-balance">
+                Zero-Turn &amp; Riding Lawn Mowers
+              </h1>
+              <p class="font-body text-body-lg text-on-charcoal max-w-prose text-pretty">
+                Fabricated-deck commercial zero-turns from Exmark, Husqvarna, and Ferris alongside residential ZTraks and dealer-inspected used tractors.
+              </p>
+              <div class="flex flex-wrap items-center gap-gutter-lg pt-gutter-xs font-label text-label-md text-accent">
+                <span class="inline-flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-title-sm" aria-hidden="true">verified</span> 80 Models In Stock</span>
+                <span class="inline-flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-title-sm" aria-hidden="true">local_shipping</span> LTL Liftgate Freight</span>
+                <span class="inline-flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-title-sm" aria-hidden="true">storefront</span> Greenwich, OH Showroom</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subcategory Navigation Strip -->
+      <section class="bg-surface border-b border-outline-variant">
+        <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin py-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" data-subcat="all" onclick="filterSubcat(&#39;all&#39;, this)" class="subcat-btn px-gutter-md py-2 rounded bg-primary text-on-primary font-label text-label-md">
+              All Zero-Turn &amp; Riding (6)
+            </button>
+            <button type="button" data-subcat="Commercial Zero-Turn" onclick="filterSubcat(&#39;Commercial Zero-Turn&#39;, this)" class="subcat-btn px-gutter-md py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">
+              Commercial Zero-Turns
+            </button>
+            <button type="button" data-subcat="Residential Zero-Turn" onclick="filterSubcat(&#39;Residential Zero-Turn&#39;, this)" class="subcat-btn px-gutter-md py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">
+              Residential Zero-Turns
+            </button>
+            <button type="button" data-subcat="Riding Tractor" onclick="filterSubcat(&#39;Riding Tractor&#39;, this)" class="subcat-btn px-gutter-md py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">
+              Riding Lawn Tractors
+            </button>
+            <button type="button" data-subcat="Used" onclick="filterSubcat(&#39;Used&#39;, this)" class="subcat-btn px-gutter-md py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">
+              Used &amp; Trade-Ins
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter Bar + Equipment Grid -->
+      <section class="py-gutter-xl lg:py-section-sm">
+        <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin flex flex-col gap-gutter-lg">
+
+          <!-- Inline Category Filters & Sort -->
+          <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <label class="flex items-center gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">Deck Width:</span>
+                <select id="deck-filter" onchange="applyMowerFilters()" class="px-gutter-sm py-1.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface">
+                  <option value="all">All Decks</option>
+                  <option value="42">42&#34; – 46&#34;</option>
+                  <option value="52">52&#34; – 54&#34;</option>
+                  <option value="60">60&#34; – 61&#34;</option>
+                </select>
+              </label>
+
+              <label class="flex items-center gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">Brand:</span>
+                <select id="brand-filter" onchange="applyMowerFilters()" class="px-gutter-sm py-1.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface">
+                  <option value="all">All Brands</option>
+                  <option value="Exmark">Exmark</option>
+                  <option value="Ferris">Ferris</option>
+                  <option value="Husqvarna">Husqvarna</option>
+                  <option value="John Deere">John Deere</option>
+                  <option value="Cub Cadet">Cub Cadet</option>
+                </select>
+              </label>
+
+              <label class="flex items-center gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">Condition:</span>
+                <select id="cond-filter" onchange="applyMowerFilters()" class="px-gutter-sm py-1.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface">
+                  <option value="all">New &amp; Used</option>
+                  <option value="New">New Only</option>
+                  <option value="Used">Used / Inspected</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="flex items-center gap-gutter-md">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums"><strong id="mower-count" class="text-on-surface">6</strong> machines shown</span>
+              <select id="mower-sort" onchange="applyMowerFilters()" class="px-gutter-sm py-1.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface">
+                <option value="featured">Sort: Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Equipment Grid (3 Columns) -->
+          <div id="mower-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+
+            <!-- Mower 1: Exmark Lazer Z -->
+            <article data-subcat="Commercial Zero-Turn" data-deck="60" data-brand="Exmark" data-condition="New" data-price="11499" class="mower-card h-full flex flex-col justify-between bg-surface border border-outline-variant rounded overflow-hidden hover:border-outline transition-colors">
+              <div>
+                <div class="relative aspect-[4/3] bg-surface-container-low border-b border-outline-variant overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBIzs9ZwdVJSkXAPdV395dm0WHDBhKj5iKPzMFGDEh64rtgyt_Rv1hF5FVVS2nkbkVPQM7ser_WEtSrQtZc75N8tfS94JSZzVlVvY6T1275eBrPIA1Ji5WWpXLAuLcD8rxAF_2KcHOQ3NkBbydhrbfJqTr8myKsYrE6Edw19e7T7IrhnrBczXYfmYSRbQfLPAs8JlbD9ecx8setCEGrChnl_208VuedCfaxdiuvIaGW2bC87d2rEN1QS_aFCmk" alt="Exmark Lazer Z E-Series 60-Inch Commercial Zero-Turn" class="w-full h-full object-cover">
+                  <span class="absolute top-3 left-3 px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">Commercial</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-primary uppercase">Exmark</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">SKU: LZE751GKA604A1</span>
+                  </div>
+                  <h2 class="font-title text-title-md text-on-surface">Lazer Z E-Series 60-Inch Kawasaki FX751V</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">New · 24.5HP · UltraCut Series 4 Deck · 10 MPH</p>
+                  <div class="flex items-center gap-gutter-xs mt-gutter-xs">
+                    <span class="material-symbols-outlined text-title-sm text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span class="font-label text-label-md text-on-surface tabular-nums">5.0</span>
+                    <span class="font-body text-body-sm text-on-surface-variant tabular-nums">(41 reviews)</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="px-gutter-md pb-gutter-md pt-gutter-sm flex items-center justify-between border-t border-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-lg text-on-surface tabular-nums">$11,499.00</span>
+                  <span class="font-body text-body-sm text-success">In Stock · Free Freight</span>
+                </div>
+                <button type="button" onclick="addMowerToCart(this)" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">shopping_cart</span>
+                  <span>Add</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Mower 2: Husqvarna MZ61 -->
+            <article data-subcat="Commercial Zero-Turn" data-deck="60" data-brand="Husqvarna" data-condition="New" data-price="5799" class="mower-card h-full flex flex-col justify-between bg-surface border border-outline-variant rounded overflow-hidden hover:border-outline transition-colors">
+              <div>
+                <div class="relative aspect-[4/3] bg-surface-container-low border-b border-outline-variant overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBeMSsUIbg17e1GRLvHLi-JLh5W3Z1LKmJBSU6njMG3fR-Q-Z6oG07zM7GkYDAjgxMTBJ7alwG0h4d0fNmvgrca-ofaJOCS8rwPpWSQFxuyMn5nBS8WSBQdGVD3eIhPD_eqFNyQBREoSbgtQAiRYA5JVCCyjbT0XEh69L1v5_IBArZiUZrCcFfnIPiLJmUuQk9WqhEuqM25cAom806PzaEWExuz1YyiVstv8pTfXs4Wa_ZB4DjIIFS4WPkgHKyG" alt="Husqvarna MZ61 61-Inch Commercial Zero-Turn" class="w-full h-full object-cover">
+                  <span class="absolute top-3 left-3 px-2 py-0.5 bg-accent text-on-accent rounded-sm font-label text-label-sm">Save $350</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-primary uppercase">Husqvarna</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">SKU: 967844901</span>
+                  </div>
+                  <h2 class="font-title text-title-md text-on-surface text-balance">MZ61 61-Inch 27HP Briggs Commercial Zero-Turn</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">New · 11-Gauge Fabricated Deck · ZT-3100 Hydro</p>
+                  <div class="flex items-center gap-gutter-xs mt-gutter-xs">
+                    <span class="material-symbols-outlined text-title-sm text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span class="font-label text-label-md text-on-surface tabular-nums">4.9</span>
+                    <span class="font-body text-body-sm text-on-surface-variant tabular-nums">(84 reviews)</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="px-gutter-md pb-gutter-md pt-gutter-sm flex items-center justify-between border-t border-outline-variant">
+                <div class="flex flex-col">
+                  <div class="flex items-baseline gap-gutter-xs">
+                    <span class="font-title text-title-lg text-on-surface tabular-nums">$5,799.00</span>
+                    <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums">$6,149</span>
+                  </div>
+                  <span class="font-body text-body-sm text-success">In Stock · Free Freight</span>
+                </div>
+                <button type="button" onclick="addMowerToCart(this)" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">shopping_cart</span>
+                  <span>Add</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Mower 3: Ferris ISX800 -->
+            <article data-subcat="Commercial Zero-Turn" data-deck="52" data-brand="Ferris" data-condition="New" data-price="8499" class="mower-card h-full flex flex-col justify-between bg-surface border border-outline-variant rounded overflow-hidden hover:border-outline transition-colors">
+              <div>
+                <div class="relative aspect-[4/3] bg-surface-container-low border-b border-outline-variant overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCDX75e1G5J5vzoivXC80wh_5UBwG6ezQsr_AVTE5oUQn2HFv-Mm0cqRxbWsGVfa_SzvEEl4AOa_MxSHzOuQ5-IoYbBCTWpuHi1soMjDnMgOwuPK7xd0PE_bsQ-rTNPtj9RsxXMC-DVrGWVTu0fvLpUrLtQ1v8-NayaB-8KB8wfywQcryd5iubTYFYJqdSrIVRmep9nt4rtPnmzrG86IIzTPNIlT3wQEn8Dh0aOGad-bEr-2T0MLfohKaAvuKE" alt="Ferris ISX800 52-Inch Suspension Zero-Turn" class="w-full h-full object-cover">
+                  <span class="absolute top-3 left-3 px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">4-Wheel Suspension</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-primary uppercase">Ferris</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">SKU: 5902096</span>
+                  </div>
+                  <h2 class="font-title text-title-md text-on-surface">ISX800 52-Inch 27HP Vanguard Oil Guard</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">New · ForeFront Suspension · iCD Cutting System</p>
+                  <div class="flex items-center gap-gutter-xs mt-gutter-xs">
+                    <span class="material-symbols-outlined text-title-sm text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span class="font-label text-label-md text-on-surface tabular-nums">4.9</span>
+                    <span class="font-body text-body-sm text-on-surface-variant tabular-nums">(38 reviews)</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="px-gutter-md pb-gutter-md pt-gutter-sm flex items-center justify-between border-t border-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-lg text-on-surface tabular-nums">$8,499.00</span>
+                  <span class="font-body text-body-sm text-success">In Stock · Free Freight</span>
+                </div>
+                <button type="button" onclick="addMowerToCart(this)" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">shopping_cart</span>
+                  <span>Add</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Mower 4: John Deere Z335E -->
+            <article data-subcat="Residential Zero-Turn" data-deck="42" data-brand="John Deere" data-condition="New" data-price="3399" class="mower-card h-full flex flex-col justify-between bg-surface border border-outline-variant rounded overflow-hidden hover:border-outline transition-colors">
+              <div>
+                <div class="relative aspect-[4/3] bg-surface-container-low border-b border-outline-variant overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAwtGg9YXPNwb_Zy-Rs3p_Ehq59dbpCvIX5p1nLjm_NE2JkqXAomNkxtbaGkzzR-0Z_Ib1FrYRM_qlnN2CcUeYfvJLm1S9hEaHY0Lm5LdcDkTvNOk5dSpV-61WOlCwaEUyNxNEYR-hsYTxXrftz-S901nEiIa2ZCMIHpy9PqNtZEHrxgM6KqG3u_ZXkS7dX0eTl2yjpBNziChVInOebdljmpqp54NA5KIZordTK3duH3PyP1nRd_e3e8gtfJK8odA" alt="John Deere Z335E 42-Inch Zero-Turn Mower" class="w-full h-full object-cover">
+                  <span class="absolute top-3 left-3 px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">Best Seller</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-primary uppercase">John Deere</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">SKU: BG21142</span>
+                  </div>
+                  <h2 class="font-title text-title-md text-on-surface">Z335E 42-Inch 20HP V-Twin ZTrak Mower</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">New · Accel Deep Deck · Up to 2 Acres</p>
+                  <div class="flex items-center gap-gutter-xs mt-gutter-xs">
+                    <span class="material-symbols-outlined text-title-sm text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span class="font-label text-label-md text-on-surface tabular-nums">4.8</span>
+                    <span class="font-body text-body-sm text-on-surface-variant tabular-nums">(142 reviews)</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="px-gutter-md pb-gutter-md pt-gutter-sm flex items-center justify-between border-t border-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-lg text-on-surface tabular-nums">$3,399.00</span>
+                  <span class="font-body text-body-sm text-success">In Stock · Local &amp; Freight</span>
+                </div>
+                <button type="button" onclick="addMowerToCart(this)" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">shopping_cart</span>
+                  <span>Add</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Mower 5: Cub Cadet Riding Tractor (Used) -->
+            <article data-subcat="Used" data-deck="42" data-brand="Cub Cadet" data-condition="Used" data-price="1650" class="mower-card h-full flex flex-col justify-between bg-surface border border-outline-variant rounded overflow-hidden hover:border-outline transition-colors">
+              <div>
+                <div class="relative aspect-[4/3] bg-surface-container-low border-b border-outline-variant overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_66m6YfL0Jtse9lCfsZqT7zqEbbOurYTcV1YPZoakGYEfXk-P0xOKapOIfdNx9LgwKkzOY8OSo9nOZovzvURALme5CL_t64jmWkQPBX-eP3zW0juR2JSEN5KWN4nxzNY08b2ObQYTtudKSm_e7EFXP3hvmn21dghK6vVRmT5NxA1YKTjEDe3NOn7-JaQnBt6hS6yLtUvXgJ4IgDLDNkFQsWE98LX4HGTP7RUphnpgMpHQxdBhhjRNfMx9X3adGXRV" alt="Cub Cadet XT1 LT46 Used Riding Tractor" class="w-full h-full object-cover">
+                  <span class="absolute top-3 left-3 px-2 py-0.5 bg-charcoal text-surface rounded-sm font-label text-label-sm">Used · 142 Hrs</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-primary uppercase">Cub Cadet</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">SKU: USED-4418</span>
+                  </div>
+                  <h2 class="font-title text-title-md text-on-surface">XT1 Enduro LT46 22HP Riding Tractor</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">Used · Dealer Inspected · New Blades &amp; Belt</p>
+                  <div class="flex items-center gap-gutter-xs mt-gutter-xs">
+                    <span class="material-symbols-outlined text-title-sm text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span class="font-label text-label-md text-on-surface tabular-nums">4.6</span>
+                    <span class="font-body text-body-sm text-on-surface-variant tabular-nums">(19 reviews)</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="px-gutter-md pb-gutter-md pt-gutter-sm flex items-center justify-between border-t border-outline-variant">
+                <div class="flex flex-col">
+                  <div class="flex items-baseline gap-gutter-xs">
+                    <span class="font-title text-title-lg text-on-surface tabular-nums">$1,650.00</span>
+                    <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums">$2,199</span>
+                  </div>
+                  <span class="font-body text-body-sm text-on-surface-variant">Local Pickup · OH</span>
+                </div>
+                <button type="button" onclick="addMowerToCart(this)" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">shopping_cart</span>
+                  <span>Add</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Mower 6: Riding Lawn Tractor (New) -->
+            <article data-subcat="Riding Tractor" data-deck="52" data-brand="Husqvarna" data-condition="New" data-price="2899" class="mower-card h-full flex flex-col justify-between bg-surface border border-outline-variant rounded overflow-hidden hover:border-outline transition-colors">
+              <div>
+                <div class="relative aspect-[4/3] bg-surface-container-low border-b border-outline-variant overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZieV-BtP_UP2Wao8Xoe4nFXYT2qMt_wDqpF2abjC75GuWNr6pvb1vLY3bMSuxFS4v6P_mN27W5rdwNGCrsJU2LNWJY_9KxneaKuGMuF63yYWSyRVvyL0y1kuDm3urbgM_CXpZvsPWt41hH9ajkZy4XsI5gqlbxVwbjng0XpTTR0w0DQPMjkXlBVE4pxZn5f-MtFUK5rJkDQnd8NubgaJisJEigKxX6OwtNvVE0CzTiQQnLiEdgee_vlcn" alt="Husqvarna TS 354XD 54-Inch Garden Tractor" class="w-full h-full object-cover">
+                  <span class="absolute top-3 left-3 px-2 py-0.5 bg-surface text-on-surface border border-outline-variant rounded-sm font-label text-label-sm">New</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-primary uppercase">Husqvarna</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">SKU: 960430329</span>
+                  </div>
+                  <h2 class="font-title text-title-md text-on-surface">TS 354XD 54-Inch 24HP Kawasaki Garden Tractor</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">New · Locking Differential · Ground-Engaging Ready</p>
+                  <div class="flex items-center gap-gutter-xs mt-gutter-xs">
+                    <span class="material-symbols-outlined text-title-sm text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span class="font-label text-label-md text-on-surface tabular-nums">4.8</span>
+                    <span class="font-body text-body-sm text-on-surface-variant tabular-nums">(52 reviews)</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="px-gutter-md pb-gutter-md pt-gutter-sm flex items-center justify-between border-t border-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-lg text-on-surface tabular-nums">$2,899.00</span>
+                  <span class="font-body text-body-sm text-success">In Stock · Local &amp; Freight</span>
+                </div>
+                <button type="button" onclick="addMowerToCart(this)" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">shopping_cart</span>
+                  <span>Add</span>
+                </button>
+              </footer>
+            </article>
+
+          </div>
+
+          <!-- Deck & Acreage Sizing Guide -->
+          <div class="bg-surface border border-outline-variant rounded p-gutter-lg mt-gutter-md">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-sm mb-gutter-md">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface">Deck Size &amp; Acreage Quick Guide</h2>
+                <p class="font-body text-body-sm text-on-surface-variant">Choose the right deck width and transaxle class for your property size or mowing route.</p>
+              </div>
+              <a href="#parts-finder" class="font-label text-label-md text-primary hover:underline">Need blades or belts for an existing mower? →</a>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container-low border-y border-outline-variant font-label text-label-sm text-on-surface-variant uppercase">
+                  <tr>
+                    <th class="py-2.5 px-gutter-md">Deck Width</th>
+                    <th class="py-2.5 px-gutter-md">Recommended Acreage</th>
+                    <th class="py-2.5 px-gutter-md">Typical Transaxle</th>
+                    <th class="py-2.5 px-gutter-md">Best Fit</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant font-body text-body-md">
+                  <tr>
+                    <td class="py-2.5 px-gutter-md font-mono text-mono-sm text-on-surface">42&#34; – 46&#34;</td>
+                    <td class="py-2.5 px-gutter-md tabular-nums">1 – 2 Acres</td>
+                    <td class="py-2.5 px-gutter-md">Hydro-Gear EZT / T2</td>
+                    <td class="py-2.5 px-gutter-md text-on-surface-variant">Tight gates, residential lots, light slopes</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-gutter-md font-mono text-mono-sm text-on-surface">52&#34; – 54&#34;</td>
+                    <td class="py-2.5 px-gutter-md tabular-nums">2 – 5 Acres</td>
+                    <td class="py-2.5 px-gutter-md">Hydro-Gear ZT-2800 / ZT-3100</td>
+                    <td class="py-2.5 px-gutter-md text-on-surface-variant">Large estates, towing attachments, pro-sumer</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-gutter-md font-mono text-mono-sm text-on-surface">60&#34; – 61&#34;+</td>
+                    <td class="py-2.5 px-gutter-md tabular-nums">5+ Acres / Commercial</td>
+                    <td class="py-2.5 px-gutter-md">Hydro-Gear ZT-3400 / ZT-5400</td>
+                    <td class="py-2.5 px-gutter-md text-on-surface-variant">Full-time lawn crews, high ground-speed routes</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Comprehensive Footer (Shell Parity) -->
+    <footer class="bg-charcoal text-on-charcoal pt-section-sm pb-gutter-xl border-t border-secondary">
+      <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-gutter-xl pb-section-sm border-b border-secondary">
+          <div class="lg:col-span-2 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-8 h-8 bg-primary text-accent rounded flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">agriculture</span>
+              </div>
+              <span class="font-headline text-title-lg text-surface">TURFCRAFT POWER EQUIPMENT</span>
+            </div>
+            <p class="font-body text-body-md text-on-charcoal max-w-sm">
+              Established American outdoor power equipment dealer supplying commercial mowers, inspected used fleet, and genuine OEM parts nationwide.
+            </p>
+            <div class="font-body text-body-sm text-on-charcoal flex flex-col gap-gutter-xs">
+              <span>66 North Kniffin Street, Greenwich, OH 44837</span>
+              <span class="tabular-nums">Support: (419) 555-0184 · support@turfcraftpower.com</span>
+              <span>Mon–Fri 8:00 AM – 5:00 PM EST · Sat 8:00 AM – 1:00 PM</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-accent uppercase">Equipment &amp; Parts</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-charcoal">
+              <li><a href="#zero-turn" class="hover:text-accent">Zero-Turn Mowers</a></li>
+              <li><a href="#riding" class="hover:text-accent">Riding Lawn Mowers</a></li>
+              <li><a href="#walk-behind" class="hover:text-accent">Walk-Behind Mowers</a></li>
+              <li><a href="#engines" class="hover:text-accent">Replacement Engines</a></li>
+              <li><a href="#parts-finder" class="hover:text-accent">Find Parts for Your Mower</a></li>
+              <li><a href="#used" class="hover:text-accent">Used Equipment</a></li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-accent uppercase">Customer Support</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-charcoal">
+              <li><a href="#about" class="hover:text-accent">About Us</a></li>
+              <li><a href="#contact" class="hover:text-accent">Contact Us</a></li>
+              <li><a href="#order-tracking" class="hover:text-accent">Order Tracking</a></li>
+              <li><a href="#faq" class="hover:text-accent">FAQ &amp; Fitment Help</a></li>
+              <li><a href="#guides" class="hover:text-accent">Maintenance Blog</a></li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-accent uppercase">Policies &amp; Warranty</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-charcoal">
+              <li><a href="#shipping" class="hover:text-accent">Shipping &amp; Freight Policy</a></li>
+              <li><a href="#returns" class="hover:text-accent">Returns &amp; Refunds</a></li>
+              <li><a href="#warranty" class="hover:text-accent">Warranty Information</a></li>
+              <li><a href="#privacy" class="hover:text-accent">Privacy Policy</a></li>
+              <li><a href="#terms" class="hover:text-accent">Terms &amp; Conditions</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-on-charcoal">
+          <span>© 2026 TurfCraft Power Equipment LLC. All rights reserved.</span>
+          <span>Accepted Payments: Major Cards, ACH, Local Pickup &amp; Eligible MoonPay Methods</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (menuBtn && mobileMenu) {
+      menuBtn.addEventListener('click', () => { mobileMenu.hidden = !mobileMenu.hidden; });
+    }
+
+    let currentSubcat = 'all';
+    const cards = Array.from(document.querySelectorAll('.mower-card'));
+    const grid = document.getElementById('mower-grid');
+
+    window.filterSubcat = function(subcat, btn) {
+      currentSubcat = subcat;
+      document.querySelectorAll('.subcat-btn').forEach(b => {
+        b.className = 'subcat-btn px-gutter-md py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary font-label text-label-md';
+      });
+      btn.className = 'subcat-btn px-gutter-md py-2 rounded bg-primary text-on-primary font-label text-label-md';
+      applyMowerFilters();
+    };
+
+    window.applyMowerFilters = function() {
+      const deckVal = document.getElementById('deck-filter').value;
+      const brandVal = document.getElementById('brand-filter').value;
+      const condVal = document.getElementById('cond-filter').value;
+      const sortVal = document.getElementById('mower-sort').value;
+
+      let visible = [];
+      cards.forEach(c => {
+        let ok = true;
+        if (currentSubcat !== 'all' && c.dataset.subcat !== currentSubcat) ok = false;
+        if (deckVal !== 'all' && c.dataset.deck !== deckVal) ok = false;
+        if (brandVal !== 'all' && c.dataset.brand !== brandVal) ok = false;
+        if (condVal !== 'all' && c.dataset.condition !== condVal) ok = false;
+        c.hidden = !ok;
+        if (ok) visible.push(c);
+      });
+
+      if (sortVal === 'price-asc') visible.sort((a, b) => parseFloat(a.dataset.price) - parseFloat(b.dataset.price));
+      if (sortVal === 'price-desc') visible.sort((a, b) => parseFloat(b.dataset.price) - parseFloat(a.dataset.price));
+      visible.forEach(c => grid.appendChild(c));
+
+      document.getElementById('mower-count').textContent = visible.length;
+    };
+
+    window.addMowerToCart = function(btn) {
+      const badge = document.querySelector('#cart-count-badge span');
+      if (badge) badge.textContent = parseInt(badge.textContent, 10) + 1;
+      const span = btn.querySelector('span:last-child');
+      if (span) {
+        span.textContent = 'Added';
+        setTimeout(() => { span.textContent = 'Add'; }, 1200);
+      }
+    };
+  </script>
+
+
+</body></html>

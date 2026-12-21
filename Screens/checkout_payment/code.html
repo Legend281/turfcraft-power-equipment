@@ -1,0 +1,492 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Checkout — TurfCraft Power Equipment</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#173F2B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CFFBDE',
+        'on-primary-container': '#0E3724',
+        'secondary': '#244F37',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFCDB',
+        'on-secondary-container': '#0A3822',
+        'accent': '#A5C76A',
+        'on-accent': '#171C19',
+        'accent-container': '#D9FD9A',
+        'on-accent-container': '#233600',
+        'charcoal': '#171C19',
+        'on-charcoal': '#F7F8F5',
+        'background': '#F7F8F5',
+        'on-background': '#171C19',
+        'surface': '#FFFFFF',
+        'on-surface': '#171C19',
+        'surface-container-low': '#F7F8F5',
+        'surface-container': '#EBF3EB',
+        'surface-container-high': '#DDE5DD',
+        'on-surface-variant': '#58605B',
+        'muted-text': '#737B75',
+        'outline': '#8B938C',
+        'outline-variant': '#DDE4DD',
+        'success': '#244F37',
+        'on-success': '#FFFFFF',
+        'warning': '#854D0E',
+        'on-warning': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '72px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['42px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Focused Checkout Header (Task Flow) -->
+    <header class="bg-surface border-b border-outline-variant">
+      <div class="max-w-[1200px] mx-auto px-gutter-md lg:px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <a href="../homepage/Homepage.html" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 bg-primary text-accent rounded flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">agriculture</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-lg text-on-surface tracking-tight leading-none">TURFCRAFT</span>
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Power Equipment</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-gutter-lg">
+          <div class="hidden sm:flex items-center gap-gutter-xs text-primary font-label text-label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+            <span>256-Bit Encrypted Checkout</span>
+          </div>
+          <a href="../shopping-cart/ShoppingCart.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface hover:text-primary">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">arrow_back</span>
+            <span>Back to Cart</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 py-gutter-xl lg:py-section-sm">
+      <div class="max-w-[1200px] mx-auto px-gutter-md lg:px-page-margin">
+
+        <!-- Checkout Form View -->
+        <div id="checkout-main-view" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Left Column: Steps (Contact, Shipping, Payment) -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+            <!-- Step 1: Customer Information -->
+            <section class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
+                <h1 class="font-headline text-headline-sm text-on-surface">1. Customer Information</h1>
+                <a href="#sign-in" class="font-label text-label-sm text-primary hover:underline">Have an account? Sign in</a>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-on-surface">Email Address</span>
+                  <input type="email" value="curt.dorsey@example.com" class="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-on-surface">Phone (for Freight / Pickup Updates)</span>
+                  <input type="tel" value="(419) 555-0142" class="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+              </div>
+            </section>
+
+            <!-- Step 2: Shipping Address & Delivery Method -->
+            <section class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-headline-sm text-on-surface border-b border-outline-variant pb-gutter-sm">2. Shipping Address &amp; Method</h2>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-on-surface">First Name</span>
+                  <input type="text" value="Curt" class="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-on-surface">Last Name</span>
+                  <input type="text" value="Dorsey" class="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-on-surface">Street Address</span>
+                  <input type="text" value="4182 County Road 14" class="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-on-surface">City</span>
+                  <input type="text" value="Norwalk" class="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-on-surface">State</span>
+                    <input type="text" value="OH" class="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-on-surface">ZIP Code</span>
+                    <input type="text" value="44857" class="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                  </label>
+                </div>
+              </div>
+
+              <!-- Shipping Method Options -->
+              <div class="pt-gutter-sm flex flex-col gap-gutter-sm">
+                <span class="font-label text-label-md text-on-surface">Select Shipping or Pickup Method</span>
+                <label class="flex items-center justify-between gap-gutter-md p-gutter-md border border-primary bg-surface-container-low rounded cursor-pointer">
+                  <div class="flex items-center gap-gutter-sm">
+                    <input type="radio" name="shipping-method" value="0" checked onchange="updateShipping(0, &#39;Free Ground Shipping&#39;)" class="border-outline text-primary focus:ring-primary">
+                    <div>
+                      <span class="font-title text-title-sm text-on-surface block">Standard Ground &amp; LTL Crate Shipping</span>
+                      <span class="font-body text-body-sm text-on-surface-variant">Estimated 2–4 business days from Greenwich, OH</span>
+                    </div>
+                  </div>
+                  <span class="font-label text-label-md text-success tabular-nums">Free</span>
+                </label>
+
+                <label class="flex items-center justify-between gap-gutter-md p-gutter-md border border-outline-variant rounded cursor-pointer hover:border-outline">
+                  <div class="flex items-center gap-gutter-sm">
+                    <input type="radio" name="shipping-method" value="24.95" onchange="updateShipping(24.95, &#39;Express 2-Day Air&#39;)" class="border-outline text-primary focus:ring-primary">
+                    <div>
+                      <span class="font-title text-title-sm text-on-surface block">Express 2-Day Air (Parts &amp; Small Parcels)</span>
+                      <span class="font-body text-body-sm text-on-surface-variant">Guaranteed 2-business-day delivery</span>
+                    </div>
+                  </div>
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">$24.95</span>
+                </label>
+
+                <label class="flex items-center justify-between gap-gutter-md p-gutter-md border border-outline-variant rounded cursor-pointer hover:border-outline">
+                  <div class="flex items-center gap-gutter-sm">
+                    <input type="radio" name="shipping-method" value="0" onchange="updateShipping(0, &#39;Local Pickup — Greenwich, OH&#39;)" class="border-outline text-primary focus:ring-primary">
+                    <div>
+                      <span class="font-title text-title-sm text-on-surface block">Local Counter Pickup — Greenwich, OH</span>
+                      <span class="font-body text-body-sm text-on-surface-variant">66 N Kniffin St · Ready in 2 hours during open hours</span>
+                    </div>
+                  </div>
+                  <span class="font-label text-label-md text-success tabular-nums">Free</span>
+                </label>
+              </div>
+            </section>
+
+            <!-- Step 3: Payment Method (Including MoonPay Region-Dependent Option) -->
+            <section class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+                <h2 class="font-headline text-headline-sm text-on-surface">3. Payment Selection</h2>
+                <span class="font-body text-body-sm text-on-surface-variant">All transactions encrypted &amp; verified</span>
+              </div>
+
+              <!-- Payment Selector Radios -->
+              <div class="flex flex-col gap-gutter-sm">
+
+                <!-- Option A: Credit / Debit Card -->
+                <div class="border border-outline-variant rounded overflow-hidden">
+                  <label class="flex items-center justify-between gap-gutter-md p-gutter-md bg-surface-container-low cursor-pointer">
+                    <div class="flex items-center gap-gutter-sm">
+                      <input type="radio" name="payment-method" value="card" checked onchange="selectPayment(&#39;card&#39;)" class="border-outline text-primary focus:ring-primary">
+                      <span class="font-title text-title-sm text-on-surface">Credit or Debit Card</span>
+                    </div>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">Visa · MC · Amex · Discover</span>
+                  </label>
+                  <div id="panel-card" class="p-gutter-md border-t border-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-gutter-md bg-surface">
+                    <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+                      <span class="font-label text-label-sm text-on-surface">Card Number</span>
+                      <input type="text" placeholder="4532 •••• •••• 8910" class="w-full px-gutter-md py-2 bg-surface-container-low font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                    </label>
+                    <label class="flex flex-col gap-gutter-xs">
+                      <span class="font-label text-label-sm text-on-surface">Expiration (MM/YY)</span>
+                      <input type="text" placeholder="08/28" class="w-full px-gutter-md py-2 bg-surface-container-low font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                    </label>
+                    <label class="flex flex-col gap-gutter-xs">
+                      <span class="font-label text-label-sm text-on-surface">Security Code (CVC)</span>
+                      <input type="text" placeholder="412" class="w-full px-gutter-md py-2 bg-surface-container-low font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Option B: ACH Commercial Fleet Transfer -->
+                <div class="border border-outline-variant rounded overflow-hidden">
+                  <label class="flex items-center justify-between gap-gutter-md p-gutter-md bg-surface cursor-pointer hover:bg-surface-container-low">
+                    <div class="flex items-center gap-gutter-sm">
+                      <input type="radio" name="payment-method" value="ach" onchange="selectPayment(&#39;ach&#39;)" class="border-outline text-primary focus:ring-primary">
+                      <span class="font-title text-title-sm text-on-surface">ACH Bank Transfer (Commercial Fleet)</span>
+                    </div>
+                    <span class="font-label text-label-sm text-on-surface-variant">No Card Surcharge</span>
+                  </label>
+                  <div id="panel-ach" hidden class="p-gutter-md border-t border-outline-variant bg-surface-container-low font-body text-body-sm text-on-surface-variant">
+                    Connect your business checking account during order confirmation. Equipment ships once ACH settlement clears (1–2 business days).
+                  </div>
+                </div>
+
+                <!-- Option C: MoonPay-Powered Payment Option -->
+                <div class="border border-outline-variant rounded overflow-hidden">
+                  <label class="flex items-center justify-between gap-gutter-md p-gutter-md bg-surface cursor-pointer hover:bg-surface-container-low">
+                    <div class="flex items-center gap-gutter-sm">
+                      <input type="radio" name="payment-method" value="moonpay" onchange="selectPayment(&#39;moonpay&#39;)" class="border-outline text-primary focus:ring-primary">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="font-title text-title-sm text-on-surface">Pay via MoonPay</span>
+                        <span class="px-2 py-0.5 bg-surface-container text-on-primary-container rounded-sm font-label text-label-sm">Region &amp; Eligibility Dependent</span>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">account_balance_wallet</span>
+                  </label>
+                  <div id="panel-moonpay" hidden class="p-gutter-md border-t border-outline-variant bg-surface-container-low flex flex-col gap-gutter-sm">
+                    <div class="flex items-start gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+                      <div class="font-body text-body-sm text-on-surface">
+                        <p class="font-title text-title-sm text-on-surface">Region &amp; Customer Eligibility Notice</p>
+                        <p class="text-on-surface-variant mt-gutter-xs text-pretty">
+                          Available payment methods through MoonPay depend on customer eligibility, identity verification, and your billing state or country. Not all payment methods or digital settlement options are available in every jurisdiction.
+                        </p>
+                      </div>
+                    </div>
+                    <div class="bg-surface border border-outline-variant rounded p-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                      <span class="font-body text-body-sm text-on-surface-variant">Billing Region Detected: <strong class="text-on-surface">Ohio, United States</strong></span>
+                      <span class="font-label text-label-sm text-primary">Eligibility checked at MoonPay handoff</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Right Column: Sticky Order Summary -->
+          <aside class="lg:col-span-5 bg-surface border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md lg:sticky lg:top-8">
+            <h2 class="font-headline text-headline-sm text-on-surface border-b border-outline-variant pb-gutter-sm">Order Review</h2>
+
+            <ul class="divide-y divide-outline-variant">
+              <li class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCTMIW6CBMaJfRF3YdxvNOdzJuFjW24lUHQEpQn28UM6RHhtk9HKK3L1sirIcjN_bRXvwo2E-dCeZCT9dNL-yA4Grw0h36_2iYoUDkAijGbzn0mSZ0c9Xl6E8g35f2AwwhhOFUKx3lWUWnUZ20HGJzKaRO8WVrlxfZmUHQoHq51T19wrG_UUaFw79hSVYYedY5AccjHOnDG4ozT_PRlQGYQauCm3jotn_XMtMiKMAW-SPWvikACCG2tsFJLaPPmARo" alt="54-Inch Deck Rebuild Kit" class="w-12 h-12 object-cover rounded border border-outline-variant shrink-0">
+                  <div>
+                    <span class="font-title text-title-sm text-on-surface block">54-Inch Deck Rebuild Kit</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">Qty: 1 · MPN: 918-04822B-KIT</span>
+                  </div>
+                </div>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums">$184.95</span>
+              </li>
+              <li class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrARxeMkAKZp1Jy56PlALLnkFIyYAgwcJcAwQF5xMozE91VLvkWCbanRf9TeESUuEX_3QTdihBtfLaTUNzxW7F3Rtt7XduGTBNCRrmIZ2xN4kAny11n4ABmOZP41wIyirBeGNtViib9Tw-htuiCiEE--bp578CwrRv79tk3bWdlRvNNDpQDl3brdiPVbtDUdmmkVQYcQLa66HoWVXhnSSyTINF4-SHSOWdejzyZ0rBXQXtTM-auyDWK4qZJadZ0" alt="Kohler 7000 Series 24HP Engine" class="w-12 h-12 object-cover rounded border border-outline-variant shrink-0">
+                  <div>
+                    <span class="font-title text-title-sm text-on-surface block">Kohler 24HP V-Twin Engine</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">Qty: 1 · MPN: KT735-3031</span>
+                  </div>
+                </div>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums">$1,189.00</span>
+              </li>
+              <li class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1txE8QxGOKGfPYvuGMsqlHZawO2NljXkMAUTJqwDtWPbFSf4lJJNtJ7e5WPuZvOHoO3Rf5_3IwocTBvQnCAkmCurLHEKerQTHDXMtPkNZb07LeA9CDaZ6t-MsrU51e0dqGtFDb6t1oVWWSiJ9AY2boepP0bRgaCPW3aiFZA-hEkKfObEHC2R1YAXZnEW7JGcDy04wXMEj3E5oPed2gfzjCSKnbC0bWdQdDBZ1eTXAQqWBq1xMYAIib0UVLQ" alt="54-Inch High-Lift Blade 3-Pack" class="w-12 h-12 object-cover rounded border border-outline-variant shrink-0">
+                  <div>
+                    <span class="font-title text-title-sm text-on-surface block">High-Lift Blade 3-Pack</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">Qty: 1 · MPN: 942-05056A</span>
+                  </div>
+                </div>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums">$58.00</span>
+              </li>
+            </ul>
+
+            <div class="border-t border-outline-variant pt-gutter-md flex flex-col gap-gutter-xs font-body text-body-md">
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface-variant">Subtotal</span>
+                <span class="text-on-surface tabular-nums">$1,431.95</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span id="checkout-shipping-label" class="text-on-surface-variant">Free Ground Shipping</span>
+                <span id="checkout-shipping-cost" class="text-success font-label text-label-md tabular-nums">$0.00</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface-variant">Estimated Tax (7.25%)</span>
+                <span id="checkout-tax" class="text-on-surface tabular-nums">$103.82</span>
+              </div>
+              <div class="flex items-center justify-between pt-gutter-sm mt-gutter-xs border-t border-outline-variant">
+                <span class="font-title text-title-lg text-on-surface">Order Total</span>
+                <span id="checkout-total" class="font-headline text-headline-md text-on-surface tabular-nums">$1,535.77</span>
+              </div>
+            </div>
+
+            <button id="place-order-btn" type="button" onclick="submitOrder()" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 bg-primary text-on-primary font-label text-label-lg rounded hover:bg-secondary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+              <span id="place-order-label">Place Order · $1,535.77</span>
+            </button>
+
+            <p class="font-body text-body-sm text-on-surface-variant text-center">
+              By placing your order, you agree to TurfCraft Power Equipment’s Terms of Sale and Return Policy.
+            </p>
+          </aside>
+
+        </div>
+
+        <!-- Order Confirmation View (Shown on Place Order) -->
+        <div id="order-confirmation-view" hidden class="max-w-2xl mx-auto bg-surface border border-outline-variant rounded p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex items-center gap-gutter-md pb-gutter-md border-b border-outline-variant">
+            <div class="w-12 h-12 bg-primary-container text-primary rounded-full flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">check_circle</span>
+            </div>
+            <div>
+              <span class="font-label text-label-sm text-primary uppercase">Order Confirmed</span>
+              <h1 class="font-headline text-headline-lg text-on-surface">Thank You, Curt. Order #TC-2026-88412</h1>
+            </div>
+          </div>
+
+          <p class="font-body text-body-md text-on-surface-variant">
+            A confirmation email with your OEM part list and tracking link has been sent to <strong class="text-on-surface">curt.dorsey@example.com</strong>.
+          </p>
+
+          <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md grid grid-cols-1 sm:grid-cols-2 gap-gutter-md font-body text-body-sm">
+            <div>
+              <span class="font-label text-label-sm text-on-surface-variant uppercase block">Shipping To</span>
+              <span class="text-on-surface block mt-gutter-xs">Curt Dorsey · 4182 County Road 14, Norwalk, OH 44857</span>
+            </div>
+            <div>
+              <span class="font-label text-label-sm text-on-surface-variant uppercase block">Transaction Reference</span>
+              <span id="confirm-payment-ref" class="font-mono text-mono-sm text-on-surface block mt-gutter-xs tabular-nums">TXN-99402-CRD · $1,535.77</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+            <a href="../homepage/Homepage.html" class="px-gutter-lg py-3 bg-primary text-on-primary font-label text-label-lg rounded hover:bg-secondary">
+              Return to Storefront
+            </a>
+            <button type="button" onclick="resetCheckoutDemo()" class="px-gutter-lg py-3 bg-surface text-primary border border-primary font-label text-label-lg rounded hover:bg-surface-container">
+              Back to Checkout Form
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Minimal Checkout Footer -->
+    <footer class="bg-surface border-t border-outline-variant py-gutter-lg">
+      <div class="max-w-[1200px] mx-auto px-gutter-md lg:px-page-margin flex flex-col sm:flex-row items-center justify-between gap-gutter-sm font-body text-body-sm text-on-surface-variant">
+        <span>© 2026 TurfCraft Power Equipment LLC · 66 N Kniffin St, Greenwich, OH 44837</span>
+        <span class="tabular-nums">Need fitment help? Call (419) 555-0184</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const subtotal = 1431.95;
+    let shippingCost = 0;
+
+    window.updateShipping = function(cost, label) {
+      shippingCost = cost;
+      const tax = subtotal * 0.0725;
+      const total = subtotal + shippingCost + tax;
+      document.getElementById('checkout-shipping-label').textContent = label;
+      const shipEl = document.getElementById('checkout-shipping-cost');
+      shipEl.textContent = cost === 0 ? '$0.00' : '$' + cost.toFixed(2);
+      shipEl.className = cost === 0 ? 'text-success font-label text-label-md tabular-nums' : 'text-on-surface font-mono text-mono-md tabular-nums';
+      const formatted = '$' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('checkout-total').textContent = formatted;
+      document.getElementById('place-order-label').textContent = 'Place Order · ' + formatted;
+    };
+
+    window.selectPayment = function(mode) {
+      document.getElementById('panel-card').hidden = mode !== 'card';
+      document.getElementById('panel-ach').hidden = mode !== 'ach';
+      document.getElementById('panel-moonpay').hidden = mode !== 'moonpay';
+      const label = document.getElementById('place-order-label');
+      const total = document.getElementById('checkout-total').textContent;
+      if (mode === 'moonpay') {
+        label.textContent = 'Continue with MoonPay · ' + total;
+      } else {
+        label.textContent = 'Place Order · ' + total;
+      }
+    };
+
+    window.submitOrder = function() {
+      document.getElementById('checkout-main-view').hidden = true;
+      document.getElementById('order-confirmation-view').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.resetCheckoutDemo = function() {
+      document.getElementById('order-confirmation-view').hidden = true;
+      document.getElementById('checkout-main-view').hidden = false;
+    };
+  </script>
+
+
+</body></html>

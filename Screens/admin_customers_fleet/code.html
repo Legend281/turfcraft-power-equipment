@@ -1,0 +1,447 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · Customers &amp; Fleet — TurfCraft Power Equipment</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#173F2B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CFFBDE',
+        'on-primary-container': '#0E3724',
+        'secondary': '#244F37',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFCDB',
+        'on-secondary-container': '#0A3822',
+        'accent': '#A5C76A',
+        'on-accent': '#171C19',
+        'accent-container': '#D9FD9A',
+        'on-accent-container': '#233600',
+        'charcoal': '#171C19',
+        'on-charcoal': '#F7F8F5',
+        'background': '#F7F8F5',
+        'on-background': '#171C19',
+        'surface': '#FFFFFF',
+        'on-surface': '#171C19',
+        'surface-container-low': '#F7F8F5',
+        'surface-container': '#EBF3EB',
+        'surface-container-high': '#DDE5DD',
+        'on-surface-variant': '#58605B',
+        'muted-text': '#737B75',
+        'outline': '#8B938C',
+        'outline-variant': '#DDE4DD',
+        'success': '#244F37',
+        'on-success': '#FFFFFF',
+        'warning': '#854D0E',
+        'on-warning': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '72px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['42px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Admin Sidebar Navigation -->
+    <aside id="admin-sidebar" class="hidden lg:flex lg:w-64 lg:shrink-0 bg-charcoal text-on-charcoal flex-col justify-between border-r border-secondary">
+      <div class="flex flex-col">
+        <div class="px-gutter-lg py-gutter-lg border-b border-secondary flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 bg-primary text-accent rounded flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">admin_panel_settings</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-surface tracking-tight leading-none">TURFCRAFT</span>
+              <span class="font-label text-label-sm text-accent uppercase mt-0.5">Admin Console</span>
+            </div>
+          </div>
+        </div>
+
+        <nav aria-label="Admin Navigation" class="p-gutter-md flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-1">
+            <span class="px-gutter-sm font-label text-label-sm text-accent uppercase">Operations</span>
+            <a href="../admin-dashboard/AdminDashboardOverview.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+              <span>Dashboard Overview</span>
+            </a>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span class="px-gutter-sm font-label text-label-sm text-accent uppercase">Catalog &amp; Stock</span>
+            <a href="../admin-products/AdminProductManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
+              <span>Products (1,428)</span>
+            </a>
+            <a href="../admin-add-product/AdminAddEditProduct.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_box</span>
+              <span>Add / Edit Product</span>
+            </a>
+            <a href="../admin-inventory/AdminInventoryManagement.html" class="flex items-center justify-between px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">warehouse</span>
+                <span>Inventory</span>
+              </span>
+              <span class="px-1.5 py-0.5 bg-accent text-on-accent rounded-sm font-mono text-mono-sm tabular-nums">19</span>
+            </a>
+            <a href="#brands" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">category</span>
+              <span>Brands &amp; Fitment</span>
+            </a>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span class="px-gutter-sm font-label text-label-sm text-accent uppercase">Sales &amp; Fulfillment</span>
+            <a href="../admin-orders/AdminOrdersManagement.html" class="flex items-center justify-between px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+                <span>Orders</span>
+              </span>
+              <span class="px-1.5 py-0.5 bg-secondary text-surface rounded-sm font-mono text-mono-sm tabular-nums">28</span>
+            </a>
+            <a href="#top" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded bg-primary text-on-primary font-label text-label-md">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">groups</span>
+              <span>Customers &amp; Fleet</span>
+            </a>
+            <a href="#payments" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+              <span>Payments &amp; MoonPay</span>
+            </a>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span class="px-gutter-sm font-label text-label-sm text-accent uppercase">Growth &amp; Site</span>
+            <a href="#deals" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">sell</span>
+              <span>Used Fleet &amp; Deals</span>
+            </a>
+            <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-charcoal hover:bg-secondary hover:text-surface font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+              <span>Store Settings</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-secondary">
+        <a href="../homepage/Homepage.html" class="flex items-center justify-between px-gutter-sm py-2.5 rounded bg-secondary text-surface hover:bg-primary font-label text-label-md transition-colors">
+          <span class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-title-md text-accent" aria-hidden="true">storefront</span>
+            <span>View Live Storefront</span>
+          </span>
+          <span class="material-symbols-outlined text-title-sm" aria-hidden="true">open_in_new</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Admin Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Admin Utility Bar -->
+      <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+        <div class="px-gutter-md lg:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm flex-1 max-w-xl">
+            <button id="admin-mobile-btn" type="button" aria-label="Toggle admin menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 text-on-surface border border-outline-variant rounded hover:bg-surface-container">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+            </button>
+            <label class="relative flex items-center w-full">
+              <span class="sr-only">Search orders, SKUs, MPNs, or customers</span>
+              <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+              <input type="search" placeholder="Search orders (#TC-88415), SKUs, MPNs, or fleet accounts..." class="w-full pl-10 pr-gutter-md py-2 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            </label>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm sm:gap-gutter-md shrink-0">
+            <a href="../admin-add-product/AdminAddEditProduct.html" class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">add</span>
+              <span>Add Product</span>
+            </a>
+
+            <button type="button" aria-label="Notifications (4 unread)" class="relative inline-flex items-center justify-center w-10 h-10 border border-outline-variant rounded text-on-surface hover:bg-surface-container">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+              <span class="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-accent text-on-accent rounded-full font-label text-label-sm inline-flex items-center justify-center tabular-nums">4</span>
+            </button>
+
+            <div class="hidden md:flex items-center gap-gutter-sm pl-gutter-sm border-l border-outline-variant">
+              <div class="w-9 h-9 bg-primary-container text-on-primary-container rounded-full flex items-center justify-center font-label text-label-md">SJ</div>
+              <div class="flex flex-col">
+                <span class="font-title text-title-sm text-on-surface leading-tight">Sarah Jenkins</span>
+                <span class="font-body text-body-sm text-on-surface-variant leading-tight">Operations Manager</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="admin-mobile-menu" hidden class="lg:hidden bg-charcoal text-on-charcoal px-gutter-md py-gutter-md border-t border-secondary">
+          <ul class="grid grid-cols-2 gap-gutter-sm font-label text-label-md">
+            <li><a href="../admin-dashboard/AdminDashboardOverview.html" class="block py-1.5">Dashboard Overview</a></li>
+            <li><a href="../admin-products/AdminProductManagement.html" class="block py-1.5">Products (1,428)</a></li>
+            <li><a href="../admin-orders/AdminOrdersManagement.html" class="block py-1.5">Orders (28)</a></li>
+            <li><a href="#top" class="block py-1.5 text-accent">Customers &amp; Fleet</a></li>
+            <li><a href="../admin-inventory/AdminInventoryManagement.html" class="block py-1.5">Inventory (19)</a></li>
+            <li><a href="../homepage/Homepage.html" class="block py-1.5 text-accent">Live Storefront</a></li>
+          </ul>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-md lg:p-gutter-xl flex flex-col gap-gutter-lg">
+
+        <!-- Page Heading & Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+          <div>
+            <span class="font-label text-label-sm text-primary uppercase">Sales &amp; CRM · Commercial &amp; Retail</span>
+            <h1 class="font-headline text-headline-lg text-on-surface mt-0.5">Customers &amp; Commercial Fleet</h1>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-surface border border-outline-variant text-on-surface rounded hover:border-primary font-label text-label-md">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">download</span>
+              <span>Export Accounts</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">person_add</span>
+              <span>Add Fleet Account</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Customer KPI Strip -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-col gap-0.5">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Total Accounts</span>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">2,840</span>
+          </div>
+          <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-col gap-0.5">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Commercial Fleet Tier</span>
+            <span class="font-headline text-headline-md text-primary tabular-nums">148</span>
+          </div>
+          <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-col gap-0.5">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Tax-Exempt Verified</span>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">112</span>
+          </div>
+          <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-col gap-0.5">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Active Net-30 Credit</span>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">$84,200</span>
+          </div>
+        </section>
+
+        <!-- Tier Filter Tabs + Search -->
+        <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <button type="button" onclick="filterTier(&#39;all&#39;, this)" class="tier-tab px-gutter-md py-2 rounded bg-primary text-on-primary font-label text-label-md">All Accounts (5)</button>
+            <button type="button" onclick="filterTier(&#39;Commercial Fleet&#39;, this)" class="tier-tab px-gutter-md py-2 rounded bg-surface text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">Commercial Fleet</button>
+            <button type="button" onclick="filterTier(&#39;Municipal&#39;, this)" class="tier-tab px-gutter-md py-2 rounded bg-surface text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">Municipal &amp; Parks</button>
+            <button type="button" onclick="filterTier(&#39;Retail&#39;, this)" class="tier-tab px-gutter-md py-2 rounded bg-surface text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">Residential Retail</button>
+          </div>
+          <label class="relative flex items-center w-full lg:w-80">
+            <span class="sr-only">Search customers or fleet accounts</span>
+            <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+            <input id="cust-search" type="search" oninput="searchCustomers()" placeholder="Search name, account #, or city..." class="w-full pl-10 pr-gutter-md py-2 bg-surface text-on-surface font-body text-body-md border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+        </section>
+
+        <!-- Customers & Fleet Table -->
+        <section class="bg-surface border border-outline-variant rounded overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant uppercase">
+                  <th class="py-3 px-gutter-md">Account</th>
+                  <th class="py-3 px-gutter-md">Customer / Business</th>
+                  <th class="py-3 px-gutter-md">Tier &amp; Tax</th>
+                  <th class="py-3 px-gutter-md">Garage</th>
+                  <th class="py-3 px-gutter-md">Net-30 Limit</th>
+                  <th class="py-3 px-gutter-md">Lifetime Spend</th>
+                  <th class="py-3 px-gutter-md text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant font-body text-body-md">
+                <tr class="cust-row hover:bg-surface-container-low" data-tier="Commercial Fleet" data-text="tc-40821 greenfield landscape turf mark vance norwalk">
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold">#TC-40821</td>
+                  <td class="py-3 px-gutter-md text-on-surface">Greenfield Landscape &amp; Turf<span class="block text-body-sm text-on-surface-variant">Mark Vance · Norwalk, OH</span></td>
+                  <td class="py-3 px-gutter-md"><span class="px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">Fleet · Tax-Exempt</span></td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface-variant">2 Units</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface tabular-nums">$2,500</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold tabular-nums">$18,420.00</td>
+                  <td class="py-3 px-gutter-md text-right"><button type="button" onclick="inspectCustomer(&#39;Greenfield Landscape &amp; Turf LLC&#39;, &#39;#TC-40821&#39;, &#39;Cub Cadet ZT1-54 · Exmark Lazer Z 60&#34;&#39;, &#39;Dan Miller&#39;)" class="px-gutter-sm py-1.5 border border-primary text-primary rounded hover:bg-primary hover:text-on-primary font-label text-label-sm">Inspect</button></td>
+                </tr>
+
+                <tr class="cust-row hover:bg-surface-container-low" data-tier="Commercial Fleet" data-text="tc-39104 oakridge groundskeeping ashland">
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold">#TC-39104</td>
+                  <td class="py-3 px-gutter-md text-on-surface">Oakridge Groundskeeping<span class="block text-body-sm text-on-surface-variant">Derek Hall · Ashland, OH</span></td>
+                  <td class="py-3 px-gutter-md"><span class="px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">Fleet · Tax-Exempt</span></td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface-variant">5 Units</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface tabular-nums">$10,000</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold tabular-nums">$42,910.00</td>
+                  <td class="py-3 px-gutter-md text-right"><button type="button" onclick="inspectCustomer(&#39;Oakridge Groundskeeping&#39;, &#39;#TC-39104&#39;, &#39;3× Exmark Lazer Z 60&#34; · 2× Ferris ISX 800&#39;, &#39;Dan Miller&#39;)" class="px-gutter-sm py-1.5 border border-outline-variant text-on-surface rounded hover:border-primary font-label text-label-sm">Inspect</button></td>
+                </tr>
+
+                <tr class="cust-row hover:bg-surface-container-low" data-tier="Municipal" data-text="tc-34890 huron valley parks willard">
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold">#TC-34890</td>
+                  <td class="py-3 px-gutter-md text-on-surface">Huron Valley Parks District<span class="block text-body-sm text-on-surface-variant">T. Kowalski · Willard, OH</span></td>
+                  <td class="py-3 px-gutter-md"><span class="px-2 py-0.5 bg-accent-container text-on-accent-container rounded-sm font-label text-label-sm">Municipal · PO</span></td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface-variant">7 Units</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface tabular-nums">$15,000</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold tabular-nums">$64,180.00</td>
+                  <td class="py-3 px-gutter-md text-right"><button type="button" onclick="inspectCustomer(&#39;Huron Valley Parks District&#39;, &#39;#TC-34890&#39;, &#39;4× Husqvarna MZ61 · 3× Toro TimeMaster 30&#34;&#39;, &#39;Sarah Jenkins&#39;)" class="px-gutter-sm py-1.5 border border-outline-variant text-on-surface rounded hover:border-primary font-label text-label-sm">Inspect</button></td>
+                </tr>
+
+                <tr class="cust-row hover:bg-surface-container-low" data-tier="Commercial Fleet" data-text="tc-41012 buckeye turf services columbus">
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold">#TC-41012</td>
+                  <td class="py-3 px-gutter-md text-on-surface">Buckeye Turf Services<span class="block text-body-sm text-on-surface-variant">L. Rodriguez · Columbus, OH</span></td>
+                  <td class="py-3 px-gutter-md"><span class="px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">Fleet · Tax-Exempt</span></td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface-variant">3 Units</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface tabular-nums">$5,000</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold tabular-nums">$14,650.00</td>
+                  <td class="py-3 px-gutter-md text-right"><button type="button" onclick="inspectCustomer(&#39;Buckeye Turf Services&#39;, &#39;#TC-41012&#39;, &#39;Husqvarna MZ61 · John Deere Z335E&#39;, &#39;Dan Miller&#39;)" class="px-gutter-sm py-1.5 border border-outline-variant text-on-surface rounded hover:border-primary font-label text-label-sm">Inspect</button></td>
+                </tr>
+
+                <tr class="cust-row hover:bg-surface-container-low" data-tier="Retail" data-text="tc-41205 r callahan mansfield">
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold">#TC-41205</td>
+                  <td class="py-3 px-gutter-md text-on-surface">R. Callahan<span class="block text-body-sm text-on-surface-variant">Residential · Mansfield, OH</span></td>
+                  <td class="py-3 px-gutter-md"><span class="px-2 py-0.5 bg-surface-container text-on-surface rounded-sm font-label text-label-sm">Retail</span></td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface-variant">1 Unit</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface-variant">—</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-on-surface font-semibold tabular-nums">$1,418.90</td>
+                  <td class="py-3 px-gutter-md text-right"><button type="button" onclick="inspectCustomer(&#39;R. Callahan&#39;, &#39;#TC-41205&#39;, &#39;Cub Cadet XT1 LT46 (Kohler KT735)&#39;, &#39;Online Support&#39;)" class="px-gutter-sm py-1.5 border border-outline-variant text-on-surface rounded hover:border-primary font-label text-label-sm">Inspect</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Selected Fleet Account Spotlight -->
+        <section class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-primary uppercase">Selected Account Spotlight · <span id="spot-id" class="font-mono">#TC-40821</span></span>
+            <h2 id="spot-name" class="font-headline text-headline-sm text-on-surface">Greenfield Landscape &amp; Turf LLC</h2>
+            <p class="font-body text-body-md text-on-surface-variant">Registered Garage: <strong id="spot-garage" class="text-on-surface">Cub Cadet ZT1-54 · Exmark Lazer Z 60&#34;</strong></p>
+            <p class="font-body text-body-sm text-on-surface-variant">Assigned Rep: <span id="spot-rep" class="text-on-surface">Dan Miller</span></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <a href="../account/Account.html" class="px-gutter-md py-2 border border-outline-variant rounded text-on-surface hover:border-primary font-label text-label-md">Preview Customer Portal</a>
+            <a href="../admin-orders/AdminOrdersManagement.html" class="px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">View Order History</a>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const mobileBtn = document.getElementById('admin-mobile-btn');
+    const mobileMenu = document.getElementById('admin-mobile-menu');
+    if (mobileBtn && mobileMenu) {
+      mobileBtn.addEventListener('click', () => { mobileMenu.hidden = !mobileMenu.hidden; });
+    }
+
+    let activeTier = 'all';
+    const custRows = Array.from(document.querySelectorAll('.cust-row'));
+
+    window.filterTier = function(tier, btn) {
+      activeTier = tier;
+      document.querySelectorAll('.tier-tab').forEach(b => {
+        b.className = 'tier-tab px-gutter-md py-2 rounded bg-surface text-on-surface border border-outline-variant hover:border-primary font-label text-label-md';
+      });
+      btn.className = 'tier-tab px-gutter-md py-2 rounded bg-primary text-on-primary font-label text-label-md';
+      searchCustomers();
+    };
+
+    window.searchCustomers = function() {
+      const q = (document.getElementById('cust-search').value || '').trim().toLowerCase();
+      custRows.forEach(r => {
+        let ok = true;
+        if (activeTier !== 'all' && r.dataset.tier !== activeTier) ok = false;
+        if (q && !r.dataset.text.includes(q)) ok = false;
+        r.hidden = !ok;
+      });
+    };
+
+    window.inspectCustomer = function(name, id, garage, rep) {
+      document.getElementById('spot-name').innerHTML = name;
+      document.getElementById('spot-id').textContent = id;
+      document.getElementById('spot-garage').innerHTML = garage;
+      document.getElementById('spot-rep').textContent = rep;
+    };
+  </script>
+
+
+</body></html>

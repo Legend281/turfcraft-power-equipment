@@ -1,0 +1,620 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Account — TurfCraft Power Equipment</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#173F2B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CFFBDE',
+        'on-primary-container': '#0E3724',
+        'secondary': '#244F37',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFCDB',
+        'on-secondary-container': '#0A3822',
+        'accent': '#A5C76A',
+        'on-accent': '#171C19',
+        'accent-container': '#D9FD9A',
+        'on-accent-container': '#233600',
+        'charcoal': '#171C19',
+        'on-charcoal': '#F7F8F5',
+        'background': '#F7F8F5',
+        'on-background': '#171C19',
+        'surface': '#FFFFFF',
+        'on-surface': '#171C19',
+        'surface-container-low': '#F7F8F5',
+        'surface-container': '#EBF3EB',
+        'surface-container-high': '#DDE5DD',
+        'on-surface-variant': '#58605B',
+        'muted-text': '#737B75',
+        'outline': '#8B938C',
+        'outline-variant': '#DDE4DD',
+        'success': '#244F37',
+        'on-success': '#FFFFFF',
+        'warning': '#854D0E',
+        'on-warning': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '72px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['42px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Promotional Announcement Bar -->
+    <div class="bg-charcoal text-on-charcoal border-b border-secondary">
+      <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin py-2 flex flex-wrap items-center justify-between gap-gutter-sm">
+        <p class="font-body text-body-sm text-on-charcoal text-balance">
+          <span class="font-label text-label-sm text-accent uppercase mr-gutter-sm">Spring Fleet Event</span>
+          Free ground shipping on OEM replacement parts over $99 · Same-day dispatch before 3 PM EST
+        </p>
+        <div class="hidden md:flex items-center gap-gutter-lg font-body text-body-sm text-on-charcoal">
+          <span class="inline-flex items-center gap-gutter-xs tabular-nums">
+            <span class="material-symbols-outlined text-title-sm text-accent" aria-hidden="true">call</span>
+            (419) 555-0184
+          </span>
+          <a href="#order-tracking" class="underline hover:text-accent transition-colors duration-state-change ease-state-change">Order Tracking</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary Header & Navigation -->
+    <header class="sticky top-0 z-40 bg-surface border-b border-outline-variant">
+      <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+        <div class="flex items-center justify-between gap-gutter-md py-gutter-md">
+          <a href="../homepage/Homepage.html" class="flex items-center gap-gutter-sm shrink-0">
+            <div class="w-9 h-9 bg-primary text-accent rounded flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">agriculture</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-lg text-on-surface tracking-tight leading-none">TURFCRAFT</span>
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">Power Equipment</span>
+            </div>
+          </a>
+
+          <div class="hidden lg:flex flex-1 max-w-xl">
+            <label class="relative flex items-center w-full">
+              <span class="sr-only">Search mowers, OEM part numbers, or SKUs</span>
+              <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+              <input type="search" placeholder="Search mowers, OEM part numbers (e.g. 539112057), or engines..." class="w-full pl-10 pr-24 py-2.5 bg-surface-container-low text-on-surface font-body text-body-md placeholder:text-on-surface-variant border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <button type="button" class="absolute right-1.5 px-gutter-md py-1.5 bg-primary text-on-primary font-label text-label-md rounded-sm hover:bg-secondary transition-colors duration-state-change ease-state-change">
+                Search
+              </button>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm sm:gap-gutter-md min-w-0 shrink-0">
+            <a href="#top" aria-current="page" class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-2 text-primary font-label text-label-md">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+              <span>Account</span>
+            </a>
+
+            <a href="#wishlist" aria-label="Wishlist (2 saved items)" class="relative inline-flex items-center justify-center w-10 h-10 text-on-surface border border-outline-variant rounded hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">favorite</span>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 bg-surface-container-high text-on-surface rounded-full border border-outline-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">2</span>
+              </span>
+            </a>
+
+            <a href="../shopping-cart/ShoppingCart.html" aria-label="Shopping Cart (3 items)" class="relative inline-flex items-center gap-gutter-sm px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_cart</span>
+              <span class="hidden sm:inline font-label text-label-md">Cart</span>
+              <span id="cart-count-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 bg-accent text-on-accent rounded-full">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">3</span>
+              </span>
+            </a>
+
+            <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 text-on-surface border border-outline-variant rounded hover:bg-surface-container">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+            </button>
+          </div>
+        </div>
+
+        <nav aria-label="Primary Categories" class="hidden lg:flex items-center justify-between border-t border-outline-variant py-2.5">
+          <ul class="flex items-center gap-gutter-xl font-label text-label-lg text-on-surface">
+            <li><a href="../shop-all/ShopAllProducts.html" class="hover:text-primary transition-colors duration-state-change ease-state-change">Shop All Equipment</a></li>
+            <li><a href="../zero-turn-riding/ZeroTurnAndRiding.html" class="hover:text-primary transition-colors duration-state-change ease-state-change">Zero-Turn &amp; Riding</a></li>
+            <li><a href="../mower-engine-parts/MowerAndEngineParts.html" class="hover:text-primary transition-colors duration-state-change ease-state-change">Mower &amp; Engine Parts</a></li>
+            <li><a href="../brands/Brands.html" class="hover:text-primary transition-colors duration-state-change ease-state-change">Brands</a></li>
+            <li>
+              <a href="../parts-finder/FindPartsForYourMower.html" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-lg hover:text-secondary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">build_circle</span>
+                Find Parts for Your Mower
+              </a>
+            </li>
+            <li><a href="../used-fleet-deals/UsedFleetAndDeals.html" class="hover:text-primary transition-colors duration-state-change ease-state-change">Used Fleet &amp; Deals</a></li>
+          </ul>
+          <a href="#guides" class="font-label text-label-md text-on-surface-variant hover:text-primary">Maintenance Guides</a>
+        </nav>
+
+        <div id="mobile-menu" hidden class="lg:hidden pb-gutter-md pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-md">
+          <label class="relative flex items-center w-full">
+            <span class="sr-only">Search mowers or part numbers</span>
+            <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search mowers, OEM parts, or SKUs..." class="w-full pl-10 pr-gutter-md py-2 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded">
+          </label>
+          <ul class="grid grid-cols-2 gap-gutter-sm font-label text-label-md text-on-surface">
+            <li><a href="../shop-all/ShopAllProducts.html" class="block py-1.5">Shop All Equipment</a></li>
+            <li><a href="../zero-turn-riding/ZeroTurnAndRiding.html" class="block py-1.5">Zero-Turn &amp; Riding</a></li>
+            <li><a href="../mower-engine-parts/MowerAndEngineParts.html" class="block py-1.5">Mower &amp; Engine Parts</a></li>
+            <li><a href="../brands/Brands.html" class="block py-1.5">Brand Directory</a></li>
+            <li><a href="../parts-finder/FindPartsForYourMower.html" class="block py-1.5">Find Parts</a></li>
+            <li><a href="../used-fleet-deals/UsedFleetAndDeals.html" class="block py-1.5">Used Fleet &amp; Deals</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- Account Profile Header -->
+      <section class="bg-surface border-b border-outline-variant py-gutter-xl">
+        <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
+          <div class="flex items-start sm:items-center gap-gutter-md">
+            <div class="w-14 h-14 bg-primary text-accent rounded-md flex items-center justify-center shrink-0">
+              <span class="font-headline text-headline-md">GL</span>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface">Greenfield Landscape &amp; Turf LLC</h1>
+                <span class="px-2.5 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">Commercial Fleet Tier</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant mt-1">
+                Account # <span class="font-mono text-mono-sm text-on-surface">TC-40821</span> · Mark Vance (Owner) · Tax-Exempt Certificate Active
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <a href="../parts-finder/FindPartsForYourMower.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">build_circle</span>
+              <span>Parts Finder</span>
+            </a>
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-surface border border-outline-variant text-on-surface rounded hover:border-primary font-label text-label-md">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">logout</span>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Account Content Layout -->
+      <section class="py-gutter-xl lg:py-section-sm">
+        <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+
+          <!-- Left Account Navigation -->
+          <aside class="lg:col-span-3 flex flex-col gap-gutter-md">
+            <nav aria-label="Account Sections" class="bg-surface border border-outline-variant rounded overflow-hidden flex flex-col">
+              <button type="button" onclick="switchAccountTab(&#39;overview&#39;, this)" class="acct-tab flex items-center gap-gutter-sm px-gutter-md py-3 bg-primary-container text-on-primary-container font-label text-label-md text-left border-b border-outline-variant">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+                <span>Account Overview</span>
+              </button>
+              <button type="button" onclick="switchAccountTab(&#39;orders&#39;, this)" class="acct-tab flex items-center gap-gutter-sm px-gutter-md py-3 bg-surface text-on-surface hover:bg-surface-container-low font-label text-label-md text-left border-b border-outline-variant">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_shipping</span>
+                <span>Orders &amp; Tracking (3)</span>
+              </button>
+              <button type="button" onclick="switchAccountTab(&#39;garage&#39;, this)" class="acct-tab flex items-center gap-gutter-sm px-gutter-md py-3 bg-surface text-on-surface hover:bg-surface-container-low font-label text-label-md text-left border-b border-outline-variant">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">agriculture</span>
+                <span>My Garage (2 Machines)</span>
+              </button>
+              <button type="button" onclick="switchAccountTab(&#39;wishlist&#39;, this)" class="acct-tab flex items-center gap-gutter-sm px-gutter-md py-3 bg-surface text-on-surface hover:bg-surface-container-low font-label text-label-md text-left border-b border-outline-variant">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+                <span>Saved Parts (2)</span>
+              </button>
+              <button type="button" onclick="switchAccountTab(&#39;addresses&#39;, this)" class="acct-tab flex items-center gap-gutter-sm px-gutter-md py-3 bg-surface text-on-surface hover:bg-surface-container-low font-label text-label-md text-left">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">location_on</span>
+                <span>Addresses &amp; Payment</span>
+              </button>
+            </nav>
+
+            <!-- Dedicated Fleet Rep Card -->
+            <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-primary uppercase">Dedicated Fleet Rep</span>
+              <p class="font-title text-title-sm text-on-surface">Dan Miller · Greenwich Shop</p>
+              <p class="font-body text-body-sm text-on-surface-variant">Direct line for LTL freight quotes, fleet pricing, and warranty claims.</p>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums mt-1">(419) 555-0192</span>
+            </div>
+          </aside>
+
+          <!-- Right Account Panels -->
+          <div class="lg:col-span-9 flex flex-col gap-gutter-xl">
+
+            <!-- KPI Summary Strip -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md">
+              <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">In-Transit Orders</span>
+                <span class="font-headline text-headline-md text-on-surface tabular-nums">1</span>
+                <span class="font-body text-body-sm text-success">Est. arrival Wed</span>
+              </div>
+              <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">Saved Equipment</span>
+                <span class="font-headline text-headline-md text-on-surface tabular-nums">2</span>
+                <span class="font-body text-body-sm text-on-surface-variant">100% fitment synced</span>
+              </div>
+              <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">Saved Parts</span>
+                <span class="font-headline text-headline-md text-on-surface tabular-nums">2</span>
+                <span class="font-body text-body-sm text-on-surface-variant">Both in stock</span>
+              </div>
+              <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">Net-30 Fleet Credit</span>
+                <span class="font-headline text-headline-md text-primary tabular-nums">$2,500.00</span>
+                <span class="font-body text-body-sm text-on-surface-variant">Available balance</span>
+              </div>
+            </div>
+
+            <!-- Panel: Recent Orders -->
+            <div id="panel-orders" class="acct-panel bg-surface border border-outline-variant rounded overflow-hidden">
+              <div class="px-gutter-lg py-gutter-md border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+                <h2 class="font-headline text-headline-sm text-on-surface">Recent Orders &amp; Shipments</h2>
+                <span class="font-body text-body-sm text-on-surface-variant">Showing last 3 orders</span>
+              </div>
+
+              <div class="divide-y divide-outline-variant">
+                <!-- Order 1 -->
+                <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-gutter-sm">
+                      <span class="font-mono text-mono-md text-on-surface font-semibold">#TC-88412</span>
+                      <span class="px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">In Transit · UPS Ground</span>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface">54-Inch Complete Mower Deck Rebuild Kit + Kohler Tune-Up Kit</p>
+                    <p class="font-body text-body-sm text-on-surface-variant">Placed Dec 12, 2026 · Tracking: <span class="font-mono text-mono-sm text-on-surface">1Z999AA10123456784</span></p>
+                  </div>
+                  <div class="flex items-center gap-gutter-md shrink-0">
+                    <span class="font-title text-title-lg text-on-surface tabular-nums">$234.90</span>
+                    <button type="button" onclick="reorderItems(this)" class="px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">Reorder</button>
+                  </div>
+                </div>
+
+                <!-- Order 2 -->
+                <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-gutter-sm">
+                      <span class="font-mono text-mono-md text-on-surface font-semibold">#TC-87904</span>
+                      <span class="px-2 py-0.5 bg-surface-container text-on-surface rounded-sm font-label text-label-sm">Delivered</span>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface">Hydro-Gear ZT-2800 Hydrostatic Transaxle (RH) + 2× Turf Tires</p>
+                    <p class="font-body text-body-sm text-on-surface-variant">Placed Nov 19, 2026 · Delivered Nov 22, 2026 to Norwalk Shop</p>
+                  </div>
+                  <div class="flex items-center gap-gutter-md shrink-0">
+                    <span class="font-title text-title-lg text-on-surface tabular-nums">$828.90</span>
+                    <button type="button" onclick="reorderItems(this)" class="px-gutter-md py-2 border border-outline-variant text-on-surface rounded hover:border-primary font-label text-label-md">Reorder</button>
+                  </div>
+                </div>
+
+                <!-- Order 3 -->
+                <div class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-gutter-sm">
+                      <span class="font-mono text-mono-md text-on-surface font-semibold">#TC-86219</span>
+                      <span class="px-2 py-0.5 bg-surface-container text-on-surface rounded-sm font-label text-label-sm">Delivered · LTL Freight</span>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface">Husqvarna MZ61 61&#34; Fabricated Deck Zero-Turn Mower</p>
+                    <p class="font-body text-body-sm text-on-surface-variant">Placed Sep 04, 2026 · Signed by M. Vance (Liftgate Delivery)</p>
+                  </div>
+                  <div class="flex items-center gap-gutter-md shrink-0">
+                    <span class="font-title text-title-lg text-on-surface tabular-nums">$5,299.00</span>
+                    <a href="../product-details/ProductDetails.html" class="px-gutter-md py-2 border border-outline-variant text-on-surface rounded hover:border-primary font-label text-label-md">View Unit</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel: My Garage (Saved Equipment) -->
+            <div id="panel-garage" class="acct-panel bg-surface border border-outline-variant rounded overflow-hidden">
+              <div class="px-gutter-lg py-gutter-md border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div>
+                  <h2 class="font-headline text-headline-sm text-on-surface">My Garage — Saved Equipment</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">Jump straight to verified OEM parts for your registered machines.</p>
+                </div>
+                <a href="../parts-finder/FindPartsForYourMower.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 border border-primary text-primary rounded hover:bg-primary hover:text-on-primary font-label text-label-md transition-colors">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">add</span>
+                  <span>Add Machine</span>
+                </a>
+              </div>
+
+              <div class="p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div class="border border-outline-variant rounded p-gutter-md flex flex-col justify-between gap-gutter-md bg-surface-container-low">
+                  <div class="flex items-start gap-gutter-md">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_66m6YfL0Jtse9lCfsZqT7zqEbbOurYTcV1YPZoakGYEfXk-P0xOKapOIfdNx9LgwKkzOY8OSo9nOZovzvURALme5CL_t64jmWkQPBX-eP3zW0juR2JSEN5KWN4nxzNY08b2ObQYTtudKSm_e7EFXP3hvmn21dghK6vVRmT5NxA1YKTjEDe3NOn7-JaQnBt6hS6yLtUvXgJ4IgDLDNkFQsWE98LX4HGTP7RUphnpgMpHQxdBhhjRNfMx9X3adGXRV" alt="Cub Cadet ZT1-54 Ultima" class="w-20 h-20 object-cover rounded border border-outline-variant shrink-0">
+                    <div class="flex flex-col gap-1">
+                      <span class="font-label text-label-sm text-primary uppercase">Primary Zero-Turn</span>
+                      <h3 class="font-title text-title-md text-on-surface">Cub Cadet ZT1-54 Ultima</h3>
+                      <p class="font-mono text-mono-sm text-on-surface-variant">S/N: 1K041H40219 · 54&#34; Deck</p>
+                      <p class="font-body text-body-sm text-on-surface-variant">Engine: Kohler 7000 Series 24HP</p>
+                    </div>
+                  </div>
+                  <a href="../parts-finder/FindPartsForYourMower.html" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+                    <span class="material-symbols-outlined text-title-sm" aria-hidden="true">build_circle</span>
+                    <span>Shop Compatible Parts</span>
+                  </a>
+                </div>
+
+                <div class="border border-outline-variant rounded p-gutter-md flex flex-col justify-between gap-gutter-md bg-surface-container-low">
+                  <div class="flex items-start gap-gutter-md">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrBIzs9ZwdVJSkXAPdV395dm0WHDBhKj5iKPzMFGDEh64rtgyt_Rv1hF5FVVS2nkbkVPQM7ser_WEtSrQtZc75N8tfS94JSZzVlVvY6T1275eBrPIA1Ji5WWpXLAuLcD8rxAF_2KcHOQ3NkBbydhrbfJqTr8myKsYrE6Edw19e7T7IrhnrBczXYfmYSRbQfLPAs8JlbD9ecx8setCEGrChnl_208VuedCfaxdiuvIaGW2bC87d2rEN1QS_aFCmk" alt="Exmark Lazer Z E-Series 60-Inch" class="w-20 h-20 object-cover rounded border border-outline-variant shrink-0">
+                    <div class="flex flex-col gap-1">
+                      <span class="font-label text-label-sm text-primary uppercase">Commercial Fleet #2</span>
+                      <h3 class="font-title text-title-md text-on-surface">Exmark Lazer Z E-Series 60&#34;</h3>
+                      <p class="font-mono text-mono-sm text-on-surface-variant">S/N: 414882910 · 60&#34; UltraCut</p>
+                      <p class="font-body text-body-sm text-on-surface-variant">Engine: Kawasaki FX801V 25.5HP</p>
+                    </div>
+                  </div>
+                  <a href="../parts-finder/FindPartsForYourMower.html" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">
+                    <span class="material-symbols-outlined text-title-sm" aria-hidden="true">build_circle</span>
+                    <span>Shop Compatible Parts</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel: Saved Parts & Wishlist -->
+            <div id="panel-wishlist" class="acct-panel bg-surface border border-outline-variant rounded overflow-hidden">
+              <div class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between">
+                <h2 class="font-headline text-headline-sm text-on-surface">Saved Parts &amp; Wishlist (2)</h2>
+              </div>
+              <div class="divide-y divide-outline-variant">
+                <div class="p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                  <div class="flex items-center gap-gutter-md">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrCTMIW6CBMaJfRF3YdxvNOdzJuFjW24lUHQEpQn28UM6RHhtk9HKK3L1sirIcjN_bRXvwo2E-dCeZCT9dNL-yA4Grw0h36_2iYoUDkAijGbzn0mSZ0c9Xl6E8g35f2AwwhhOFUKx3lWUWnUZ20HGJzKaRO8WVrlxfZmUHQoHq51T19wrG_UUaFw79hSVYYedY5AccjHOnDG4ozT_PRlQGYQauCm3jotn_XMtMiKMAW-SPWvikACCG2tsFJLaPPmARo" alt="54-Inch Complete Mower Deck Rebuild Kit" class="w-16 h-16 object-cover rounded border border-outline-variant shrink-0">
+                    <div>
+                      <span class="font-mono text-mono-sm text-on-surface-variant">MPN: 918-04822B-KIT</span>
+                      <h3 class="font-title text-title-md text-on-surface">
+                        <a href="../product-details/ProductDetails.html" class="hover:text-primary">54-Inch Complete Mower Deck Rebuild Kit</a>
+                      </h3>
+                      <span class="font-body text-body-sm text-success">In Stock · Ships Today</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-gutter-md shrink-0">
+                    <span class="font-title text-title-lg text-on-surface tabular-nums">$184.95</span>
+                    <button type="button" onclick="reorderItems(this)" class="px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">Add to Cart</button>
+                  </div>
+                </div>
+
+                <div class="p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                  <div class="flex items-center gap-gutter-md">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrAn46SoBxwoCoYPCwvBFPkTJMT-PvTV_HXb2fNjqLKFjz77seCZM8YrwG6hUMjjmUAxP8Y7esazCD1H6FhJN0330ZTdx28Szx1iOOyb1845EVZWta0LkJC-KSSmqC639w7cEVeSuUu5SW3bmEqlx39H2fJf3Z6-BljB555yv5OH8gCfXjeUhL4bu3Aea086Mcu67o7Pl3lv-HJTXoitGWEJ6AsoKI2cK3YjhcutA1Z6nzfGCKGvZATiadvNw2FIQBJ-" alt="Kohler 7000 Series Complete Tune-Up Kit" class="w-16 h-16 object-cover rounded border border-outline-variant shrink-0">
+                    <div>
+                      <span class="font-mono text-mono-sm text-on-surface-variant">MPN: 32-789-02-S</span>
+                      <h3 class="font-title text-title-md text-on-surface">Kohler 7000 Series Complete Tune-Up &amp; Oil Kit</h3>
+                      <span class="font-body text-body-sm text-success">In Stock · Ships Today</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-gutter-md shrink-0">
+                    <span class="font-title text-title-lg text-on-surface tabular-nums">$49.95</span>
+                    <button type="button" onclick="reorderItems(this)" class="px-gutter-md py-2 bg-primary text-on-primary rounded hover:bg-secondary font-label text-label-md">Add to Cart</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel: Addresses & Payment Methods -->
+            <div id="panel-addresses" class="acct-panel grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+              <div class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div>
+                  <div class="flex items-center justify-between mb-gutter-sm">
+                    <h2 class="font-headline text-headline-sm text-on-surface">Default Shop Address</h2>
+                    <span class="px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">LTL Dock</span>
+                  </div>
+                  <p class="font-body text-body-md text-on-surface">Greenfield Landscape &amp; Turf LLC</p>
+                  <p class="font-body text-body-md text-on-surface-variant">1420 County Road 48, Suite B<br>Norwalk, OH 44857</p>
+                  <p class="font-body text-body-sm text-on-surface-variant mt-gutter-xs">Receiving hours: Mon–Fri 7:00 AM – 4:00 PM · Forklift on site</p>
+                </div>
+                <button type="button" class="self-start font-label text-label-md text-primary hover:underline">Edit Shipping Address</button>
+              </div>
+
+              <div class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div>
+                  <div class="flex items-center justify-between mb-gutter-sm">
+                    <h2 class="font-headline text-headline-sm text-on-surface">Saved Payment Methods</h2>
+                  </div>
+                  <div class="flex flex-col gap-gutter-sm">
+                    <div class="p-gutter-sm bg-surface-container-low border border-outline-variant rounded flex items-center justify-between">
+                      <div>
+                        <p class="font-title text-title-sm text-on-surface">Corporate Visa ···· 4821</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Expires 09/2028 · Default</p>
+                      </div>
+                      <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">credit_card</span>
+                    </div>
+                    <div class="p-gutter-sm bg-surface-container-low border border-outline-variant rounded flex items-center justify-between">
+                      <div>
+                        <p class="font-title text-title-sm text-on-surface">Commercial ACH ···· 9104</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">First Huron Bank · Verified</p>
+                      </div>
+                      <span class="material-symbols-outlined text-title-lg text-on-surface-variant" aria-hidden="true">account_balance</span>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="self-start font-label text-label-md text-primary hover:underline">Manage Payment Methods</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Comprehensive Footer (Shell Parity) -->
+    <footer class="bg-charcoal text-on-charcoal pt-section-sm pb-gutter-xl border-t border-secondary">
+      <div class="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-gutter-xl pb-section-sm border-b border-secondary">
+          <div class="lg:col-span-2 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-8 h-8 bg-primary text-accent rounded flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">agriculture</span>
+              </div>
+              <span class="font-headline text-title-lg text-surface">TURFCRAFT POWER EQUIPMENT</span>
+            </div>
+            <p class="font-body text-body-md text-on-charcoal max-w-sm">
+              Established American outdoor power equipment dealer supplying commercial mowers, inspected used fleet, and genuine OEM parts nationwide.
+            </p>
+            <div class="font-body text-body-sm text-on-charcoal flex flex-col gap-gutter-xs">
+              <span>66 North Kniffin Street, Greenwich, OH 44837</span>
+              <span class="tabular-nums">Support: (419) 555-0184 · support@turfcraftpower.com</span>
+              <span>Mon–Fri 8:00 AM – 5:00 PM EST · Sat 8:00 AM – 1:00 PM</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-accent uppercase">Equipment &amp; Parts</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-charcoal">
+              <li><a href="../zero-turn-riding/ZeroTurnAndRiding.html" class="hover:text-accent">Zero-Turn Mowers</a></li>
+              <li><a href="../zero-turn-riding/ZeroTurnAndRiding.html" class="hover:text-accent">Riding Lawn Mowers</a></li>
+              <li><a href="../shop-all/ShopAllProducts.html" class="hover:text-accent">Walk-Behind Mowers</a></li>
+              <li><a href="../mower-engine-parts/MowerAndEngineParts.html" class="hover:text-accent">Replacement Engines</a></li>
+              <li><a href="../parts-finder/FindPartsForYourMower.html" class="hover:text-accent">Find Parts for Your Mower</a></li>
+              <li><a href="../used-fleet-deals/UsedFleetAndDeals.html" class="hover:text-accent">Used Equipment</a></li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-accent uppercase">Customer Support</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-charcoal">
+              <li><a href="#about" class="hover:text-accent">About Us</a></li>
+              <li><a href="#contact" class="hover:text-accent">Contact Us</a></li>
+              <li><a href="#order-tracking" class="hover:text-accent">Order Tracking</a></li>
+              <li><a href="#faq" class="hover:text-accent">FAQ &amp; Fitment Help</a></li>
+              <li><a href="#guides" class="hover:text-accent">Maintenance Blog</a></li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-accent uppercase">Policies &amp; Warranty</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-charcoal">
+              <li><a href="#shipping" class="hover:text-accent">Shipping &amp; Freight Policy</a></li>
+              <li><a href="#returns" class="hover:text-accent">Returns &amp; Refunds</a></li>
+              <li><a href="#warranty" class="hover:text-accent">Warranty Information</a></li>
+              <li><a href="#privacy" class="hover:text-accent">Privacy Policy</a></li>
+              <li><a href="#terms" class="hover:text-accent">Terms &amp; Conditions</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-on-charcoal">
+          <span>© 2026 TurfCraft Power Equipment LLC. All rights reserved.</span>
+          <span>Accepted Payments: Major Cards, ACH, Local Pickup &amp; Eligible MoonPay Methods</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (menuBtn && mobileMenu) {
+      menuBtn.addEventListener('click', () => { mobileMenu.hidden = !mobileMenu.hidden; });
+    }
+
+    window.switchAccountTab = function(tab, btn) {
+      document.querySelectorAll('.acct-tab').forEach(b => {
+        b.className = 'acct-tab flex items-center gap-gutter-sm px-gutter-md py-3 bg-surface text-on-surface hover:bg-surface-container-low font-label text-label-md text-left border-b border-outline-variant';
+      });
+      btn.className = 'acct-tab flex items-center gap-gutter-sm px-gutter-md py-3 bg-primary-container text-on-primary-container font-label text-label-md text-left border-b border-outline-variant';
+
+      const panels = {
+        orders: document.getElementById('panel-orders'),
+        garage: document.getElementById('panel-garage'),
+        wishlist: document.getElementById('panel-wishlist'),
+        addresses: document.getElementById('panel-addresses')
+      };
+
+      Object.entries(panels).forEach(([key, el]) => {
+        if (!el) return;
+        el.hidden = tab !== 'overview' && tab !== key;
+      });
+    };
+
+    window.reorderItems = function(btn) {
+      const badge = document.querySelector('#cart-count-badge span');
+      if (badge) badge.textContent = parseInt(badge.textContent, 10) + 1;
+      const prev = btn.textContent;
+      btn.textContent = 'Added to Cart';
+      setTimeout(() => { btn.textContent = prev; }, 1200);
+    };
+  </script>
+
+
+</body></html>

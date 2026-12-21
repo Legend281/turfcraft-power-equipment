@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { ArrowLeft, Lock } from "lucide-react";
+import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
+import { SectionContainer } from "@/components/ui";
+
+export default function CheckoutLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-screen flex flex-col bg-background text-on-background">
+      {/* Minimal Distraction-Free Checkout Header (from Stitch checkout_payment) */}
+      <header className="bg-surface border-b border-outline-variant">
+        <SectionContainer
+          size="checkout"
+          className="py-gutter-md flex items-center justify-between gap-gutter-md"
+        >
+          <Link
+            href="/"
+            aria-label={STORE_SETTINGS.legalName}
+            className="flex items-center shrink-0"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={STORE_SETTINGS.logoUrl}
+              alt={STORE_SETTINGS.legalName}
+              className="h-16 sm:h-20 w-auto object-contain"
+            />
+          </Link>
+
+          <div className="flex items-center gap-gutter-md">
+            <span className="hidden sm:inline-flex items-center gap-1.5 font-label text-label-sm text-primary">
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              Server-Verified Payment Handoff
+            </span>
+            <Link
+              href="/cart"
+              className="inline-flex items-center gap-1 font-label text-label-md text-on-surface-variant hover:text-primary"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Return to Cart</span>
+            </Link>
+          </div>
+        </SectionContainer>
+      </header>
+
+      <main className="flex-1 py-gutter-xl lg:py-section-sm">{children}</main>
+
+      <footer className="bg-surface border-t border-outline-variant py-gutter-lg">
+        <SectionContainer
+          size="checkout"
+          className="flex flex-col sm:flex-row items-center justify-between gap-gutter-sm font-body text-body-sm text-on-surface-variant"
+        >
+          <span>
+            © 2026 {STORE_SETTINGS.legalName} · {STORE_SETTINGS.address}
+          </span>
+          <span className="tabular-nums">
+            Need fitment help? Call {STORE_SETTINGS.phone}
+          </span>
+        </SectionContainer>
+      </footer>
+    </div>
+  );
+}
