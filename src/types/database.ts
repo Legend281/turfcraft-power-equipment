@@ -480,6 +480,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      inventory_movements: {
+        Row: {
+          id: string;
+          product_id: string;
+          delta: number;
+          quantity_after: number;
+          movement_type: InventoryMovementType;
+          reference_id: string | null;
+          reason: string | null;
+          actor_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_id: string;
+          delta: number;
+          quantity_after: number;
+          movement_type: InventoryMovementType;
+          reference_id?: string | null;
+          reason?: string | null;
+          actor_id?: string | null;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      media: {
+        Row: {
+          id: string;
+          bucket: string;
+          storage_path: string;
+          public_url: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          alt_text: string | null;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          bucket?: string;
+          storage_path: string;
+          public_url: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          alt_text?: string | null;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          alt_text?: string | null;
+        };
+        Relationships: [];
+      };
       equipment_types: {
         Row: {
           id: string;
