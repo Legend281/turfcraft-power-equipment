@@ -864,7 +864,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-vanguard-23",
-    sku: "MS-ENG-3864",
+    sku: "TC-ENG-3864",
     mpn: "386447-3079-G1",
     crossReferenceMpns: ["386447", "VANGUARD-23HP"],
     slug: "briggs-stratton-vanguard-23hp-vtwin-crate-engine",
@@ -900,7 +900,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-ego-56v-kit",
-    sku: "MS-BAT-1005",
+    sku: "TC-BAT-1005",
     mpn: "BA5600T-CH5500",
     crossReferenceMpns: ["BA5600T", "CH5500"],
     slug: "ego-power-56v-10ah-arc-lithium-battery-charger-kit",
@@ -935,7 +935,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-gravely-belt",
-    sku: "MS-BLT-0720",
+    sku: "TC-BLT-0720",
     mpn: "07200804",
     crossReferenceMpns: ["07200524", "PRO-TURN-60-BELT"],
     slug: "gravely-pro-turn-60-kevlar-deck-belt-07200804",
@@ -970,7 +970,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-scag-blades",
-    sku: "MS-BLD-4828",
+    sku: "TC-BLD-4828",
     mpn: "482879",
     crossReferenceMpns: ["482881", "481708"],
     slug: "scag-turf-tiger-61-marbain-blade-3-pack-482879",
@@ -1006,7 +1006,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-kubota-filter-kit",
-    sku: "MS-FLT-K700",
+    sku: "TC-FLT-K700",
     mpn: "HH150-32430-KIT",
     crossReferenceMpns: ["HH150-32430", "K1211-82320"],
     slug: "kubota-z400-z700-oem-engine-hydraulic-filter-kit",
@@ -1041,7 +1041,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-craftsman-t240",
-    sku: "MS-MOW-T240",
+    sku: "TC-MOW-T240",
     mpn: "CMXGRAM201304",
     crossReferenceMpns: ["T240", "T240-46"],
     slug: "craftsman-t240-46-inch-22hp-vtwin-riding-tractor",
@@ -1076,7 +1076,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-badboy-spindle",
-    sku: "MS-SPN-6015",
+    sku: "TC-SPN-6015",
     mpn: "037-6015-50",
     crossReferenceMpns: ["037-6015-00"],
     slug: "bad-boy-maverick-54-cast-spindle-assembly-037-6015-50",
@@ -1111,7 +1111,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-ariens-mulch-kit",
-    sku: "MS-ATT-9152",
+    sku: "TC-ATT-9152",
     mpn: "71514900",
     crossReferenceMpns: ["IKON-52-MULCH"],
     slug: "ariens-ikon-52-zero-turn-mulching-kit-71514900",
@@ -1145,7 +1145,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-turf-tire-20x10",
-    sku: "MS-TIR-2010",
+    sku: "TC-TIR-2010",
     mpn: "TM-201000-8-4B",
     crossReferenceMpns: ["20X10.00-8", "20X10-8-TURF"],
     slug: "heavy-duty-20x10-8-4ply-turf-tire-steel-wheel-assembly",
@@ -1180,7 +1180,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
   },
   {
     id: "prod-jd-mulch-control",
-    sku: "MS-ATT-BUC10",
+    sku: "TC-ATT-BUC10",
     mpn: "BUC10705",
     crossReferenceMpns: ["BM21816", "JD-42-MULCH"],
     slug: "john-deere-42-inch-accel-deep-mulchcontrol-kit-buc10705",

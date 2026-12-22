@@ -36,7 +36,20 @@ export const metadata: Metadata = {
     template: "%s | TurfCraft Power Equipment",
   },
   description:
-    "Commercial zero-turn mowers, inspected used tractors, replacement V-twin engines, and genuine OEM lawn mower parts from TurfCraft Power Equipment.",
+    "New & shop-certified used lawn mowers, genuine new & tested used OEM parts, and our mower salvage junkyard across 24+ top brands at TurfCraft Power Equipment.",
+  openGraph: {
+    type: "website",
+    siteName: "TurfCraft Power Equipment",
+    title: "TurfCraft Power Equipment — Mow More. Spend Less!",
+    description:
+      "New & certified used lawn mowers, genuine OEM parts, tested used parts, and mower salvage pulls across 24+ brands.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TurfCraft Power Equipment — Mow More. Spend Less!",
+    description:
+      "New & certified used lawn mowers, genuine OEM parts, tested used parts, and mower salvage pulls across 24+ brands.",
+  },
   icons: {
     icon: "/images/turfcraft-favicon.png",
     shortcut: "/images/turfcraft-favicon.png",

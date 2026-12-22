@@ -42,14 +42,15 @@ export default function CheckoutPage() {
   const { getCartItemsDetailed, cartSubtotalCents, discountCents } =
     useStorefront();
 
-  const [email, setEmail] = React.useState("curt.dorsey@example.com");
-  const [phone, setPhone] = React.useState("(419) 555-0142");
-  const [firstName, setFirstName] = React.useState("Curt");
-  const [lastName, setLastName] = React.useState("Dorsey");
-  const [street, setStreet] = React.useState("4182 County Road 14");
-  const [city, setCity] = React.useState("Norwalk");
-  const [stateCode, setStateCode] = React.useState("OH");
-  const [zip, setZip] = React.useState("44857");
+  const [email, setEmail] = React.useState("");
+  const [phone, setPhone] = React.useState("");
+  const [firstName, setFirstName] = React.useState("");
+  const [lastName, setLastName] = React.useState("");
+  const [street, setStreet] = React.useState("");
+  const [city, setCity] = React.useState("");
+  const [stateCode, setStateCode] = React.useState("");
+  const [zip, setZip] = React.useState("");
+  const [formError, setFormError] = React.useState<string | null>(null);
 
   const [shippingId, setShippingId] =
     React.useState<ShippingOptionId>("ground");
@@ -62,6 +63,26 @@ export default function CheckoutPage() {
   const taxableCents = Math.max(0, cartSubtotalCents - discountCents);
   const taxCents = Math.round((taxableCents * STORE_SETTINGS.taxRateBps) / 10000);
   const totalCents = taxableCents + selectedShipping.costCents + taxCents;
+
+  function handleContinueToPayment() {
+    if (
+      !email.trim() ||
+      !firstName.trim() ||
+      !lastName.trim() ||
+      !street.trim() ||
+      !city.trim() ||
+      !stateCode.trim() ||
+      !zip.trim()
+    ) {
+      setFormError(
+        "Please complete your email address and full shipping address before continuing to payment."
+      );
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    setFormError(null);
+    setPreviewPendingOrder(true);
+  }
 
   if (items.length === 0) {
     return (
@@ -149,6 +170,15 @@ export default function CheckoutPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
           {/* Left Column: Checkout Steps */}
           <div className="lg:col-span-7 flex flex-col gap-gutter-lg">
+            {formError && (
+              <div
+                role="alert"
+                className="p-gutter-md bg-error-container text-on-error-container border border-error/30 rounded font-body text-body-sm"
+              >
+                {formError}
+              </div>
+            )}
+
             {/* Step 1: Customer Information */}
             <section className="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
@@ -169,6 +199,8 @@ export default function CheckoutPage() {
                   </span>
                   <input
                     type="email"
+                    required
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -180,6 +212,7 @@ export default function CheckoutPage() {
                   </span>
                   <input
                     type="tel"
+                    placeholder="(419) 555-0199"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -201,6 +234,8 @@ export default function CheckoutPage() {
                   </span>
                   <input
                     type="text"
+                    required
+                    placeholder="First name"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -212,6 +247,8 @@ export default function CheckoutPage() {
                   </span>
                   <input
                     type="text"
+                    required
+                    placeholder="Last name"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -223,6 +260,8 @@ export default function CheckoutPage() {
                   </span>
                   <input
                     type="text"
+                    required
+                    placeholder="123 Main Street"
                     value={street}
                     onChange={(e) => setStreet(e.target.value)}
                     className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -234,6 +273,8 @@ export default function CheckoutPage() {
                   </span>
                   <input
                     type="text"
+                    required
+                    placeholder="City"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -246,6 +287,9 @@ export default function CheckoutPage() {
                     </span>
                     <input
                       type="text"
+                      required
+                      maxLength={2}
+                      placeholder="OH"
                       value={stateCode}
                       onChange={(e) => setStateCode(e.target.value.toUpperCase())}
                       className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -257,6 +301,8 @@ export default function CheckoutPage() {
                     </span>
                     <input
                       type="text"
+                      required
+                      placeholder="44837"
                       value={zip}
                       onChange={(e) => setZip(e.target.value)}
                       className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -514,8 +560,8 @@ export default function CheckoutPage() {
 
             <button
               type="button"
-              onClick={() => setPreviewPendingOrder(true)}
-              className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 bg-primary text-on-primary font-label text-label-lg rounded hover:bg-secondary transition-colors"
+              onClick={handleContinueToPayment}
+              className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 bg-primary text-on-primary font-label text-label-lg rounded hover:bg-secondary active:scale-[0.97] transition-[transform,background-color]"
             >
               <Lock className="w-4 h-4" aria-hidden="true" />
               <span>
