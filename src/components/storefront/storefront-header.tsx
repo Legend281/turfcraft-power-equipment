@@ -62,7 +62,7 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
 export function StorefrontHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { cartCount, wishlistIds, setMiniCartOpen } = useStorefront();
+  const { cartCount, wishlistIds, setMiniCartOpen, currentUser } = useStorefront();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -228,11 +228,33 @@ export function StorefrontHeader() {
               </button>
 
               <Link
-                href="/account"
-                aria-label="Account"
-                className="hidden sm:inline-flex items-center justify-center w-10 h-10 text-on-surface border border-outline-variant rounded hover:border-primary hover:text-primary transition-colors duration-state-change"
+                href={currentUser ? "/account" : "/login"}
+                aria-label={
+                  currentUser
+                    ? `Account (${currentUser.fullName ?? currentUser.email})`
+                    : "Sign In / Account"
+                }
+                title={
+                  currentUser
+                    ? `Signed in as ${currentUser.fullName ?? currentUser.email}`
+                    : "Sign In / Account"
+                }
+                className={cn(
+                  "hidden sm:inline-flex items-center justify-center w-10 h-10 rounded border transition-colors duration-state-change",
+                  currentUser
+                    ? "bg-primary-container border-primary text-primary font-label text-xs font-bold"
+                    : "text-on-surface border-outline-variant hover:border-primary hover:text-primary"
+                )}
               >
-                <User className="w-4 h-4" aria-hidden="true" />
+                {currentUser ? (
+                  <span>
+                    {(currentUser.fullName ?? currentUser.email)
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </span>
+                ) : (
+                  <User className="w-4 h-4" aria-hidden="true" />
+                )}
               </Link>
 
               <Link

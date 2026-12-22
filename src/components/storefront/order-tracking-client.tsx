@@ -3,43 +3,34 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   CheckCircle2,
+  Loader2,
   Package,
   Search,
   Truck,
-  AlertCircle,
 } from "lucide-react";
 
-interface DemoOrderStatus {
+interface TrackedOrderResult {
   orderNumber: string;
   placedDate: string;
-  fulfillmentStatus: "Processing" | "Shipped" | "Delivered";
+  paymentStatus: string;
+  fulfillmentStatus: string;
   carrier: string;
   trackingNumber: string;
-  eta: string;
+  trackingUrl: string | null;
   items: string[];
 }
-
-const DEMO_SAMPLE_ORDER: DemoOrderStatus = {
-  orderNumber: "TC-2026-8841",
-  placedDate: "April 12, 2026",
-  fulfillmentStatus: "Shipped",
-  carrier: "UPS Ground",
-  trackingNumber: "1Z999AA10123456784",
-  eta: "Estimated Delivery: 2 Business Days",
-  items: [
-    "1× 54-Inch Complete Mower Deck Rebuild Kit (MPN: 918-04822B-KIT)",
-    "1× 7000 Series Complete Engine Tune-Up & Oil Kit (MPN: 32-789-02-S)",
-  ],
-};
 
 export function OrderTrackingClient() {
   const [orderNumber, setOrderNumber] = React.useState("");
   const [email, setEmail] = React.useState("");
-  const [result, setResult] = React.useState<DemoOrderStatus | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [isDemo, setIsDemo] = React.useState(false);
+  const [result, setResult] = React.useState<TrackedOrderResult | null>(null);
   const [notFoundMsg, setNotFoundMsg] = React.useState<string | null>(null);
 
-  function handleLookup(e: React.FormEvent) {
+  async function handleLookup(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = orderNumber.trim().toUpperCase();
     if (!cleaned || !email.trim()) {
@@ -48,16 +39,36 @@ export function OrderTrackingClient() {
       return;
     }
 
-    if (cleaned === DEMO_SAMPLE_ORDER.orderNumber) {
-      setNotFoundMsg(null);
-      setResult(DEMO_SAMPLE_ORDER);
-      return;
-    }
-
+    setLoading(true);
+    setNotFoundMsg(null);
     setResult(null);
-    setNotFoundMsg(
-      `No live order found for "${cleaned}" in local development preview. Try sample order TC-2026-8841 to preview tracking status, or check back once live Supabase orders are connected in Phase 4.`
-    );
+
+    try {
+      const res = await fetch("/api/orders/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderNumber: cleaned, email: email.trim() }),
+      });
+      const data = (await res.json()) as {
+        found: boolean;
+        isDemo?: boolean;
+        order?: TrackedOrderResult;
+        message?: string;
+      };
+
+      setIsDemo(Boolean(data.isDemo));
+      if (data.found && data.order) {
+        setResult(data.order);
+      } else {
+        setNotFoundMsg(
+          data.message ?? "No matching order found for that email address."
+        );
+      }
+    } catch {
+      setNotFoundMsg("Unable to reach order tracking service. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -73,6 +84,7 @@ export function OrderTrackingClient() {
             </span>
             <input
               type="text"
+              required
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value)}
               placeholder="e.g. TC-2026-8841"
@@ -85,6 +97,7 @@ export function OrderTrackingClient() {
             </span>
             <input
               type="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
@@ -98,7 +111,7 @@ export function OrderTrackingClient() {
             type="button"
             onClick={() => {
               setOrderNumber("TC-2026-8841");
-              setEmail("curt@greenfieldturf.com");
+              setEmail("sample@turfcraftpowerequipment.store");
             }}
             className="font-label text-label-sm text-primary hover:underline"
           >
@@ -106,9 +119,14 @@ export function OrderTrackingClient() {
           </button>
           <button
             type="submit"
-            className="inline-flex items-center gap-gutter-xs px-gutter-xl py-2.5 bg-primary text-on-primary rounded font-label text-label-lg hover:bg-secondary"
+            disabled={loading}
+            className="inline-flex items-center gap-gutter-xs px-gutter-xl py-2.5 bg-primary text-on-primary rounded font-label text-label-lg hover:bg-secondary active:scale-[0.97] disabled:opacity-60 transition-[transform,background-color]"
           >
-            <Search className="w-4 h-4" aria-hidden="true" />
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Search className="w-4 h-4" aria-hidden="true" />
+            )}
             <span>Track Order</span>
           </button>
         </div>
@@ -139,28 +157,38 @@ export function OrderTrackingClient() {
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
             <div>
               <span className="font-label text-label-sm text-primary uppercase">
-                Development Sample Tracking Preview
+                {isDemo
+                  ? "Preview Sample Tracking"
+                  : "Verified Order Status"}
               </span>
               <h2 className="font-headline text-headline-sm text-on-surface mt-0.5">
                 Order {result.orderNumber}
               </h2>
               <p className="font-body text-body-sm text-on-surface-variant">
-                Placed {result.placedDate} · {result.eta}
+                Placed {result.placedDate} · Payment:{" "}
+                <strong className="capitalize text-on-surface">
+                  {result.paymentStatus}
+                </strong>
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-gutter-md py-1.5 bg-primary-container text-on-primary-container rounded font-label text-label-md">
+            <span className="inline-flex items-center gap-1.5 px-gutter-md py-1.5 bg-primary-container text-on-primary-container rounded font-label text-label-md capitalize">
               <Truck className="w-4 h-4" aria-hidden="true" />
-              <span>{result.fulfillmentStatus}</span>
+              <span>{result.fulfillmentStatus.replace("_", " ")}</span>
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
             {[
-              { label: "1. Payment Verified", done: true, icon: CheckCircle2 },
-              { label: "2. Picked & Packed", done: true, icon: Package },
               {
-                label: `3. Dispatched (${result.carrier})`,
-                done: true,
+                label: `1. Payment (${result.paymentStatus})`,
+                icon: CheckCircle2,
+              },
+              {
+                label: "2. Fulfillment & Shop Prep",
+                icon: Package,
+              },
+              {
+                label: `3. Carrier (${result.carrier})`,
                 icon: Truck,
               },
             ].map((step) => {
@@ -174,7 +202,7 @@ export function OrderTrackingClient() {
                     className="w-5 h-5 text-primary shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="font-title text-title-sm text-on-surface">
+                  <span className="font-title text-title-sm text-on-surface capitalize">
                     {step.label}
                   </span>
                 </div>
@@ -189,6 +217,16 @@ export function OrderTrackingClient() {
             <p className="font-mono text-mono-md text-on-surface">
               {result.carrier}: {result.trackingNumber}
             </p>
+            {result.trackingUrl && (
+              <a
+                href={result.trackingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-label text-label-sm text-primary hover:underline self-start"
+              >
+                Open Carrier Tracking Page →
+              </a>
+            )}
             <ul className="pt-2 flex flex-col gap-1 font-body text-body-sm text-on-surface-variant">
               {result.items.map((item) => (
                 <li key={item}>• {item}</li>

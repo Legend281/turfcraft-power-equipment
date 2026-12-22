@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Instrument_Sans, Manrope, Spline_Sans_Mono } from "next/font/google";
+import { fetchStorefrontProducts } from "@/lib/data/catalog-repository";
 import { StorefrontProvider } from "@/components/storefront/storefront-provider";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getSiteUrl } from "@/lib/seo/metadata";
@@ -64,12 +65,13 @@ export const metadata: Metadata = {
     : {}),
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const initialProducts = await fetchStorefrontProducts();
 
   return (
     <html
@@ -78,7 +80,9 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-background text-on-background font-body antialiased">
         <JsonLd data={buildOrganizationSchema()} />
-        <StorefrontProvider>{children}</StorefrontProvider>
+        <StorefrontProvider initialProducts={initialProducts}>
+          {children}
+        </StorefrontProvider>
         {gaId && (
           <>
             <Script

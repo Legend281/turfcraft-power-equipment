@@ -1,5 +1,5 @@
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { DEV_JUNKYARD_UNITS } from "@/lib/data/dev-storefront";
+import { fetchStorefrontJunkyardUnits } from "@/lib/data/catalog-repository";
 import { JunkyardClient } from "@/components/storefront/junkyard-client";
 
 export const metadata = buildPageMetadata({
@@ -9,6 +9,7 @@ export const metadata = buildPageMetadata({
   path: "/junkyard",
 });
 
-export default function JunkyardPage() {
-  return <JunkyardClient units={DEV_JUNKYARD_UNITS} />;
+export default async function JunkyardPage() {
+  const units = await fetchStorefrontJunkyardUnits();
+  return <JunkyardClient units={units} />;
 }

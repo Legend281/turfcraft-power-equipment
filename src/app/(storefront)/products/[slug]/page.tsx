@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { DEV_PRODUCTS, getProductBySlug } from "@/lib/data/dev-storefront";
+import { DEV_PRODUCTS } from "@/lib/data/dev-storefront";
+import { fetchStorefrontProductBySlug } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbSchema,
@@ -18,7 +19,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await fetchStorefrontProductBySlug(slug);
   if (!product) {
     return buildPageMetadata({
       title: "Product Not Found",
@@ -42,7 +43,7 @@ export default async function ProductDetailsPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await fetchStorefrontProductBySlug(slug);
 
   if (!product) {
     notFound();

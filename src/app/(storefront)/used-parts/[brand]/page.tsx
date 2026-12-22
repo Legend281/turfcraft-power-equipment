@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import {
   getBrandBySlug,
   getBrandsForDepartment,
-  getProductsForDepartmentAndBrand,
 } from "@/lib/data/dev-storefront";
+import { fetchStorefrontDepartmentProducts } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -45,7 +45,10 @@ export default async function UsedPartsByBrandPage({ params }: PageProps) {
     notFound();
   }
 
-  const products = getProductsForDepartmentAndBrand("used-parts", brand.slug);
+  const products = await fetchStorefrontDepartmentProducts(
+    "used-parts",
+    brand.slug
+  );
 
   return (
     <>

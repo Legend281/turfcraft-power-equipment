@@ -79,6 +79,8 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
   const [mowerModel, setMowerModel] = React.useState("");
   const [donorStock, setDonorStock] = React.useState("");
   const [partNeeded, setPartNeeded] = React.useState("");
+  const [submittingPull, setSubmittingPull] = React.useState(false);
+  const [pullError, setPullError] = React.useState<string | null>(null);
   const [submittedTicket, setSubmittedTicket] = React.useState<string | null>(
     null
   );
@@ -121,13 +123,41 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function handlePullSubmit(e: React.FormEvent) {
+  async function handlePullSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!requesterName.trim() || !requesterContact.trim() || !partNeeded.trim()) {
       return;
     }
-    const randomCode = Math.floor(1000 + Math.random() * 9000);
-    setSubmittedTicket(`JY-REQ-${randomCode}`);
+    setSubmittingPull(true);
+    setPullError(null);
+    try {
+      const res = await fetch("/api/junkyard/pull-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          requesterName: requesterName.trim(),
+          requesterContact: requesterContact.trim(),
+          mowerBrand: mowerBrand.trim(),
+          mowerModel: mowerModel.trim(),
+          donorStockNumber: donorStock.trim(),
+          partNeeded: partNeeded.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        ticketCode?: string;
+        message?: string;
+      };
+      if (!data.ok || !data.ticketCode) {
+        setPullError(data.message ?? "Could not log request. Please try again.");
+        return;
+      }
+      setSubmittedTicket(data.ticketCode);
+    } catch {
+      setPullError("Network error while logging pull request. Please try again.");
+    } finally {
+      setSubmittingPull(false);
+    }
   }
 
   return (
@@ -629,15 +659,27 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
                     />
                   </label>
 
+                  {pullError && (
+                    <div
+                      role="alert"
+                      className="sm:col-span-2 p-gutter-sm bg-error-container text-on-error-container rounded font-body text-body-sm"
+                    >
+                      {pullError}
+                    </div>
+                  )}
+
                   <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-gutter-sm pt-1">
                     <p className="font-body text-xs text-on-surface-variant">
                       No obligation — we verify part condition before you pay.
                     </p>
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-gutter-xs px-gutter-xl py-3 bg-primary text-on-primary font-label text-label-lg rounded hover:bg-secondary active:scale-[0.98] transition-all"
+                      disabled={submittingPull}
+                      className="inline-flex items-center gap-gutter-xs px-gutter-xl py-3 bg-primary text-on-primary font-label text-label-lg rounded hover:bg-secondary active:scale-[0.97] disabled:opacity-60 transition-[transform,background-color]"
                     >
-                      <span>Send Yard Pull Request</span>
+                      <span>
+                        {submittingPull ? "Logging Request..." : "Send Yard Pull Request"}
+                      </span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>

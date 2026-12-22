@@ -26,7 +26,7 @@ export default function ShoppingCartPage() {
     discountCents,
     updateCartQty,
     removeFromCart,
-    applyCoupon,
+    applyCouponAsync,
     removeCoupon,
   } = useStorefront();
 
@@ -55,9 +55,9 @@ export default function ShoppingCartPage() {
   );
   const totalCents = taxableCents + estimatedShippingCents + estimatedTaxCents;
 
-  function handleApplyPromo(e: React.FormEvent) {
+  async function handleApplyPromo(e: React.FormEvent) {
     e.preventDefault();
-    const res = applyCoupon(promoInput);
+    const res = await applyCouponAsync(promoInput);
     setPromoFeedback(res);
     if (res.ok) setPromoInput("");
   }

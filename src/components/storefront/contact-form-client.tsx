@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Send } from "lucide-react";
+import { CheckCircle2, Loader2, Send } from "lucide-react";
 
 const INQUIRY_TOPICS = [
   "Find a Specific OEM Part",
@@ -23,38 +23,62 @@ export function ContactFormClient() {
   const [equipmentBrand, setEquipmentBrand] = React.useState(prefillBrand);
   const [modelOrMpn, setModelOrMpn] = React.useState("");
   const [message, setMessage] = React.useState("");
-  const [submitted, setSubmitted] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [submittedMsg, setSubmittedMsg] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) {
       setError("Please fill in your name, email address, and message.");
       return;
     }
     setError(null);
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          topic,
+          equipmentBrand: equipmentBrand.trim(),
+          modelOrMpn: modelOrMpn.trim(),
+          message: message.trim(),
+        }),
+      });
+      const data = (await res.json()) as { ok: boolean; message: string };
+      if (!data.ok) {
+        setError(data.message);
+        return;
+      }
+      setSubmittedMsg(data.message);
+    } catch {
+      setError("Unable to send inquiry right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  if (submitted) {
+  if (submittedMsg) {
     return (
       <div className="bg-surface-container border border-primary/30 rounded-md p-gutter-xl flex flex-col gap-gutter-md">
         <div className="flex items-center gap-gutter-sm text-primary">
           <CheckCircle2 className="w-6 h-6 shrink-0" aria-hidden="true" />
           <h3 className="font-headline text-headline-sm text-on-surface">
-            Inquiry Recorded (Development Preview)
+            Inquiry Received
           </h3>
         </div>
         <p className="font-body text-body-md text-on-surface-variant">
-          Thank you, <strong className="text-on-surface">{name}</strong>. Your
-          request regarding <strong className="text-on-surface">{topic}</strong>{" "}
-          has been validated locally. Live email delivery to the parts counter
-          activates once Resend credentials are connected in Phase 6.
+          Thank you, <strong className="text-on-surface">{name}</strong>.{" "}
+          {submittedMsg}
         </p>
         <button
           type="button"
           onClick={() => {
-            setSubmitted(false);
+            setSubmittedMsg(null);
             setMessage("");
             setModelOrMpn("");
           }}
@@ -185,9 +209,14 @@ export function ContactFormClient() {
         </span>
         <button
           type="submit"
-          className="inline-flex items-center gap-gutter-sm px-gutter-xl py-3 bg-primary text-on-primary rounded font-label text-label-lg hover:bg-secondary active:scale-[0.98] transition-all"
+          disabled={submitting}
+          className="inline-flex items-center gap-gutter-sm px-gutter-xl py-3 bg-primary text-on-primary rounded font-label text-label-lg hover:bg-secondary active:scale-[0.97] disabled:opacity-60 transition-[transform,background-color]"
         >
-          <Send className="w-4 h-4" aria-hidden="true" />
+          {submitting ? (
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Send className="w-4 h-4" aria-hidden="true" />
+          )}
           <span>Send to Parts Counter</span>
         </button>
       </div>

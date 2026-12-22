@@ -47,6 +47,10 @@ export type TradeInStatus =
   | "accepted"
   | "declined";
 
+export type JunkyardUnitStatus = "active" | "sold" | "archived";
+export type PullRequestStatus = "new" | "reviewing" | "quoted" | "pulled" | "closed";
+export type InquiryStatus = "new" | "replied" | "closed";
+
 export type InventoryMovementType =
   | "initial"
   | "manual_adjustment"
@@ -641,6 +645,529 @@ export type Database = {
         };
         Relationships: [];
       };
+      addresses: {
+        Row: {
+          id: string;
+          user_id: string;
+          label: string | null;
+          full_name: string;
+          company: string | null;
+          line1: string;
+          line2: string | null;
+          city: string;
+          state: string;
+          postal_code: string;
+          country: string;
+          phone: string | null;
+          is_default_shipping: boolean;
+          is_default_billing: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          label?: string | null;
+          full_name: string;
+          company?: string | null;
+          line1: string;
+          line2?: string | null;
+          city: string;
+          state: string;
+          postal_code: string;
+          country?: string;
+          phone?: string | null;
+          is_default_shipping?: boolean;
+          is_default_billing?: boolean;
+        };
+        Update: {
+          label?: string | null;
+          full_name?: string;
+          company?: string | null;
+          line1?: string;
+          line2?: string | null;
+          city?: string;
+          state?: string;
+          postal_code?: string;
+          country?: string;
+          phone?: string | null;
+          is_default_shipping?: boolean;
+          is_default_billing?: boolean;
+        };
+        Relationships: [];
+      };
+      coupons: {
+        Row: {
+          id: string;
+          code: string;
+          description: string | null;
+          discount_type: CouponDiscountType;
+          discount_value: number;
+          min_order_cents: number;
+          max_discount_cents: number | null;
+          usage_limit: number | null;
+          per_customer_limit: number;
+          usage_count: number;
+          starts_at: string | null;
+          expires_at: string | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          description?: string | null;
+          discount_type: CouponDiscountType;
+          discount_value: number;
+          min_order_cents?: number;
+          max_discount_cents?: number | null;
+          usage_limit?: number | null;
+          per_customer_limit?: number;
+          usage_count?: number;
+          starts_at?: string | null;
+          expires_at?: string | null;
+          is_active?: boolean;
+        };
+        Update: {
+          code?: string;
+          description?: string | null;
+          discount_type?: CouponDiscountType;
+          discount_value?: number;
+          min_order_cents?: number;
+          max_discount_cents?: number | null;
+          usage_limit?: number | null;
+          per_customer_limit?: number;
+          usage_count?: number;
+          starts_at?: string | null;
+          expires_at?: string | null;
+          is_active?: boolean;
+        };
+        Relationships: [];
+      };
+      carts: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          session_token: string | null;
+          coupon_id: string | null;
+          expires_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          session_token?: string | null;
+          coupon_id?: string | null;
+          expires_at?: string;
+        };
+        Update: {
+          user_id?: string | null;
+          session_token?: string | null;
+          coupon_id?: string | null;
+          expires_at?: string;
+        };
+        Relationships: [];
+      };
+      cart_items: {
+        Row: {
+          id: string;
+          cart_id: string;
+          product_id: string;
+          quantity: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          cart_id: string;
+          product_id: string;
+          quantity: number;
+        };
+        Update: {
+          quantity?: number;
+        };
+        Relationships: [];
+      };
+      wishlists: {
+        Row: {
+          id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+        };
+        Update: {
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      wishlist_items: {
+        Row: {
+          id: string;
+          wishlist_id: string;
+          product_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          wishlist_id: string;
+          product_id: string;
+        };
+        Update: {
+          wishlist_id?: string;
+          product_id?: string;
+        };
+        Relationships: [];
+      };
+      orders: {
+        Row: {
+          id: string;
+          order_number: string;
+          user_id: string | null;
+          customer_email: string;
+          customer_phone: string | null;
+          customer_name: string;
+          shipping_address_snapshot: Json;
+          billing_address_snapshot: Json;
+          shipping_method_snapshot: Json;
+          coupon_code_snapshot: string | null;
+          subtotal_cents: number;
+          discount_cents: number;
+          shipping_cents: number;
+          tax_cents: number;
+          total_cents: number;
+          currency: string;
+          payment_status: OrderPaymentStatus;
+          fulfillment_status: OrderFulfillmentStatus;
+          inventory_deducted: boolean;
+          customer_notes: string | null;
+          internal_notes: string | null;
+          paid_at: string | null;
+          cancelled_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_number: string;
+          user_id?: string | null;
+          customer_email: string;
+          customer_phone?: string | null;
+          customer_name: string;
+          shipping_address_snapshot: Json;
+          billing_address_snapshot: Json;
+          shipping_method_snapshot: Json;
+          coupon_code_snapshot?: string | null;
+          subtotal_cents: number;
+          discount_cents?: number;
+          shipping_cents?: number;
+          tax_cents?: number;
+          total_cents: number;
+          currency?: string;
+          payment_status?: OrderPaymentStatus;
+          fulfillment_status?: OrderFulfillmentStatus;
+          inventory_deducted?: boolean;
+          customer_notes?: string | null;
+          internal_notes?: string | null;
+          paid_at?: string | null;
+          cancelled_at?: string | null;
+        };
+        Update: {
+          payment_status?: OrderPaymentStatus;
+          fulfillment_status?: OrderFulfillmentStatus;
+          inventory_deducted?: boolean;
+          internal_notes?: string | null;
+          paid_at?: string | null;
+          cancelled_at?: string | null;
+        };
+        Relationships: [];
+      };
+      order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          product_id: string | null;
+          product_title: string;
+          product_slug: string | null;
+          sku: string;
+          mpn: string | null;
+          condition: ProductCondition;
+          shipping_class: ShippingClass;
+          image_url: string | null;
+          unit_price_cents: number;
+          quantity: number;
+          line_total_cents: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          product_id?: string | null;
+          product_title: string;
+          product_slug?: string | null;
+          sku: string;
+          mpn?: string | null;
+          condition?: ProductCondition;
+          shipping_class?: ShippingClass;
+          image_url?: string | null;
+          unit_price_cents: number;
+          quantity: number;
+          line_total_cents: number;
+        };
+        Update: {
+          quantity?: number;
+          line_total_cents?: number;
+        };
+        Relationships: [];
+      };
+      shipments: {
+        Row: {
+          id: string;
+          order_id: string;
+          carrier: string | null;
+          service_level: string | null;
+          tracking_number: string | null;
+          tracking_url: string | null;
+          bol_number: string | null;
+          is_ltl_freight: boolean;
+          shipped_at: string | null;
+          delivered_at: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          carrier?: string | null;
+          service_level?: string | null;
+          tracking_number?: string | null;
+          tracking_url?: string | null;
+          bol_number?: string | null;
+          is_ltl_freight?: boolean;
+          shipped_at?: string | null;
+          delivered_at?: string | null;
+          notes?: string | null;
+        };
+        Update: {
+          carrier?: string | null;
+          service_level?: string | null;
+          tracking_number?: string | null;
+          tracking_url?: string | null;
+          bol_number?: string | null;
+          is_ltl_freight?: boolean;
+          shipped_at?: string | null;
+          delivered_at?: string | null;
+          notes?: string | null;
+        };
+        Relationships: [];
+      };
+      payments: {
+        Row: {
+          id: string;
+          order_id: string;
+          provider: string;
+          provider_session_id: string | null;
+          provider_transaction_id: string | null;
+          idempotency_key: string;
+          amount_cents: number;
+          fee_cents: number;
+          net_cents: number | null;
+          currency: string;
+          settlement_mode: string | null;
+          status: PaymentTransactionStatus;
+          raw_payload: Json;
+          webhook_received_at: string | null;
+          paid_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          provider: string;
+          provider_session_id?: string | null;
+          provider_transaction_id?: string | null;
+          idempotency_key: string;
+          amount_cents: number;
+          fee_cents?: number;
+          net_cents?: number | null;
+          currency?: string;
+          settlement_mode?: string | null;
+          status?: PaymentTransactionStatus;
+          raw_payload?: Json;
+          webhook_received_at?: string | null;
+          paid_at?: string | null;
+        };
+        Update: {
+          provider_session_id?: string | null;
+          provider_transaction_id?: string | null;
+          status?: PaymentTransactionStatus;
+          raw_payload?: Json;
+          webhook_received_at?: string | null;
+          paid_at?: string | null;
+        };
+        Relationships: [];
+      };
+      newsletter_subscribers: {
+        Row: {
+          id: string;
+          email: string;
+          source: string;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          email: string;
+          source?: string;
+          is_active?: boolean;
+        };
+        Update: {
+          source?: string;
+          is_active?: boolean;
+        };
+        Relationships: [];
+      };
+      junkyard_units: {
+        Row: {
+          id: string;
+          yard_stock_number: string;
+          year: number;
+          brand_id: string | null;
+          brand_name_snapshot: string;
+          brand_slug_snapshot: string;
+          model: string;
+          equipment_type: string;
+          deck_size: string;
+          engine_info: string;
+          donor_reason: string;
+          yard_row: string;
+          good_parts: string[];
+          whole_chassis_price_cents: number | null;
+          image_url: string;
+          status: JunkyardUnitStatus;
+          arrived_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          yard_stock_number: string;
+          year: number;
+          brand_id?: string | null;
+          brand_name_snapshot: string;
+          brand_slug_snapshot: string;
+          model: string;
+          equipment_type?: string;
+          deck_size: string;
+          engine_info: string;
+          donor_reason: string;
+          yard_row?: string;
+          good_parts?: string[];
+          whole_chassis_price_cents?: number | null;
+          image_url?: string;
+          status?: JunkyardUnitStatus;
+          arrived_at?: string;
+        };
+        Update: {
+          yard_stock_number?: string;
+          year?: number;
+          brand_id?: string | null;
+          brand_name_snapshot?: string;
+          brand_slug_snapshot?: string;
+          model?: string;
+          equipment_type?: string;
+          deck_size?: string;
+          engine_info?: string;
+          donor_reason?: string;
+          yard_row?: string;
+          good_parts?: string[];
+          whole_chassis_price_cents?: number | null;
+          image_url?: string;
+          status?: JunkyardUnitStatus;
+        };
+        Relationships: [];
+      };
+      junkyard_pull_requests: {
+        Row: {
+          id: string;
+          ticket_code: string;
+          user_id: string | null;
+          junkyard_unit_id: string | null;
+          requester_name: string;
+          requester_contact: string;
+          mower_brand: string | null;
+          mower_model: string | null;
+          donor_stock_number: string | null;
+          part_needed: string;
+          status: PullRequestStatus;
+          quoted_cents: number | null;
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          ticket_code: string;
+          user_id?: string | null;
+          junkyard_unit_id?: string | null;
+          requester_name: string;
+          requester_contact: string;
+          mower_brand?: string | null;
+          mower_model?: string | null;
+          donor_stock_number?: string | null;
+          part_needed: string;
+          status?: PullRequestStatus;
+          quoted_cents?: number | null;
+          admin_notes?: string | null;
+        };
+        Update: {
+          status?: PullRequestStatus;
+          quoted_cents?: number | null;
+          admin_notes?: string | null;
+        };
+        Relationships: [];
+      };
+      contact_inquiries: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          full_name: string;
+          email: string;
+          phone: string | null;
+          topic: string;
+          equipment_brand: string | null;
+          model_or_mpn: string | null;
+          message: string;
+          status: InquiryStatus;
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          full_name: string;
+          email: string;
+          phone?: string | null;
+          topic?: string;
+          equipment_brand?: string | null;
+          model_or_mpn?: string | null;
+          message: string;
+          status?: InquiryStatus;
+          admin_notes?: string | null;
+        };
+        Update: {
+          status?: InquiryStatus;
+          admin_notes?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -694,6 +1221,9 @@ export type Database = {
       content_status: ContentStatus;
       trade_in_status: TradeInStatus;
       inventory_movement_type: InventoryMovementType;
+      junkyard_unit_status: JunkyardUnitStatus;
+      pull_request_status: PullRequestStatus;
+      inquiry_status: InquiryStatus;
     };
     CompositeTypes: {
       [_ in never]: never;

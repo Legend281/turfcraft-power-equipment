@@ -18,6 +18,14 @@ export interface CartToastNotice {
   quantityAdded: number;
 }
 
+export interface StorefrontAuthUser {
+  id: string;
+  email: string;
+  fullName: string | null;
+  companyName: string | null;
+  phone: string | null;
+}
+
 interface StorefrontContextValue {
   cart: CartEntry[];
   cartCount: number;
@@ -29,11 +37,16 @@ interface StorefrontContextValue {
   setMiniCartOpen: (open: boolean) => void;
   lastAddedNotice: CartToastNotice | null;
   dismissAddedNotice: () => void;
+  currentUser: StorefrontAuthUser | null;
+  supabaseConfigured: boolean;
+  signOut: () => Promise<void>;
+  registerCatalogProducts: (products: StorefrontProduct[]) => void;
   addToCart: (productId: string, quantity?: number) => void;
   updateCartQty: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
   applyCoupon: (code: string) => { ok: boolean; message: string };
+  applyCouponAsync: (code: string) => Promise<{ ok: boolean; message: string }>;
   removeCoupon: () => void;
   toggleWishlist: (productId: string) => void;
   isWishlisted: (productId: string) => boolean;
@@ -45,13 +58,8 @@ interface StorefrontContextValue {
   }>;
 }
 
-const DEFAULT_INITIAL_CART: CartEntry[] = [
-  { productId: "prod-dk-5401", quantity: 1 },
-  { productId: "prod-kt735", quantity: 1 },
-  { productId: "prod-blades", quantity: 1 },
-];
-
-const DEFAULT_INITIAL_WISHLIST: string[] = ["prod-dk-5401", "prod-tuneup"];
+const CART_STORAGE_KEY = "tc_cart_v1";
+const WISHLIST_STORAGE_KEY = "tc_wishlist_v1";
 
 const StorefrontContext = React.createContext<StorefrontContextValue | null>(
   null
@@ -59,18 +67,124 @@ const StorefrontContext = React.createContext<StorefrontContextValue | null>(
 
 export function StorefrontProvider({
   children,
+  initialProducts = DEV_PRODUCTS,
 }: {
   children: React.ReactNode;
+  initialProducts?: StorefrontProduct[];
 }) {
-  const [cart, setCart] = React.useState<CartEntry[]>(DEFAULT_INITIAL_CART);
-  const [wishlistIds, setWishlistIds] = React.useState<string[]>(
-    DEFAULT_INITIAL_WISHLIST
-  );
+  const [productLookup, setProductLookup] = React.useState<
+    Map<string, StorefrontProduct>
+  >(() => new Map(initialProducts.map((p) => [p.id, p])));
+
+  const [cart, setCart] = React.useState<CartEntry[]>([]);
+  const [wishlistIds, setWishlistIds] = React.useState<string[]>([]);
+  const [hydrated, setHydrated] = React.useState(false);
+
   const [couponCode, setCouponCode] = React.useState<string | null>(null);
+  const [serverDiscountCents, setServerDiscountCents] = React.useState<
+    number | null
+  >(null);
   const [miniCartOpen, setMiniCartOpen] = React.useState(false);
   const [lastAddedNotice, setLastAddedNotice] =
     React.useState<CartToastNotice | null>(null);
+  const [currentUser, setCurrentUser] =
+    React.useState<StorefrontAuthUser | null>(null);
+  const [supabaseConfigured, setSupabaseConfigured] = React.useState(false);
+
   const toastTimerRef = React.useRef<number | null>(null);
+
+  const registerCatalogProducts = React.useCallback(
+    (products: StorefrontProduct[]) => {
+      if (products.length === 0) return;
+      setProductLookup((prev) => {
+        const next = new Map(prev);
+        for (const p of products) {
+          next.set(p.id, p);
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  // Hydrate cart, wishlist, and live auth state on mount
+  React.useEffect(() => {
+    let active = true;
+
+    try {
+      const savedCart = window.localStorage.getItem(CART_STORAGE_KEY);
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart) as CartEntry[];
+        if (Array.isArray(parsed)) setCart(parsed);
+      }
+      const savedWish = window.localStorage.getItem(WISHLIST_STORAGE_KEY);
+      if (savedWish) {
+        const parsed = JSON.parse(savedWish) as string[];
+        if (Array.isArray(parsed)) setWishlistIds(parsed);
+      }
+    } catch {
+      // Ignore malformed storage
+    } finally {
+      setHydrated(true);
+    }
+
+    (async () => {
+      try {
+        const [authRes, cartRes, wishRes] = await Promise.all([
+          fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)),
+          fetch("/api/cart").then((r) => (r.ok ? r.json() : null)),
+          fetch("/api/wishlist").then((r) => (r.ok ? r.json() : null)),
+        ]);
+
+        if (!active) return;
+
+        if (authRes) {
+          setSupabaseConfigured(Boolean(authRes.configured));
+          setCurrentUser(authRes.user ?? null);
+        }
+
+        if (cartRes?.configured && Array.isArray(cartRes.items) && cartRes.items.length > 0) {
+          setCart(cartRes.items);
+        }
+
+        if (
+          wishRes?.configured &&
+          wishRes.authenticated &&
+          Array.isArray(wishRes.productIds)
+        ) {
+          setWishlistIds(wishRes.productIds);
+        }
+      } catch {
+        // Offline or preview mode
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist localStorage mirror whenever cart/wishlist changes
+  React.useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [cart, hydrated]);
+
+  React.useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(
+        WISHLIST_STORAGE_KEY,
+        JSON.stringify(wishlistIds)
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [wishlistIds, hydrated]);
 
   const dismissAddedNotice = React.useCallback(() => {
     setLastAddedNotice(null);
@@ -80,34 +194,49 @@ export function StorefrontProvider({
     }
   }, []);
 
-  const addToCart = React.useCallback((productId: string, quantity = 1) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item.productId === productId);
-      if (existing) {
-        return prev.map((item) =>
-          item.productId === productId
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
-      }
-      return [...prev, { productId, quantity }];
-    });
-
-    const product = DEV_PRODUCTS.find((p) => p.id === productId);
-    if (product) {
-      setLastAddedNotice({
-        productName: product.name,
-        mpn: product.mpn,
-        quantityAdded: quantity,
-      });
-      if (toastTimerRef.current) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-      toastTimerRef.current = window.setTimeout(() => {
-        setLastAddedNotice(null);
-      }, 4200);
-    }
+  const syncCartApi = React.useCallback((payload: Record<string, unknown>) => {
+    void fetch("/api/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
   }, []);
+
+  const addToCart = React.useCallback(
+    (productId: string, quantity = 1) => {
+      setCart((prev) => {
+        const existing = prev.find((item) => item.productId === productId);
+        if (existing) {
+          return prev.map((item) =>
+            item.productId === productId
+              ? { ...item, quantity: item.quantity + quantity }
+              : item
+          );
+        }
+        return [...prev, { productId, quantity }];
+      });
+
+      syncCartApi({ action: "add", productId, quantity });
+
+      const product =
+        productLookup.get(productId) ??
+        DEV_PRODUCTS.find((p) => p.id === productId);
+      if (product) {
+        setLastAddedNotice({
+          productName: product.name,
+          mpn: product.mpn,
+          quantityAdded: quantity,
+        });
+        if (toastTimerRef.current) {
+          window.clearTimeout(toastTimerRef.current);
+        }
+        toastTimerRef.current = window.setTimeout(() => {
+          setLastAddedNotice(null);
+        }, 4200);
+      }
+    },
+    [productLookup, syncCartApi]
+  );
 
   const updateCartQty = React.useCallback(
     (productId: string, quantity: number) => {
@@ -119,18 +248,25 @@ export function StorefrontProvider({
           item.productId === productId ? { ...item, quantity } : item
         );
       });
+      syncCartApi({ action: "update", productId, quantity });
     },
-    []
+    [syncCartApi]
   );
 
-  const removeFromCart = React.useCallback((productId: string) => {
-    setCart((prev) => prev.filter((item) => item.productId !== productId));
-  }, []);
+  const removeFromCart = React.useCallback(
+    (productId: string) => {
+      setCart((prev) => prev.filter((item) => item.productId !== productId));
+      syncCartApi({ action: "remove", productId });
+    },
+    [syncCartApi]
+  );
 
   const clearCart = React.useCallback(() => {
     setCart([]);
     setCouponCode(null);
-  }, []);
+    setServerDiscountCents(null);
+    syncCartApi({ action: "clear" });
+  }, [syncCartApi]);
 
   const toggleWishlist = React.useCallback((productId: string) => {
     setWishlistIds((prev) =>
@@ -138,6 +274,11 @@ export function StorefrontProvider({
         ? prev.filter((id) => id !== productId)
         : [...prev, productId]
     );
+    void fetch("/api/wishlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productId }),
+    }).catch(() => {});
   }, []);
 
   const isWishlisted = React.useCallback(
@@ -148,7 +289,9 @@ export function StorefrontProvider({
   const getCartItemsDetailed = React.useCallback(() => {
     return cart
       .map((entry) => {
-        const product = DEV_PRODUCTS.find((p) => p.id === entry.productId);
+        const product =
+          productLookup.get(entry.productId) ??
+          DEV_PRODUCTS.find((p) => p.id === entry.productId);
         if (!product) return null;
         const unitPriceCents = getEffectivePriceCents(product);
         return {
@@ -159,7 +302,7 @@ export function StorefrontProvider({
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
-  }, [cart]);
+  }, [cart, productLookup]);
 
   const detailed = getCartItemsDetailed();
   const cartCount = detailed.reduce((sum, item) => sum + item.quantity, 0);
@@ -169,11 +312,15 @@ export function StorefrontProvider({
   );
 
   const discountCents = React.useMemo(() => {
+    if (!couponCode) return 0;
+    if (serverDiscountCents != null) {
+      return Math.min(cartSubtotalCents, serverDiscountCents);
+    }
     if (couponCode === "SPRING10" && cartSubtotalCents >= 10000) {
       return Math.round(cartSubtotalCents * 0.1);
     }
     return 0;
-  }, [couponCode, cartSubtotalCents]);
+  }, [couponCode, serverDiscountCents, cartSubtotalCents]);
 
   const applyCoupon = React.useCallback(
     (rawCode: string): { ok: boolean; message: string } => {
@@ -189,17 +336,60 @@ export function StorefrontProvider({
           };
         }
         setCouponCode("SPRING10");
+        setServerDiscountCents(Math.round(cartSubtotalCents * 0.1));
         return { ok: true, message: "SPRING10 applied (10% off)." };
       }
       return {
         ok: false,
-        message: "Code not recognized. Try SPRING10 in development mode.",
+        message: "Code not recognized. Try SPRING10 in preview mode.",
       };
     },
     [cartSubtotalCents]
   );
 
-  const removeCoupon = React.useCallback(() => setCouponCode(null), []);
+  const applyCouponAsync = React.useCallback(
+    async (rawCode: string): Promise<{ ok: boolean; message: string }> => {
+      const normalized = rawCode.trim().toUpperCase();
+      if (!normalized) {
+        return { ok: false, message: "Enter a promo code." };
+      }
+      try {
+        const res = await fetch("/api/cart/coupon", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code: normalized,
+            subtotalCents: cartSubtotalCents,
+          }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          code?: string;
+          discountCents?: number;
+          message: string;
+        };
+        if (data.ok && data.code) {
+          setCouponCode(data.code);
+          setServerDiscountCents(data.discountCents ?? 0);
+        }
+        return { ok: data.ok, message: data.message };
+      } catch {
+        return applyCoupon(rawCode);
+      }
+    },
+    [cartSubtotalCents, applyCoupon]
+  );
+
+  const removeCoupon = React.useCallback(() => {
+    setCouponCode(null);
+    setServerDiscountCents(null);
+  }, []);
+
+  const signOut = React.useCallback(async () => {
+    await fetch("/api/auth/signout", { method: "POST" }).catch(() => {});
+    setCurrentUser(null);
+    window.location.href = "/";
+  }, []);
 
   const value = React.useMemo(
     () => ({
@@ -213,11 +403,16 @@ export function StorefrontProvider({
       setMiniCartOpen,
       lastAddedNotice,
       dismissAddedNotice,
+      currentUser,
+      supabaseConfigured,
+      signOut,
+      registerCatalogProducts,
       addToCart,
       updateCartQty,
       removeFromCart,
       clearCart,
       applyCoupon,
+      applyCouponAsync,
       removeCoupon,
       toggleWishlist,
       isWishlisted,
@@ -233,11 +428,16 @@ export function StorefrontProvider({
       miniCartOpen,
       lastAddedNotice,
       dismissAddedNotice,
+      currentUser,
+      supabaseConfigured,
+      signOut,
+      registerCatalogProducts,
       addToCart,
       updateCartQty,
       removeFromCart,
       clearCart,
       applyCoupon,
+      applyCouponAsync,
       removeCoupon,
       toggleWishlist,
       isWishlisted,

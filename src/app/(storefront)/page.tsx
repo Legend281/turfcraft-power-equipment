@@ -9,10 +9,10 @@ import {
   Truck,
 } from "lucide-react";
 import {
-  DEV_BRANDS,
-  DEV_PRODUCTS,
-  getEffectivePriceCents,
-} from "@/lib/data/dev-storefront";
+  fetchStorefrontBrands,
+  fetchStorefrontProducts,
+} from "@/lib/data/catalog-repository";
+import { getEffectivePriceCents } from "@/lib/data/dev-storefront";
 import { formatMoney } from "@/lib/utils";
 import { ProductImage, SectionContainer } from "@/components/ui";
 import { ProductCard } from "@/components/storefront/product-card";
@@ -31,12 +31,19 @@ const QUICK_SUBCATEGORIES = [
   { label: "Mower Junkyard", href: "/junkyard", highlight: true },
 ];
 
-export default function HomePage() {
-  const popularEquipment = DEV_PRODUCTS.filter((p) =>
-    ["prod-mz61", "prod-z335e", "prod-tm21199", "prod-kt735"].includes(p.id)
-  );
-  const featuredKit = DEV_PRODUCTS.find((p) => p.id === "prod-dk-5401")!;
-  const featuredBrands = DEV_BRANDS.filter((b) => b.isFeatured).slice(0, 12);
+export default async function HomePage() {
+  const [allProducts, allBrands] = await Promise.all([
+    fetchStorefrontProducts(),
+    fetchStorefrontBrands(),
+  ]);
+  const featuredCandidates = allProducts.filter((p) => p.isFeatured);
+  const popularEquipment = (
+    featuredCandidates.length >= 4 ? featuredCandidates : allProducts
+  ).slice(0, 4);
+  const featuredKit =
+    allProducts.find((p) => p.slug === "cub-cadet-54-deck-rebuild-kit-918-04822b") ??
+    allProducts[0]!;
+  const featuredBrands = allBrands.filter((b) => b.isFeatured).slice(0, 12);
 
   return (
     <HomeScrollMotion>
