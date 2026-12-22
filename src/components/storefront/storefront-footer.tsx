@@ -50,7 +50,7 @@ export function StorefrontFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/categories/mower-engine-parts" className="hover:text-accent">
+                <Link href="/new-parts" className="hover:text-accent">
                   New OEM Parts &amp; Engines
                 </Link>
               </li>

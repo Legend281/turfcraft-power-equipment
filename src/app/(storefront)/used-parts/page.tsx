@@ -1,18 +1,19 @@
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { DEV_PRODUCTS } from "@/lib/data/dev-storefront";
-import { UsedPartsCatalogClient } from "@/components/storefront/used-parts-catalog-client";
+import { DepartmentHero } from "@/components/storefront/department-hero";
+import { DepartmentBrandDirectory } from "@/components/storefront/department-brand-directory";
 
 export const metadata = buildPageMetadata({
-  title: "Used Mower Parts — Shop-Tested OEM Salvage & Pulled Components",
+  title: "Used Parts by Brand — Bench-Tested OEM Salvage Mower Parts",
   description:
-    "Save 40%–65% on bench-tested used OEM mower parts including Hydro-Gear transaxles, running Kohler engines, Ogura PTO clutches, fabricated decks, and cast spindles.",
+    "Select a manufacturer to shop tested used OEM mower parts including Hydro-Gear transaxles, running engines, PTO clutches, straight decks, and cast spindles.",
   path: "/used-parts",
 });
 
 export default function UsedPartsPage() {
-  const usedParts = DEV_PRODUCTS.filter(
-    (p) => p.categorySlug === "used-parts"
+  return (
+    <>
+      <DepartmentHero department="used-parts" />
+      <DepartmentBrandDirectory department="used-parts" />
+    </>
   );
-
-  return <UsedPartsCatalogClient products={usedParts} />;
 }

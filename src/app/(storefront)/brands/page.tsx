@@ -41,35 +41,50 @@ export default function BrandDirectoryPage() {
         b.tagline.toLowerCase().includes(q) ||
         b.categories.some((c) => c.toLowerCase().includes(q))
       );
-    }).sort((a, b) => a.name.localeCompare(b.name));
+    });
   }, [query, letter]);
 
   return (
     <>
-      {/* Page Header & Search Controls */}
-      <section className="bg-surface border-b border-outline-variant py-gutter-xl">
-        <SectionContainer className="flex flex-col gap-gutter-lg">
+      {/* Unified Dark Editorial Dealership Header */}
+      <section className="relative overflow-hidden bg-charcoal text-on-charcoal border-b border-secondary">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/banners/shop-catalog-header.jpg"
+          alt="Authorized outdoor power equipment manufacturers stocked at TurfCraft Power Equipment"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/96 via-[#0F2418]/88 to-[#0F2418]/45"
+        />
+        <SectionContainer className="relative z-10 py-gutter-xl lg:py-section-sm flex flex-col gap-gutter-lg">
           <nav
             aria-label="Breadcrumb"
-            className="flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant"
+            className="flex items-center gap-gutter-xs font-body text-body-sm text-accent"
           >
-            <Link href="/" className="hover:text-primary">
+            <Link href="/" className="hover:underline">
               Home
             </Link>
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="text-on-surface font-medium">
-              Authorized Brand Directory
-            </span>
+            <span className="text-surface">All Brands</span>
           </nav>
 
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
-            <div>
-              <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 bg-primary/95 border border-secondary rounded-sm mb-2">
+                <span className="w-2 h-2 bg-accent rounded-full" />
+                <span className="font-label text-label-sm text-accent uppercase tracking-wider">
+                  24 Mower Brands + 2 Engine Manufacturers
+                </span>
+              </div>
+              <h1 className="font-display text-display-md-mobile md:text-display-md text-surface">
                 Shop by Manufacturer
               </h1>
-              <p className="font-body text-body-md text-on-surface-variant mt-gutter-xs max-w-2xl">
-                Authorized residential &amp; commercial equipment and genuine
-                OEM replacement parts across {DEV_BRANDS.length} manufacturers.
+              <p className="font-body text-body-lg text-on-charcoal/90 mt-gutter-xs">
+                Browse new mowers, certified used mowers, brand-new OEM parts,
+                and tested used parts across all {DEV_BRANDS.length} supported
+                manufacturers.
               </p>
             </div>
 
@@ -84,22 +99,22 @@ export default function BrandDirectoryPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search brands (e.g. Exmark, Kohler)..."
-                className="w-full pl-9 pr-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                className="w-full pl-9 pr-gutter-md py-2.5 bg-surface border border-outline-variant rounded font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-accent focus:ring-1 focus:ring-accent"
               />
             </label>
           </div>
 
           {/* Alphabetical Jump Bar */}
-          <div className="flex flex-wrap items-center gap-1 pt-gutter-sm border-t border-outline-variant">
+          <div className="flex flex-wrap items-center gap-1.5 pt-gutter-sm border-t border-secondary">
             {LETTERS.map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => setLetter(l)}
-                className={`px-2.5 py-1 rounded-sm font-label text-label-sm transition-colors ${
+                className={`px-2.5 py-1 rounded-sm font-label text-label-sm active:scale-[0.95] transition-[transform,background-color,color] ${
                   letter === l
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface-container-low text-on-surface hover:bg-surface-container"
+                    ? "bg-accent text-on-accent font-semibold"
+                    : "bg-primary/70 text-surface border border-secondary hover:border-accent"
                 }`}
               >
                 {l}
@@ -113,18 +128,20 @@ export default function BrandDirectoryPage() {
       <section className="py-gutter-xl lg:py-section-sm">
         <SectionContainer className="flex flex-col gap-section-sm">
           <div className="flex flex-col gap-gutter-md">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-headline text-headline-md text-on-surface">
                 All Manufacturers ({filteredBrands.length})
               </h2>
               <span className="font-body text-body-sm text-on-surface-variant">
-                Click any brand to preview spotlight &amp; shop parts
+                Select any brand card to jump straight to New Mowers, Used
+                Mowers, or Parts
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 bg-surface border-t border-l border-outline-variant">
               {filteredBrands.map((brand) => {
                 const isSelected = spotlight.slug === brand.slug;
+                const isEngineOnly = brand.brandKind === "engine";
                 return (
                   <div
                     key={brand.slug}
@@ -140,27 +157,43 @@ export default function BrandDirectoryPage() {
                         <span className="font-headline text-title-lg text-on-surface">
                           {brand.name}
                         </span>
-                        <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                          {brand.productCount} SKUs
+                        <span className="font-mono text-xs text-primary bg-primary-container px-2 py-0.5 rounded-sm uppercase">
+                          {isEngineOnly ? "Engine" : "Mower"}
                         </span>
                       </div>
                       <p className="font-body text-body-sm text-on-surface-variant">
                         {brand.tagline}
                       </p>
                     </div>
-                    <div className="flex items-center justify-between pt-gutter-xs border-t border-outline-variant">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-gutter-xs border-t border-outline-variant">
+                      {!isEngineOnly ? (
+                        <Link
+                          href={`/new-mowers/${brand.slug}`}
+                          className="inline-flex items-center gap-1 font-label text-xs text-primary hover:underline"
+                        >
+                          <span>New Mowers</span>
+                          <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                        </Link>
+                      ) : (
+                        <Link
+                          href={`/brands/${brand.slug}`}
+                          className="inline-flex items-center gap-1 font-label text-xs text-primary hover:underline"
+                        >
+                          <span>Brand Hub</span>
+                          <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                        </Link>
+                      )}
                       <Link
-                        href={`/brands/${brand.slug}`}
-                        className="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline"
+                        href={`/new-parts/${brand.slug}`}
+                        className="font-label text-xs text-on-surface-variant hover:text-primary"
                       >
-                        <span>Brand Page</span>
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        New Parts
                       </Link>
                       <Link
-                        href={`/shop?category=mower-engine-parts&brand=${brand.slug}`}
-                        className="font-label text-label-sm text-on-surface-variant hover:text-primary"
+                        href={`/used-parts/${brand.slug}`}
+                        className="font-label text-xs text-on-surface-variant hover:text-primary"
                       >
-                        Parts Only
+                        Used Parts
                       </Link>
                     </div>
                   </div>
@@ -174,55 +207,94 @@ export default function BrandDirectoryPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
               <div>
                 <span className="font-label text-label-sm text-primary uppercase">
-                  Authorized Brand Spotlight
+                  Brand Quick-Jump Spotlight
                 </span>
                 <h2 className="font-headline text-headline-lg text-on-surface mt-0.5">
                   {spotlight.name}
                 </h2>
                 <p className="font-body text-body-md text-on-surface-variant mt-1">
-                  {spotlight.tagline} · {spotlight.productCount} active
-                  equipment &amp; OEM replacement SKUs.
+                  {spotlight.tagline}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
                 <Link
                   href={`/brands/${spotlight.slug}`}
-                  className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 bg-primary text-on-primary rounded font-label text-label-md hover:bg-secondary"
+                  className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 bg-primary text-on-primary rounded font-label text-label-md hover:bg-secondary active:scale-[0.97] transition-[transform,background-color]"
                 >
-                  <span>Visit {spotlight.name} Page</span>
+                  <span>Visit {spotlight.name} Hub</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  href={`/shop?category=mower-engine-parts&brand=${spotlight.slug}`}
-                  className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 border border-primary text-primary rounded font-label text-label-md hover:bg-surface-container"
+                  href={`/new-parts/${spotlight.slug}`}
+                  className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 border border-primary text-primary rounded font-label text-label-md hover:bg-surface-container active:scale-[0.97] transition-[transform,background-color]"
                 >
                   <Wrench className="w-4 h-4" aria-hidden="true" />
-                  <span>{spotlight.name} Parts</span>
+                  <span>{spotlight.name} New Parts</span>
                 </Link>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-              {spotlight.categories.map((cat) => (
-                <Link
-                  key={cat}
-                  href={`/shop?brand=${spotlight.slug}`}
-                  className="p-gutter-md bg-surface-container-low border border-outline-variant rounded hover:border-primary flex items-center justify-between transition-colors"
-                >
-                  <div>
-                    <h3 className="font-title text-title-md text-on-surface">
-                      {spotlight.name} {cat}
-                    </h3>
-                    <span className="font-body text-body-sm text-on-surface-variant">
-                      Factory-spec equipment &amp; OEM parts
-                    </span>
-                  </div>
-                  <ArrowRight
-                    className="w-4 h-4 text-primary shrink-0"
-                    aria-hidden="true"
-                  />
-                </Link>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+              {spotlight.brandKind !== "engine" && (
+                <>
+                  <Link
+                    href={`/new-mowers/${spotlight.slug}`}
+                    className="p-gutter-md bg-surface-container-low border border-outline-variant rounded hover:border-primary flex items-center justify-between transition-colors"
+                  >
+                    <div>
+                      <h3 className="font-title text-title-sm text-on-surface">
+                        {spotlight.name} New Mowers
+                      </h3>
+                      <span className="font-body text-xs text-on-surface-variant">
+                        Factory-new models
+                      </span>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-primary shrink-0" />
+                  </Link>
+                  <Link
+                    href={`/used-mowers/${spotlight.slug}`}
+                    className="p-gutter-md bg-surface-container-low border border-outline-variant rounded hover:border-primary flex items-center justify-between transition-colors"
+                  >
+                    <div>
+                      <h3 className="font-title text-title-sm text-on-surface">
+                        {spotlight.name} Used Mowers
+                      </h3>
+                      <span className="font-body text-xs text-on-surface-variant">
+                        42-point shop certified
+                      </span>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-primary shrink-0" />
+                  </Link>
+                </>
+              )}
+              <Link
+                href={`/new-parts/${spotlight.slug}`}
+                className="p-gutter-md bg-surface-container-low border border-outline-variant rounded hover:border-primary flex items-center justify-between transition-colors"
+              >
+                <div>
+                  <h3 className="font-title text-title-sm text-on-surface">
+                    {spotlight.name} New Parts
+                  </h3>
+                  <span className="font-body text-xs text-on-surface-variant">
+                    Genuine OEM parts &amp; kits
+                  </span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-primary shrink-0" />
+              </Link>
+              <Link
+                href={`/used-parts/${spotlight.slug}`}
+                className="p-gutter-md bg-surface-container-low border border-outline-variant rounded hover:border-primary flex items-center justify-between transition-colors"
+              >
+                <div>
+                  <h3 className="font-title text-title-sm text-on-surface">
+                    {spotlight.name} Used Parts
+                  </h3>
+                  <span className="font-body text-xs text-on-surface-variant">
+                    Tested OEM pulls (save 40%–65%)
+                  </span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-primary shrink-0" />
+              </Link>
             </div>
           </div>
         </SectionContainer>

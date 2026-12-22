@@ -48,6 +48,7 @@ export interface StorefrontBrand {
   name: string;
   tagline: string;
   letter: string;
+  brandKind?: "mower" | "engine";
   isFeatured?: boolean;
   productCount: number;
   categories: string[];
@@ -116,33 +117,33 @@ export const DEV_CATEGORIES: StorefrontCategory[] = [
     slug: "zero-turn-mowers",
     name: "Zero-Turn Mowers",
     group: "mowers",
-    parentLabel: "Lawn Mowers",
-    parentHref: "/categories/zero-turn-riding",
-    tagline: "Commercial & Residential Zero-Turn Fleet",
+    parentLabel: "New Mowers",
+    parentHref: "/new-mowers",
+    tagline: "Fast, Tight-Turning Ride-On Mowers",
     description:
-      "New and shop-certified used zero-turn mowers with fabricated decks, serviceable Hydro-Gear drives, and full pre-delivery inspection.",
+      "New and shop-certified zero-turn mowers built for fast cutting, tight turns around trees and landscaping, and heavy-duty home or crew use.",
     bannerImage: "/images/banners/mowers-hero-commercial-zt.jpg",
   },
   {
     slug: "riding-mowers",
-    name: "Riding Lawn Mowers",
+    name: "Riding Mowers & Lawn Tractors",
     group: "mowers",
-    parentLabel: "Lawn Mowers",
-    parentHref: "/categories/zero-turn-riding",
-    tagline: "Estate & Property Riding Tractors",
+    parentLabel: "New Mowers",
+    parentHref: "/new-mowers",
+    tagline: "Steering-Wheel Sit-Down Lawn Tractors",
     description:
-      "Heavy-duty new and dealer-reconditioned riding lawn tractors built for 1 to 5+ acre properties with leveled cutting decks and cast-iron axles.",
+      "Comfortable steering-wheel riding lawn mowers and tractors built for 1 to 5+ acre yards, hilly lawns, and pulling yard carts or attachments.",
     bannerImage: "/images/banners/mowers-hero-riding-tractor.jpg",
   },
   {
     slug: "walk-behind-mowers",
-    name: "Walk-Behind Mowers",
+    name: "Push & Walk-Behind Mowers",
     group: "mowers",
-    parentLabel: "Lawn Mowers",
-    parentHref: "/categories/zero-turn-riding",
-    tagline: "Wide-Area & Self-Propelled Walk-Behinds",
+    parentLabel: "New Mowers",
+    parentHref: "/new-mowers",
+    tagline: "Self-Propelled & Commercial Walk-Behinds",
     description:
-      "Wide-cut dual-blade and commercial walk-behind mowers engineered for tight gates, steep banks, and crisp turf striping.",
+      "Easy-to-handle self-propelled and wide-cut walk-behind lawn mowers for smaller yards, fenced gates, slopes, and crisp lawn striping.",
     bannerImage: "/images/banners/mowers-hero-walk-behind.jpg",
   },
   {
@@ -236,32 +237,32 @@ export const DEV_CATEGORIES: StorefrontCategory[] = [
 ];
 
 export const DEV_BRANDS: StorefrontBrand[] = [
-  { slug: "john-deere", name: "John Deere", tagline: "Mowers & OEM Parts", letter: "J", isFeatured: true, productCount: 184, categories: ["Zero-Turn Mowers", "Riding Tractors", "Blades & Belts"] },
-  { slug: "toro", name: "Toro", tagline: "Commercial & Residential", letter: "T", isFeatured: true, productCount: 162, categories: ["Walk-Behind", "Zero-Turn", "OEM Parts"] },
-  { slug: "husqvarna", name: "Husqvarna", tagline: "Zero-Turn & Chainsaws", letter: "H", isFeatured: true, productCount: 148, categories: ["Commercial Zero-Turn", "Garden Tractors", "Deck Parts"] },
-  { slug: "cub-cadet", name: "Cub Cadet", tagline: "Tractors & Ultima ZT", letter: "C", isFeatured: true, productCount: 210, categories: ["Zero-Turn", "Deck Rebuild Kits", "Spindles"] },
-  { slug: "kubota", name: "Kubota", tagline: "Diesel Engines & Decks", letter: "K", isFeatured: true, productCount: 96, categories: ["Diesel Zero-Turn", "Filters", "Blades"] },
-  { slug: "exmark", name: "Exmark", tagline: "Lazer Z & Turf Parts", letter: "E", isFeatured: true, productCount: 134, categories: ["Commercial Zero-Turn", "UltraCut Decks", "Pulleys"] },
-  { slug: "ferris", name: "Ferris", tagline: "Suspension Zero-Turns", letter: "F", isFeatured: true, productCount: 88, categories: ["Commercial Zero-Turn", "Used Fleet", "Suspension Parts"] },
-  { slug: "gravely", name: "Gravely", tagline: "Pro-Turn Fleet", letter: "G", isFeatured: true, productCount: 79, categories: ["Pro-Turn Mowers", "Belts", "Spindles"] },
-  { slug: "scag", name: "Scag", tagline: "Turf Tiger & Blades", letter: "S", isFeatured: true, productCount: 112, categories: ["Commercial Zero-Turn", "Forged Blades", "Belts"] },
-  { slug: "kohler-engines", name: "Kohler Engines", tagline: "Command & 7000 Engines", letter: "K", isFeatured: true, productCount: 145, categories: ["Crate Engines", "Tune-Up Kits", "Starters"] },
-  { slug: "briggs-stratton", name: "Briggs & Stratton", tagline: "Vanguard & Intek", letter: "B", isFeatured: true, productCount: 168, categories: ["Vanguard Engines", "Carburetors", "Filters"] },
-  { slug: "ego", name: "EGO Power+", tagline: "56V Battery Fleet", letter: "E", isFeatured: true, productCount: 54, categories: ["Battery Mowers", "56V Batteries", "Blades"] },
-  { slug: "ariens", name: "Ariens", tagline: "IKON & APEX Mowers", letter: "A", productCount: 64, categories: ["Zero-Turn", "OEM Parts"] },
-  { slug: "bad-boy-mowers", name: "Bad Boy Mowers", tagline: "Maverick & ZT Elite", letter: "B", productCount: 72, categories: ["Zero-Turn", "Deck Parts"] },
-  { slug: "bobcat", name: "Bobcat", tagline: "Commercial Turf Fleet", letter: "B", productCount: 41, categories: ["Zero-Turn", "Stand-On"] },
-  { slug: "craftsman", name: "Craftsman", tagline: "Tractors & Parts", letter: "C", productCount: 120, categories: ["Riding Mowers", "Blades & Belts"] },
-  { slug: "dixie-chopper", name: "Dixie Chopper", tagline: "High-Speed Zero-Turns", letter: "D", productCount: 58, categories: ["Spindles", "Belts"] },
-  { slug: "grasshopper", name: "Grasshopper", tagline: "FrontMount & DuraMax", letter: "G", productCount: 52, categories: ["Commercial Mowers", "Deck Parts"] },
-  { slug: "greenworks", name: "Greenworks", tagline: "Commercial Battery", letter: "G", productCount: 37, categories: ["Battery Equipment", "Batteries"] },
-  { slug: "hustler", name: "Hustler", tagline: "Raptor & FasTrak", letter: "H", productCount: 94, categories: ["Zero-Turn", "Deck Kits"] },
-  { slug: "ryobi", name: "Ryobi", tagline: "Cordless Lawn Care", letter: "R", productCount: 33, categories: ["Walk-Behind", "Batteries"] },
-  { slug: "snapper", name: "Snapper", tagline: "Hi-Vac & Riders", letter: "S", productCount: 49, categories: ["Walk-Behind", "OEM Parts"] },
-  { slug: "spartan", name: "Spartan", tagline: "RT & SRT Zero-Turns", letter: "S", productCount: 46, categories: ["Commercial Zero-Turn", "Parts"] },
-  { slug: "troy-bilt", name: "Troy-Bilt", tagline: "Mustang & Pony Series", letter: "T", productCount: 83, categories: ["Riding Mowers", "Deck Kits"] },
-  { slug: "walker", name: "Walker", tagline: "GHS Collection Fleet", letter: "W", productCount: 39, categories: ["Collection Mowers", "Parts"] },
-  { slug: "wright", name: "Wright", tagline: "Stander Commercial", letter: "W", productCount: 44, categories: ["Stand-On Mowers", "Blades"] },
+  { slug: "john-deere", name: "John Deere", tagline: "Zero-Turns, Riding Tractors & OEM Parts", letter: "J", brandKind: "mower", isFeatured: true, productCount: 184, categories: ["Zero-Turn Mowers", "Riding Tractors", "Blades & Belts"] },
+  { slug: "toro", name: "Toro", tagline: "TimeCutter, TimeMaster & Commercial Turf", letter: "T", brandKind: "mower", isFeatured: true, productCount: 162, categories: ["Walk-Behind", "Zero-Turn", "OEM Parts"] },
+  { slug: "husqvarna", name: "Husqvarna", tagline: "Commercial Zero-Turns & Riding Tractors", letter: "H", brandKind: "mower", isFeatured: true, productCount: 148, categories: ["Commercial Zero-Turn", "Garden Tractors", "Deck Parts"] },
+  { slug: "craftsman", name: "Craftsman", tagline: "Riding Lawn Tractors, Zero-Turns & Parts", letter: "C", brandKind: "mower", isFeatured: true, productCount: 120, categories: ["Riding Mowers", "Blades & Belts"] },
+  { slug: "cub-cadet", name: "Cub Cadet", tagline: "Ultima ZT, Enduro Tractors & Deck Kits", letter: "C", brandKind: "mower", isFeatured: true, productCount: 210, categories: ["Zero-Turn", "Deck Rebuild Kits", "Spindles"] },
+  { slug: "kubota", name: "Kubota", tagline: "Commercial Diesel & Gas Zero-Turn Fleet", letter: "K", brandKind: "mower", isFeatured: true, productCount: 96, categories: ["Diesel Zero-Turn", "Filters", "Blades"] },
+  { slug: "ferris", name: "Ferris", tagline: "ISX Commercial Suspension Zero-Turns", letter: "F", brandKind: "mower", isFeatured: true, productCount: 88, categories: ["Commercial Zero-Turn", "Used Fleet", "Suspension Parts"] },
+  { slug: "exmark", name: "Exmark", tagline: "Lazer Z, Radius & UltraCut Turf Parts", letter: "E", brandKind: "mower", isFeatured: true, productCount: 134, categories: ["Commercial Zero-Turn", "UltraCut Decks", "Pulleys"] },
+  { slug: "hustler", name: "Hustler", tagline: "Raptor, FasTrak & Super Z Zero-Turns", letter: "H", brandKind: "mower", isFeatured: true, productCount: 94, categories: ["Zero-Turn", "Deck Kits"] },
+  { slug: "bad-boy-mowers", name: "Bad Boy Mowers", tagline: "Maverick, ZT Elite & Outlaw Fleet", letter: "B", brandKind: "mower", isFeatured: true, productCount: 72, categories: ["Zero-Turn", "Deck Parts"] },
+  { slug: "gravely", name: "Gravely", tagline: "Pro-Turn Commercial Mowers & OEM Belts", letter: "G", brandKind: "mower", isFeatured: true, productCount: 79, categories: ["Pro-Turn Mowers", "Belts", "Spindles"] },
+  { slug: "ariens", name: "Ariens", tagline: "IKON, APEX & Edge Zero-Turn Mowers", letter: "A", brandKind: "mower", isFeatured: true, productCount: 64, categories: ["Zero-Turn", "OEM Parts"] },
+  { slug: "troy-bilt", name: "Troy-Bilt", tagline: "Mustang Zero-Turns & Pony Lawn Tractors", letter: "T", brandKind: "mower", productCount: 83, categories: ["Riding Mowers", "Deck Kits"] },
+  { slug: "snapper", name: "Snapper", tagline: "Hi-Vac Walk-Behinds & Rear-Engine Riders", letter: "S", brandKind: "mower", productCount: 49, categories: ["Walk-Behind", "OEM Parts"] },
+  { slug: "scag", name: "Scag", tagline: "Turf Tiger, Cheetah & Marbain Blades", letter: "S", brandKind: "mower", isFeatured: true, productCount: 112, categories: ["Commercial Zero-Turn", "Forged Blades", "Belts"] },
+  { slug: "dixie-chopper", name: "Dixie Chopper", tagline: "High-Speed Commercial Zero-Turns", letter: "D", brandKind: "mower", productCount: 58, categories: ["Spindles", "Belts"] },
+  { slug: "grasshopper", name: "Grasshopper", tagline: "FrontMount & MidMount Commercial Mowers", letter: "G", brandKind: "mower", productCount: 52, categories: ["Commercial Mowers", "Deck Parts"] },
+  { slug: "wright", name: "Wright", tagline: "Stander Commercial Stand-On Mowers", letter: "W", brandKind: "mower", productCount: 44, categories: ["Stand-On Mowers", "Blades"] },
+  { slug: "spartan", name: "Spartan", tagline: "RZ, RT & SRT Commercial Zero-Turns", letter: "S", brandKind: "mower", productCount: 46, categories: ["Commercial Zero-Turn", "Parts"] },
+  { slug: "walker", name: "Walker", tagline: "GHS Out-Front Collection Mowers", letter: "W", brandKind: "mower", productCount: 39, categories: ["Collection Mowers", "Parts"] },
+  { slug: "bobcat", name: "Bobcat", tagline: "ZT Commercial Zero-Turn & Stand-On Fleet", letter: "B", brandKind: "mower", productCount: 41, categories: ["Zero-Turn", "Stand-On"] },
+  { slug: "greenworks", name: "Greenworks", tagline: "Commercial & Residential Battery Mowers", letter: "G", brandKind: "mower", productCount: 37, categories: ["Battery Equipment", "Batteries"] },
+  { slug: "ego", name: "EGO Power+", tagline: "56V Battery Zero-Turns & Walk-Behinds", letter: "E", brandKind: "mower", isFeatured: true, productCount: 54, categories: ["Battery Mowers", "56V Batteries", "Blades"] },
+  { slug: "ryobi", name: "Ryobi", tagline: "Cordless Electric Riders & Walk-Behinds", letter: "R", brandKind: "mower", productCount: 33, categories: ["Walk-Behind", "Batteries"] },
+  { slug: "kohler-engines", name: "Kohler Engines", tagline: "Command Pro & 7000 Series Crate Engines", letter: "K", brandKind: "engine", isFeatured: true, productCount: 145, categories: ["Crate Engines", "Tune-Up Kits", "Starters"] },
+  { slug: "briggs-stratton", name: "Briggs & Stratton", tagline: "Vanguard V-Twin, Intek & OEM Filters", letter: "B", brandKind: "engine", isFeatured: true, productCount: 168, categories: ["Vanguard Engines", "Carburetors", "Filters"] },
 ];
 
 export const DEV_EQUIPMENT_MODELS: StorefrontEquipmentModel[] = [
@@ -923,7 +924,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
     badgeText: "Save $50",
     badgeTone: "accent",
     categoryHint: "part",
-    imageUrl: "/images/products/hydro-transaxle.jpg",
+    imageUrl: "/images/products/battery-charger-56v.jpg",
     specifications: {
       Voltage: "56V ARC Lithium",
       Capacity: "10.0 Ah (560 Wh)",
@@ -1134,7 +1135,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
     badgeText: "OEM Attachment",
     badgeTone: "primary",
     categoryHint: "part",
-    imageUrl: "/images/products/deck-rebuild-kit.jpg",
+    imageUrl: "/images/products/mulch-kit-attachment.jpg",
     specifications: {
       "OEM MPN": "71514900",
       "Deck Size": "52 Inches",
@@ -1203,7 +1204,7 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
     badgeText: "OEM Attachment",
     badgeTone: "primary",
     categoryHint: "part",
-    imageUrl: "/images/products/high-lift-blades.jpg",
+    imageUrl: "/images/products/mulch-kit-attachment.jpg",
     specifications: {
       "OEM MPN": "BUC10705",
       "Deck Fit": '42" Accel Deep (Z335E, X330, X350)',
@@ -1437,6 +1438,114 @@ export const DEV_PRODUCTS: StorefrontProduct[] = [
     },
     compatibleModelSlugs: ["husqvarna-mz61"],
   },
+  {
+    id: "prod-jd-x350",
+    sku: "TC-JD-X350",
+    mpn: "M0X350-48",
+    crossReferenceMpns: ["X350-48", "X350"],
+    slug: "john-deere-x350-48-inch-select-series-riding-tractor",
+    name: 'X350 48-Inch 21.5HP Kawasaki V-Twin Select Series Riding Tractor',
+    brandSlug: "john-deere",
+    brandName: "John Deere",
+    categorySlug: "zero-turn-riding",
+    subcategorySlug: "riding-mowers",
+    categoryName: "Riding Mowers & Lawn Tractors",
+    condition: "new",
+    shortDescription: '48-inch Accel Deep mower deck, 21.5HP Kawasaki V-Twin, Twin Touch hydrostatic pedals, and 4-year warranty.',
+    description:
+      "Dealer-prepped John Deere Select Series X350 riding lawn tractor with Twin Touch foot controls, cast-iron front axle, and 48-inch Accel Deep deck ready for 1–4 acre lawns.",
+    priceCents: 419900,
+    salePriceCents: null,
+    stockQty: 5,
+    shippingClass: "freight_ltl",
+    shippingNote: "In Stock · LTL / Pickup",
+    rating: 4.9,
+    reviewCount: 64,
+    badgeText: "Select Series",
+    badgeTone: "primary",
+    categoryHint: "mower",
+    imageUrl: "/images/banners/mowers-hero-riding-tractor.jpg",
+    specifications: {
+      "Cutting Width": "48 Inches (Accel Deep)",
+      Engine: "21.5 HP Kawasaki V-Twin",
+      Transmission: "K46 Twin Touch Hydrostatic",
+      "Recommended Acreage": "1–4 Acres",
+    },
+    compatibleModelSlugs: [],
+  },
+  {
+    id: "prod-cub-zt1-54-new",
+    sku: "TC-CC-ZT154",
+    mpn: "17AREACN010",
+    crossReferenceMpns: ["ZT1-54", "ULTIMA-ZT1-54"],
+    slug: "cub-cadet-ultima-zt1-54-24hp-kohler-zero-turn",
+    name: 'Ultima ZT1-54 54-Inch 24HP Kohler 7000 Series Zero-Turn Mower',
+    brandSlug: "cub-cadet",
+    brandName: "Cub Cadet",
+    categorySlug: "zero-turn-riding",
+    subcategorySlug: "zero-turn-mowers",
+    categoryName: "Zero-Turn Mowers",
+    condition: "new",
+    shortDescription: '54-inch fabricated AeroForce deck, 24HP Kohler 7000 V-Twin, and dual Hydro-Gear ZT-2800 drives.',
+    description:
+      "Heavy-duty residential and estate zero-turn mower built on a continuous 2-inch tubular steel frame with a fabricated 54-inch AeroForce deck and high-back suspension seat.",
+    priceCents: 429900,
+    salePriceCents: 399900,
+    stockQty: 4,
+    shippingClass: "freight_ltl",
+    shippingNote: "In Stock · LTL / Pickup",
+    rating: 4.8,
+    reviewCount: 79,
+    badgeText: "Save $300",
+    badgeTone: "accent",
+    categoryHint: "mower",
+    imageUrl: "/images/products/zero-turn-estate.jpg",
+    specifications: {
+      "Cutting Width": "54 Inches (Fabricated AeroForce)",
+      Engine: "24 HP Kohler 7000 Series V-Twin",
+      Transmission: "Dual Hydro-Gear ZT-2800",
+      "Ground Speed": "Up to 7.5 mph",
+    },
+    compatibleModelSlugs: ["cub-cadet-zt1-54"],
+  },
+  {
+    id: "prod-used-toro-50",
+    sku: "TC-USD-TC5022",
+    mpn: "75750-USED-118",
+    crossReferenceMpns: ["TIMECUTTER-50"],
+    slug: "2022-certified-used-toro-timecutter-50-myride-zero-turn",
+    name: '2022 Certified Used Toro TimeCutter 50" MyRIDE Zero-Turn (118 Hrs)',
+    brandSlug: "toro",
+    brandName: "Toro",
+    categorySlug: "used-equipment",
+    subcategorySlug: "zero-turn-mowers",
+    categoryName: "Used Equipment",
+    condition: "used",
+    shortDescription: "Low-hour 50-inch IronForged fabricated deck with MyRIDE suspended operator platform and fresh tune-up.",
+    description:
+      "Clean single-owner trade-in with 118 verified hours. Passed our 42-point inspection with fresh OEM blades, engine oil/filter, air filter, and verified hydrostatic drive pressure.",
+    priceCents: 419900,
+    salePriceCents: 315000,
+    stockQty: 1,
+    shippingClass: "freight_ltl",
+    shippingNote: "1 Unit Available · Shop Certified",
+    rating: 4.9,
+    reviewCount: 16,
+    badgeText: "118 Hrs · Save $1,049",
+    badgeTone: "accent",
+    categoryHint: "mower",
+    imageUrl: "/images/products/zero-turn-commercial.jpg",
+    usedYear: 2022,
+    usedHours: 118,
+    specifications: {
+      "Model Year": "2022",
+      "Verified Hours": "118 Hours",
+      Deck: '50" IronForged Fabricated',
+      Engine: "23 HP Kawasaki FR691V",
+      Inspection: "42-Point Shop Certified (90-Day Guarantee)",
+    },
+    compatibleModelSlugs: [],
+  },
 ];
 
 export const DEV_JUNKYARD_UNITS: StorefrontJunkyardUnit[] = [
@@ -1606,4 +1715,134 @@ export function getProductsByBrandSlug(slug: string): StorefrontProduct[] {
 
 export function getEffectivePriceCents(product: StorefrontProduct): number {
   return product.salePriceCents ?? product.priceCents;
+}
+
+export type StorefrontDepartmentKey =
+  | "new-mowers"
+  | "used-mowers"
+  | "new-parts"
+  | "used-parts";
+
+export interface StorefrontDepartmentConfig {
+  key: StorefrontDepartmentKey;
+  label: string;
+  shortLabel: string;
+  basePath: string;
+  eyebrow: string;
+  heading: string;
+  subcopy: string;
+  brandGridHeading: string;
+  brandGridSubcopy: string;
+  includeEngineBrands: boolean;
+  bannerImage: string;
+}
+
+export const STOREFRONT_DEPARTMENTS: Record<
+  StorefrontDepartmentKey,
+  StorefrontDepartmentConfig
+> = {
+  "new-mowers": {
+    key: "new-mowers",
+    label: "New Mowers",
+    shortLabel: "New Mowers",
+    basePath: "/new-mowers",
+    eyebrow: "Brand-New Lawn Mowers by Manufacturer",
+    heading: "Select a Brand to Browse New Mowers.",
+    subcopy:
+      "Choose your preferred mower brand below to view available brand-new zero-turn mowers, riding tractors, and walk-behind models.",
+    brandGridHeading: "Choose a Mower Brand",
+    brandGridSubcopy:
+      "Click any manufacturer below to view only brand-new lawn mower models for that brand.",
+    includeEngineBrands: false,
+    bannerImage: "/images/banners/mowers-hero-commercial-zt.jpg",
+  },
+  "used-mowers": {
+    key: "used-mowers",
+    label: "Used Mowers",
+    shortLabel: "Used Mowers",
+    basePath: "/used-mowers",
+    eyebrow: "Shop-Certified Used Mowers by Manufacturer",
+    heading: "Select a Brand to Browse Used Mowers.",
+    subcopy:
+      "Pick a manufacturer below to inspect 42-point shop-certified used and reconditioned mower models backed by our 90-day powertrain guarantee.",
+    brandGridHeading: "Choose a Brand for Used Mowers",
+    brandGridSubcopy:
+      "Click any brand below to see pre-owned and reconditioned models currently certified on our lot.",
+    includeEngineBrands: false,
+    bannerImage: "/images/banners/used-fleet-hero-lot.jpg",
+  },
+  "new-parts": {
+    key: "new-parts",
+    label: "New Parts",
+    shortLabel: "New Parts",
+    basePath: "/new-parts",
+    eyebrow: "Genuine New OEM Parts & Engines by Brand",
+    heading: "Select a Brand to Shop New Parts.",
+    subcopy:
+      "Pick your mower or engine manufacturer below to shop factory-new blades, spindles, Kevlar belts, tune-up kits, transaxles, and crate engines.",
+    brandGridHeading: "Choose a Mower or Engine Brand",
+    brandGridSubcopy:
+      "Click any manufacturer below to view only brand-new OEM replacement parts, engines, and accessories for that brand.",
+    includeEngineBrands: true,
+    bannerImage: "/images/banners/parts-hero-deck-rebuild.jpg",
+  },
+  "used-parts": {
+    key: "used-parts",
+    label: "Used Parts",
+    shortLabel: "Used Parts",
+    basePath: "/used-parts",
+    eyebrow: "Bench-Tested Used OEM Parts by Brand",
+    heading: "Select a Brand to Shop Used Parts.",
+    subcopy:
+      "Save 40%–65% vs. new retail. Choose your brand below to browse shop-tested pulled transaxles, running engines, PTO clutches, decks, and spindles.",
+    brandGridHeading: "Choose a Brand for Used OEM Parts",
+    brandGridSubcopy:
+      "Click any brand below to view tested used parts currently pulled and ready to ship—or request a pull from our Junkyard.",
+    includeEngineBrands: true,
+    bannerImage: "/images/banners/used-parts-hero-bench.jpg",
+  },
+};
+
+export function getBrandsForDepartment(
+  dept: StorefrontDepartmentKey
+): StorefrontBrand[] {
+  const cfg = STOREFRONT_DEPARTMENTS[dept];
+  if (cfg.includeEngineBrands) return DEV_BRANDS;
+  return DEV_BRANDS.filter((b) => b.brandKind !== "engine");
+}
+
+export function getProductsForDepartment(
+  dept: StorefrontDepartmentKey
+): StorefrontProduct[] {
+  if (dept === "new-mowers") {
+    return DEV_PRODUCTS.filter(
+      (p) => p.categoryHint === "mower" && p.condition === "new"
+    );
+  }
+  if (dept === "used-mowers") {
+    return DEV_PRODUCTS.filter(
+      (p) =>
+        p.categoryHint === "mower" &&
+        (p.condition === "used" || p.condition === "refurbished")
+    );
+  }
+  if (dept === "new-parts") {
+    return DEV_PRODUCTS.filter(
+      (p) => p.categoryHint !== "mower" && p.condition === "new"
+    );
+  }
+  return DEV_PRODUCTS.filter(
+    (p) =>
+      p.categoryHint !== "mower" &&
+      (p.condition === "used" || p.condition === "refurbished")
+  );
+}
+
+export function getProductsForDepartmentAndBrand(
+  dept: StorefrontDepartmentKey,
+  brandSlug: string
+): StorefrontProduct[] {
+  return getProductsForDepartment(dept).filter(
+    (p) => p.brandSlug === brandSlug
+  );
 }

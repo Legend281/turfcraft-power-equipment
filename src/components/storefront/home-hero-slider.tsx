@@ -28,32 +28,32 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     src: "/images/banners/hero-zero-turn.jpg",
     alt: "Commercial deep forest-green zero-turn riding lawn mower on a freshly striped estate lawn at golden hour",
-    tag: "Commercial & Estate Lawn Mowers",
+    tag: "Brand-New Lawn Mowers by Brand",
     headline: "Built to Cut Hard. Ready to Roll.",
     subcopy:
-      "Commercial zero-turns, estate lawn tractors, and walk-behinds—shop-prepped with full PDI inspection for nationwide LTL freight or local pickup.",
-    ctaLabel: "Shop Zero-Turn Mowers",
-    ctaHref: "/categories/zero-turn-riding",
+      "Commercial zero-turns, riding lawn tractors, and walk-behinds from 24 top brands—shop-prepped with full PDI inspection for freight or local pickup.",
+    ctaLabel: "Shop New Mowers",
+    ctaHref: "/new-mowers",
   },
   {
     src: "/images/banners/hero-workshop-parts.jpg",
     alt: "Small-engine workshop workbench with OEM cast spindles, forged steel blades, and Kevlar deck drive belts",
-    tag: "Genuine OEM Replacement Parts",
+    tag: "New & Tested Used OEM Parts",
     headline: "The Exact OEM Part. First Time.",
     subcopy:
-      "Cast spindles, high-lift blades, Kevlar deck belts, Hydro-Gear transaxles, and crate V-twin engines matched directly to your model plate.",
-    ctaLabel: "Shop OEM Parts",
-    ctaHref: "/categories/mower-engine-parts",
+      "Cast spindles, high-lift blades, Kevlar belts, Hydro-Gear transaxles, and V-twin crate engines—plus shop-tested used parts that save 40%–65%.",
+    ctaLabel: "Shop New Parts",
+    ctaHref: "/new-parts",
   },
   {
     src: "/images/banners/guide-oil-service.jpg",
     alt: "Small-engine technician servicing a V-twin riding mower engine bay inside the TurfCraft Power Equipment shop",
-    tag: "Certified Used Fleet & Shop Service",
-    headline: "Shop-Certified Used Fleet Deals.",
+    tag: "Certified Used Mowers & Salvage Yard",
+    headline: "Mow More. Spend Less!",
     subcopy:
-      "Every trade-in passes cylinder compression, hydrostatic pressure, fresh OEM fluids, and deck spindle inspection before hitting our lot.",
-    ctaLabel: "Browse Used Fleet",
-    ctaHref: "/used-fleet",
+      "42-point shop-certified used mowers backed by a 90-day powertrain guarantee, plus custom OEM part pulls from our Greenwich mower junkyard.",
+    ctaLabel: "Browse Used Mowers",
+    ctaHref: "/used-mowers",
   },
 ];
 

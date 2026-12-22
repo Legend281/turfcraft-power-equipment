@@ -41,7 +41,7 @@ export function ProductCard({
   }
 
   return (
-    <article className="group h-full flex flex-col justify-between bg-surface border border-outline-variant rounded overflow-hidden hover:border-primary/60 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(23,63,43,0.08)] transition-all duration-surface-enter ease-surface-enter">
+    <article className="group hover-card-lift h-full flex flex-col justify-between bg-surface border border-outline-variant rounded overflow-hidden hover:border-primary/60 transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]">
       <div>
         <div className="relative aspect-[4/3] bg-surface-container-low overflow-hidden border-b border-outline-variant">
           <Link
@@ -78,7 +78,7 @@ export function ProductCard({
             onClick={() => toggleWishlist(product.id)}
             aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
             className={cn(
-              "absolute top-3 right-3 z-10 w-8 h-8 rounded bg-surface/90 border border-outline-variant flex items-center justify-center transition-colors",
+              "absolute top-3 right-3 z-10 w-8 h-8 rounded bg-surface/90 border border-outline-variant flex items-center justify-center active:scale-[0.92] transition-[transform,color,border-color] duration-150",
               saved
                 ? "text-error border-error/40"
                 : "text-on-surface-variant hover:text-primary"
@@ -169,7 +169,7 @@ export function ProductCard({
           type="button"
           onClick={handleAdd}
           className={cn(
-            "inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 rounded font-label text-label-md active:scale-[0.97] transition-all duration-state-change ease-state-change shrink-0",
+            "inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 rounded font-label text-label-md active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] shrink-0",
             justAdded
               ? "bg-primary-container text-on-primary-container"
               : "bg-primary text-on-primary hover:bg-secondary"

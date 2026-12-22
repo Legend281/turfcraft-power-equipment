@@ -222,7 +222,7 @@ export function UsedPartsCatalogClient({
           <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/banners/parts-finder-bg.jpg"
+              src="/images/banners/used-parts-hero-bench.jpg"
               alt="Tested used OEM mower components, cast pulleys, spindles, and hydrostatic assemblies on a steel shop bench"
               className="w-full h-full object-cover object-center"
             />

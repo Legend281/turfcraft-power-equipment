@@ -23,12 +23,12 @@ import { NewsletterBand } from "@/components/storefront/newsletter-band";
 import { AddKitButton } from "@/components/storefront/add-kit-button";
 
 const QUICK_SUBCATEGORIES = [
-  { label: "Deck Rebuild Kits", href: "/categories/mower-engine-parts" },
-  { label: "Transmissions", href: "/categories/mower-engine-parts" },
-  { label: "Spindles & Pulleys", href: "/categories/mower-engine-parts" },
-  { label: "Blades & Belts", href: "/categories/mower-engine-parts" },
-  { label: "Replacement Engines", href: "/categories/mower-engine-parts" },
-  { label: "Used Equipment", href: "/used-fleet", highlight: true },
+  { label: "Deck Kits & Blades", href: "/categories/blades-spindles" },
+  { label: "Kevlar Belts & Pulleys", href: "/categories/belts-pulleys" },
+  { label: "Crate Engines", href: "/categories/replacement-engines" },
+  { label: "Filters & Tune-Up", href: "/categories/filters-tune-up" },
+  { label: "Hydro-Gear & Drive", href: "/categories/drivetrain-transaxles" },
+  { label: "Mower Junkyard", href: "/junkyard", highlight: true },
 ];
 
 export default function HomePage() {
@@ -58,33 +58,34 @@ export default function HomePage() {
                 Shop by Department
               </h2>
               <p className="font-body text-body-md text-on-surface-variant mt-gutter-xs">
-                Commercial zero-turns, residential tractors, crate engines, and
-                factory replacement parts.
+                New &amp; certified used mowers, genuine new &amp; tested used
+                parts, and our salvage junkyard—organized by brand.
               </p>
             </div>
             <Link
               href="/shop"
               className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-primary hover:text-secondary"
             >
-              <span>Browse Full Catalog</span>
+              <span>Shop All Catalog</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
 
-          {/* Gapless Asymmetric 12-Col Bento Grid */}
+          {/* Gapless Asymmetric 5-Department Bento Grid (Matches Client's Exact 5 Departments) */}
           <div
             data-gsap="bento-grid"
             className="grid grid-cols-1 lg:grid-cols-12 grid-flow-dense gap-gutter-md"
           >
+            {/* 1. NEW MOWERS (Flagship Large Tile) */}
             <Link
-              href="/categories/zero-turn-riding"
+              href="/new-mowers"
               data-gsap="bento-tile"
               className="group relative lg:col-span-6 min-h-[320px] lg:min-h-[440px] rounded overflow-hidden border border-outline-variant bg-charcoal flex items-end"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/products/zero-turn-commercial.jpg"
-                alt="Commercial Zero-Turn Mowers"
+                alt="Brand-New Zero-Turn, Riding & Walk-Behind Lawn Mowers"
                 className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />
               <div
@@ -94,14 +95,14 @@ export default function HomePage() {
               <div className="relative z-10 w-full p-gutter-lg lg:p-gutter-xl flex items-end justify-between gap-gutter-md">
                 <div className="flex flex-col gap-1">
                   <span className="font-mono text-mono-sm text-accent uppercase">
-                    Commercial &amp; Estate Fleet
+                    24 Mower Brands · Full PDI Included
                   </span>
                   <h3 className="font-display text-headline-lg text-surface">
-                    Zero-Turn Mowers
+                    New Mowers
                   </h3>
                   <p className="font-body text-body-md text-on-charcoal/90 max-w-sm">
-                    Welded fabricated decks, serviceable Hydro-Gear drives, and
-                    full shop PDI before dispatch.
+                    Pick your brand to browse factory-new zero-turns, riding
+                    lawn tractors, and walk-behinds.
                   </p>
                 </div>
                 <span className="w-10 h-10 rounded bg-accent text-on-accent flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform duration-state-change">
@@ -110,59 +111,31 @@ export default function HomePage() {
               </div>
             </Link>
 
+            {/* Right 2×2 Grid for Departments 2–5 */}
             <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 grid-flow-dense gap-gutter-md">
+              {/* 2. USED MOWERS */}
               <Link
-                href="/categories/mower-engine-parts"
+                href="/used-mowers"
                 data-gsap="bento-tile"
-                className="group relative sm:col-span-2 min-h-[210px] rounded overflow-hidden border border-outline-variant bg-charcoal flex items-end"
+                className="group relative min-h-[212px] rounded overflow-hidden border border-outline-variant bg-charcoal flex items-end"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/images/products/vtwin-crate-engine.jpg"
-                  alt="Replacement V-Twin Engines & Genuine OEM Parts"
+                  src="/images/banners/used-fleet-hero-lot.jpg"
+                  alt="42-Point Shop-Certified Used Mowers"
                   className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div
                   aria-hidden="true"
                   className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-charcoal/10"
                 />
-                <div className="relative z-10 w-full p-gutter-lg flex items-end justify-between gap-gutter-md">
-                  <div>
-                    <span className="font-mono text-mono-sm text-accent uppercase">
-                      Crate Engines &amp; OEM Components
-                    </span>
-                    <h3 className="font-headline text-headline-md text-surface mt-0.5">
-                      Engines &amp; Replacement Parts
-                    </h3>
-                  </div>
-                  <span className="w-9 h-9 rounded bg-surface/15 border border-surface/30 text-surface flex items-center justify-center shrink-0 group-hover:bg-accent group-hover:text-on-accent group-hover:border-accent transition-colors">
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                </div>
-              </Link>
-
-              <Link
-                href="/categories/zero-turn-riding"
-                data-gsap="bento-tile"
-                className="group relative min-h-[210px] rounded overflow-hidden border border-outline-variant bg-charcoal flex items-end"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/images/products/zero-turn-estate.jpg"
-                  alt="Riding Lawn Mowers & Estate Tractors"
-                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/40 to-transparent"
-                />
                 <div className="relative z-10 w-full p-gutter-md flex items-end justify-between gap-gutter-sm">
                   <div>
-                    <span className="font-mono text-mono-sm text-accent">
-                      42&quot; – 54&quot; Decks
+                    <span className="font-mono text-mono-sm text-accent uppercase">
+                      42-Pt Inspected · 90-Day Warranty
                     </span>
-                    <h3 className="font-headline text-title-lg text-surface">
-                      Riding Lawn Mowers
+                    <h3 className="font-headline text-title-lg text-surface mt-0.5">
+                      Used Mowers
                     </h3>
                   </div>
                   <ArrowRight
@@ -172,28 +145,93 @@ export default function HomePage() {
                 </div>
               </Link>
 
+              {/* 3. NEW PARTS */}
               <Link
-                href="/shop?category=zero-turn-riding"
+                href="/new-parts"
                 data-gsap="bento-tile"
-                className="group relative min-h-[210px] rounded overflow-hidden border border-outline-variant bg-charcoal flex items-end"
+                className="group relative min-h-[212px] rounded overflow-hidden border border-outline-variant bg-charcoal flex items-end"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/images/products/walk-behind-mower.jpg"
-                  alt="Commercial & Residential Walk-Behind Mowers"
+                  src="/images/products/vtwin-crate-engine.jpg"
+                  alt="Brand-New OEM Replacement Parts & Crate Engines"
                   className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/40 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-charcoal/10"
                 />
                 <div className="relative z-10 w-full p-gutter-md flex items-end justify-between gap-gutter-sm">
                   <div>
-                    <span className="font-mono text-mono-sm text-accent">
-                      Gas &amp; Battery
+                    <span className="font-mono text-mono-sm text-accent uppercase">
+                      26 Brands · Same-Day Dispatch
                     </span>
-                    <h3 className="font-headline text-title-lg text-surface">
-                      Walk-Behind Mowers
+                    <h3 className="font-headline text-title-lg text-surface mt-0.5">
+                      New Parts
+                    </h3>
+                  </div>
+                  <ArrowRight
+                    className="w-4 h-4 text-accent group-hover:translate-x-1 transition-transform shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
+              </Link>
+
+              {/* 4. USED PARTS */}
+              <Link
+                href="/used-parts"
+                data-gsap="bento-tile"
+                className="group relative min-h-[212px] rounded overflow-hidden border border-outline-variant bg-charcoal flex items-end"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/banners/used-parts-hero-bench.jpg"
+                  alt="Shop-Tested Used OEM Transaxles, Engines & Spindles"
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-transparent"
+                />
+                <div className="relative z-10 w-full p-gutter-md flex items-end justify-between gap-gutter-sm">
+                  <div>
+                    <span className="font-mono text-mono-sm text-accent uppercase">
+                      Bench-Tested · Save 40%–65%
+                    </span>
+                    <h3 className="font-headline text-title-lg text-surface mt-0.5">
+                      Used Parts
+                    </h3>
+                  </div>
+                  <ArrowRight
+                    className="w-4 h-4 text-accent group-hover:translate-x-1 transition-transform shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
+              </Link>
+
+              {/* 5. JUNKYARD */}
+              <Link
+                href="/junkyard"
+                data-gsap="bento-tile"
+                className="group relative min-h-[212px] rounded overflow-hidden border border-outline-variant bg-charcoal flex items-end"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/banners/junkyard-hero-yard.jpg"
+                  alt="Mower Junkyard & Salvage Donor Machines"
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-transparent"
+                />
+                <div className="relative z-10 w-full p-gutter-md flex items-end justify-between gap-gutter-sm">
+                  <div>
+                    <span className="font-mono text-mono-sm text-accent uppercase">
+                      Donor Machines &amp; Custom Pulls
+                    </span>
+                    <h3 className="font-headline text-title-lg text-surface mt-0.5">
+                      Junkyard
                     </h3>
                   </div>
                   <ArrowRight
@@ -415,10 +453,10 @@ export default function HomePage() {
                     <span>· Full 42-Point Shop PDI</span>
                   </div>
                   <Link
-                    href="/used-fleet"
-                    className="inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 bg-accent text-on-accent font-label text-label-lg rounded hover:bg-accent-container active:scale-[0.98] transition-all duration-state-change ease-state-change"
+                    href="/used-mowers"
+                    className="inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 bg-accent text-on-accent font-label text-label-lg rounded hover:bg-accent-container active:scale-[0.97] transition-[transform,background-color] duration-state-change ease-state-change"
                   >
-                    <span>View Used Fleet &amp; Offers</span>
+                    <span>Browse Used Mowers</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 </div>

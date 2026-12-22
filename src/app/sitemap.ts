@@ -3,6 +3,7 @@ import {
   DEV_BRANDS,
   DEV_CATEGORIES,
   DEV_PRODUCTS,
+  getBrandsForDepartment,
 } from "@/lib/data/dev-storefront";
 import { DEV_GUIDES } from "@/lib/data/dev-content";
 import { getSiteUrl } from "@/lib/seo/metadata";
@@ -19,11 +20,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/`, lastModified: now, changeFrequency: "daily", priority: 1.0 },
     { url: `${baseUrl}/new-mowers`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
     { url: `${baseUrl}/used-mowers`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${baseUrl}/new-parts`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
     {
       url: `${baseUrl}/categories/mower-engine-parts`,
       lastModified: now,
       changeFrequency: "daily",
-      priority: 0.95,
+      priority: 0.85,
     },
     { url: `${baseUrl}/used-parts`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${baseUrl}/junkyard`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
@@ -83,8 +85,36 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
+  const departmentBrandRoutes: MetadataRoute.Sitemap = [
+    ...getBrandsForDepartment("new-mowers").map((b) => ({
+      url: `${baseUrl}/new-mowers/${b.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    })),
+    ...getBrandsForDepartment("used-mowers").map((b) => ({
+      url: `${baseUrl}/used-mowers/${b.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    ...getBrandsForDepartment("new-parts").map((b) => ({
+      url: `${baseUrl}/new-parts/${b.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    })),
+    ...getBrandsForDepartment("used-parts").map((b) => ({
+      url: `${baseUrl}/used-parts/${b.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+  ];
+
   return [
     ...staticRoutes,
+    ...departmentBrandRoutes,
     ...categoryRoutes,
     ...brandRoutes,
     ...productRoutes,

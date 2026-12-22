@@ -141,7 +141,7 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
           <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/banners/used-fleet-hero-inspection.jpg"
+              src="/images/banners/junkyard-hero-yard.jpg"
               alt="Commercial mower salvage yard and donor equipment bays at TurfCraft Power Equipment"
               className="w-full h-full object-cover object-center"
             />
