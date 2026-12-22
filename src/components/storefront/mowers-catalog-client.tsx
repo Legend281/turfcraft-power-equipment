@@ -13,10 +13,9 @@ import { SectionContainer } from "@/components/ui";
 import { ProductCard } from "./product-card";
 
 const MOWER_TABS = [
-  { id: "all", label: "All Complete Mowers" },
-  { id: "new", label: "Brand New" },
-  { id: "used", label: "Certified Used" },
+  { id: "all", label: "All New Mowers" },
   { id: "zero-turn", label: "Zero-Turn" },
+  { id: "riding", label: "Riding Tractors" },
   { id: "walk-behind", label: "Walk-Behind" },
 ] as const;
 
@@ -59,7 +58,10 @@ const ACREAGE_GUIDE = [
 
 export function MowersCatalogClient() {
   const allMowers = React.useMemo(
-    () => DEV_PRODUCTS.filter((p) => p.categoryHint === "mower"),
+    () =>
+      DEV_PRODUCTS.filter(
+        (p) => p.categoryHint === "mower" && p.condition === "new"
+      ),
     []
   );
 
@@ -80,25 +82,18 @@ export function MowersCatalogClient() {
   const tabCounts = React.useMemo(() => {
     const counts: Record<MowerTabId, number> = {
       all: allMowers.length,
-      new: 0,
-      used: 0,
       "zero-turn": 0,
+      riding: 0,
       "walk-behind": 0,
     };
     for (const m of allMowers) {
-      if (m.condition === "new") counts.new += 1;
-      if (m.condition === "used" || m.condition === "refurbished") {
-        counts.used += 1;
-      }
-      const lower = m.name.toLowerCase();
-      if (
-        lower.includes("zero-turn") ||
-        lower.includes("ztrak") ||
-        lower.includes("lazer z")
-      ) {
+      if (m.subcategorySlug === "zero-turn-mowers") {
         counts["zero-turn"] += 1;
       }
-      if (m.categoryName === "Walk-Behind Mowers") {
+      if (m.subcategorySlug === "riding-mowers") {
+        counts.riding += 1;
+      }
+      if (m.subcategorySlug === "walk-behind-mowers") {
         counts["walk-behind"] += 1;
       }
     }
@@ -107,23 +102,13 @@ export function MowersCatalogClient() {
 
   const filteredMowers = React.useMemo(() => {
     const list = allMowers.filter((m) => {
-      if (tab === "new" && m.condition !== "new") return false;
-      if (
-        tab === "used" &&
-        m.condition !== "used" &&
-        m.condition !== "refurbished"
-      ) {
+      if (tab === "zero-turn" && m.subcategorySlug !== "zero-turn-mowers") {
         return false;
       }
-      if (
-        tab === "zero-turn" &&
-        !m.name.toLowerCase().includes("zero-turn") &&
-        !m.name.toLowerCase().includes("ztrak") &&
-        !m.name.toLowerCase().includes("lazer z")
-      ) {
+      if (tab === "riding" && m.subcategorySlug !== "riding-mowers") {
         return false;
       }
-      if (tab === "walk-behind" && m.categoryName !== "Walk-Behind Mowers") {
+      if (tab === "walk-behind" && m.subcategorySlug !== "walk-behind-mowers") {
         return false;
       }
       if (brandSlug !== "all" && m.brandSlug !== brandSlug) return false;

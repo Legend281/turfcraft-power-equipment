@@ -20,7 +20,7 @@ import { SectionContainer } from "@/components/ui";
 import { useStorefront } from "./storefront-provider";
 import { MiniCartDrawer } from "./mini-cart-drawer";
 
-type DropdownKey = "mowers" | "parts" | "accessories" | "brands";
+type DropdownKey = "new-mowers" | "new-parts" | "brands";
 
 interface MenuLink {
   label: string;
@@ -28,11 +28,11 @@ interface MenuLink {
   href: string;
 }
 
-const MOWERS_LINKS: MenuLink[] = [
+const NEW_MOWERS_LINKS: MenuLink[] = [
   {
-    label: "All Lawn Mowers",
-    desc: "Browse every new & shop-certified used mower",
-    href: "/categories/zero-turn-riding",
+    label: "All New Mowers",
+    desc: "Browse every brand-new commercial & estate mower",
+    href: "/new-mowers",
   },
   {
     label: "Zero-Turn Mowers",
@@ -51,10 +51,10 @@ const MOWERS_LINKS: MenuLink[] = [
   },
 ];
 
-const PARTS_ENGINES_LINKS: MenuLink[] = [
+const NEW_PARTS_LINKS: MenuLink[] = [
   {
-    label: "All Mower & Engine Parts",
-    desc: "Full replacement parts & crate engine department",
+    label: "All New OEM Parts",
+    desc: "Full brand-new replacement parts & crate engines",
     href: "/categories/mower-engine-parts",
   },
   {
@@ -64,7 +64,7 @@ const PARTS_ENGINES_LINKS: MenuLink[] = [
   },
   {
     label: "Deck Kits, Blades & Spindles",
-    desc: "54\" rebuild kits, cast spindles & forged blades",
+    desc: '54" rebuild kits, cast spindles & forged blades',
     href: "/categories/blades-spindles",
   },
   {
@@ -82,27 +82,14 @@ const PARTS_ENGINES_LINKS: MenuLink[] = [
     desc: "Serviceable hydrostatic transaxles & drives",
     href: "/categories/drivetrain-transaxles",
   },
-];
-
-const ACCESSORIES_LINKS: MenuLink[] = [
   {
-    label: "Tires & Wheels",
-    desc: "4-ply commercial turf tires & steel wheel rims",
-    href: "/categories/tires-wheels",
-  },
-  {
-    label: "Batteries & Chargers",
-    desc: "56V lithium battery packs, chargers & AGM batteries",
-    href: "/categories/batteries",
-  },
-  {
-    label: "Attachments & Mulch Kits",
-    desc: "OEM mulch baffles, chute covers & deck add-ons",
-    href: "/categories/attachments",
+    label: "Tires, Batteries & Attachments",
+    desc: "4-ply turf tires, 56V batteries & mulch kits",
+    href: "/shop?category=accessories",
   },
   {
     label: "Shop All Catalog",
-    desc: "Filter every machine, part & accessory in one view",
+    desc: "Filter every mower, part & accessory in one view",
     href: "/shop",
   },
 ];
@@ -243,6 +230,12 @@ export function StorefrontHeader() {
             >
               Order Tracking
             </Link>
+            <Link
+              href="/contact"
+              className="hover:text-accent transition-colors duration-state-change"
+            >
+              Contact
+            </Link>
           </div>
         </SectionContainer>
       </div>
@@ -272,21 +265,22 @@ export function StorefrontHeader() {
               />
             </Link>
 
-            {/* Clean 6-Item Adams-Style Dropdown Navigation (Zero Overlap / Zero Redundancy) */}
+            {/* Client 5-Department Menu + Brands (New Mowers, Used Mowers, New Parts, Used Parts, Junkyard, Brands) */}
             <nav
               ref={navRef}
               aria-label="Primary Navigation"
               className="hidden lg:flex items-center gap-gutter-md xl:gap-gutter-lg font-label text-label-md xl:text-label-lg text-on-surface"
             >
-              {/* 1. Mowers Dropdown */}
+              {/* 1. New Mowers Dropdown */}
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => toggleDropdown("mowers")}
-                  aria-expanded={openDropdown === "mowers"}
+                  onClick={() => toggleDropdown("new-mowers")}
+                  aria-expanded={openDropdown === "new-mowers"}
                   className={cn(
                     "inline-flex items-center gap-1 py-2 whitespace-nowrap transition-colors duration-state-change",
-                    openDropdown === "mowers" ||
+                    openDropdown === "new-mowers" ||
+                      pathname === "/new-mowers" ||
                       pathname === "/categories/zero-turn-riding" ||
                       pathname === "/categories/zero-turn-mowers" ||
                       pathname === "/categories/riding-mowers" ||
@@ -295,23 +289,23 @@ export function StorefrontHeader() {
                       : "text-on-surface hover:text-primary"
                   )}
                 >
-                  <span>Mowers</span>
+                  <span>New Mowers</span>
                   <ChevronDown
                     className={cn(
                       "w-4 h-4 transition-transform duration-state-change",
-                      openDropdown === "mowers" && "rotate-180"
+                      openDropdown === "new-mowers" && "rotate-180"
                     )}
                     aria-hidden="true"
                   />
                 </button>
 
-                {openDropdown === "mowers" && (
+                {openDropdown === "new-mowers" && (
                   <div className="absolute left-0 top-full mt-2 w-[360px] bg-surface border border-outline-variant rounded-md shadow-[0_20px_48px_rgba(19,24,21,0.14)] p-gutter-md z-50">
                     <span className="font-label text-label-sm text-primary uppercase pb-1.5 mb-1.5 border-b border-outline-variant block">
-                      Complete Mower Machines
+                      Brand-New Complete Mowers
                     </span>
                     <ul className="flex flex-col gap-1">
-                      {MOWERS_LINKS.map((item) => (
+                      {NEW_MOWERS_LINKS.map((item) => (
                         <li key={item.href}>
                           <Link
                             href={item.href}
@@ -332,42 +326,63 @@ export function StorefrontHeader() {
                 )}
               </div>
 
-              {/* 2. Parts & Engines Dropdown */}
+              {/* 2. Used Mowers */}
+              <Link
+                href="/used-mowers"
+                aria-current={
+                  pathname === "/used-mowers" || pathname === "/used-fleet"
+                    ? "page"
+                    : undefined
+                }
+                className={cn(
+                  "py-2 whitespace-nowrap transition-colors duration-state-change",
+                  pathname === "/used-mowers" || pathname === "/used-fleet"
+                    ? "text-primary"
+                    : "hover:text-primary"
+                )}
+              >
+                Used Mowers
+              </Link>
+
+              {/* 3. New Parts Dropdown */}
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => toggleDropdown("parts")}
-                  aria-expanded={openDropdown === "parts"}
+                  onClick={() => toggleDropdown("new-parts")}
+                  aria-expanded={openDropdown === "new-parts"}
                   className={cn(
                     "inline-flex items-center gap-1 py-2 whitespace-nowrap transition-colors duration-state-change",
-                    openDropdown === "parts" ||
+                    openDropdown === "new-parts" ||
                       pathname === "/categories/mower-engine-parts" ||
                       pathname === "/categories/replacement-engines" ||
                       pathname === "/categories/blades-spindles" ||
                       pathname === "/categories/belts-pulleys" ||
                       pathname === "/categories/filters-tune-up" ||
-                      pathname === "/categories/drivetrain-transaxles"
+                      pathname === "/categories/drivetrain-transaxles" ||
+                      pathname === "/categories/tires-wheels" ||
+                      pathname === "/categories/batteries" ||
+                      pathname === "/categories/attachments"
                       ? "text-primary"
                       : "text-on-surface hover:text-primary"
                   )}
                 >
-                  <span>Parts &amp; Engines</span>
+                  <span>New Parts</span>
                   <ChevronDown
                     className={cn(
                       "w-4 h-4 transition-transform duration-state-change",
-                      openDropdown === "parts" && "rotate-180"
+                      openDropdown === "new-parts" && "rotate-180"
                     )}
                     aria-hidden="true"
                   />
                 </button>
 
-                {openDropdown === "parts" && (
-                  <div className="absolute left-0 top-full mt-2 w-[560px] bg-surface border border-outline-variant rounded-md shadow-[0_20px_48px_rgba(19,24,21,0.14)] p-gutter-lg z-50">
+                {openDropdown === "new-parts" && (
+                  <div className="absolute left-0 top-full mt-2 w-[580px] bg-surface border border-outline-variant rounded-md shadow-[0_20px_48px_rgba(19,24,21,0.14)] p-gutter-lg z-50">
                     <span className="font-label text-label-sm text-primary uppercase pb-1.5 mb-2 border-b border-outline-variant block">
-                      Repair &amp; Repower — OEM Parts &amp; Crate Engines
+                      Brand-New OEM Parts, Crate Engines &amp; Accessories
                     </span>
                     <ul className="grid grid-cols-2 gap-gutter-sm">
-                      {PARTS_ENGINES_LINKS.map((item) => (
+                      {NEW_PARTS_LINKS.map((item) => (
                         <li key={item.href}>
                           <Link
                             href={item.href}
@@ -388,61 +403,35 @@ export function StorefrontHeader() {
                 )}
               </div>
 
-              {/* 3. Accessories Dropdown */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => toggleDropdown("accessories")}
-                  aria-expanded={openDropdown === "accessories"}
-                  className={cn(
-                    "inline-flex items-center gap-1 py-2 whitespace-nowrap transition-colors duration-state-change",
-                    openDropdown === "accessories" ||
-                      pathname === "/categories/tires-wheels" ||
-                      pathname === "/categories/batteries" ||
-                      pathname === "/categories/attachments" ||
-                      pathname === "/shop"
-                      ? "text-primary"
-                      : "text-on-surface hover:text-primary"
-                  )}
-                >
-                  <span>Accessories</span>
-                  <ChevronDown
-                    className={cn(
-                      "w-4 h-4 transition-transform duration-state-change",
-                      openDropdown === "accessories" && "rotate-180"
-                    )}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                {openDropdown === "accessories" && (
-                  <div className="absolute left-0 top-full mt-2 w-[360px] bg-surface border border-outline-variant rounded-md shadow-[0_20px_48px_rgba(19,24,21,0.14)] p-gutter-md z-50">
-                    <span className="font-label text-label-sm text-primary uppercase pb-1.5 mb-1.5 border-b border-outline-variant block">
-                      Attachments, Add-Ons &amp; Wear Items
-                    </span>
-                    <ul className="flex flex-col gap-1">
-                      {ACCESSORIES_LINKS.map((item) => (
-                        <li key={item.href}>
-                          <Link
-                            href={item.href}
-                            onClick={() => setOpenDropdown(null)}
-                            className="group block p-2 rounded hover:bg-surface-container-low transition-colors"
-                          >
-                            <span className="font-title text-title-sm text-on-surface group-hover:text-primary block">
-                              {item.label}
-                            </span>
-                            <span className="font-body text-body-sm text-on-surface-variant">
-                              {item.desc}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+              {/* 4. Used Parts */}
+              <Link
+                href="/used-parts"
+                aria-current={pathname === "/used-parts" ? "page" : undefined}
+                className={cn(
+                  "py-2 whitespace-nowrap transition-colors duration-state-change",
+                  pathname === "/used-parts"
+                    ? "text-primary"
+                    : "hover:text-primary"
                 )}
-              </div>
+              >
+                Used Parts
+              </Link>
 
-              {/* 4. Brands Dropdown (Direct Brand Landing Pages) */}
+              {/* 5. Junkyard */}
+              <Link
+                href="/junkyard"
+                aria-current={pathname === "/junkyard" ? "page" : undefined}
+                className={cn(
+                  "py-2 whitespace-nowrap transition-colors duration-state-change",
+                  pathname === "/junkyard"
+                    ? "text-primary"
+                    : "hover:text-primary"
+                )}
+              >
+                Junkyard
+              </Link>
+
+              {/* 6. Brands Dropdown (Direct Brand Landing Pages) */}
               <div className="relative">
                 <button
                   type="button"
@@ -466,7 +455,7 @@ export function StorefrontHeader() {
                 </button>
 
                 {openDropdown === "brands" && (
-                  <div className="absolute right-0 lg:left-1/2 lg:-translate-x-1/2 top-full mt-2 w-[600px] bg-surface border border-outline-variant rounded-md shadow-[0_20px_48px_rgba(19,24,21,0.14)] p-gutter-lg z-50 flex flex-col gap-gutter-md">
+                  <div className="absolute right-0 top-full mt-2 w-[600px] bg-surface border border-outline-variant rounded-md shadow-[0_20px_48px_rgba(19,24,21,0.14)] p-gutter-lg z-50 flex flex-col gap-gutter-md">
                     <div className="grid grid-cols-12 gap-gutter-lg">
                       <div className="col-span-7 flex flex-col gap-gutter-sm">
                         <span className="font-label text-label-sm text-primary uppercase pb-1.5 border-b border-outline-variant">
@@ -528,34 +517,6 @@ export function StorefrontHeader() {
                   </div>
                 )}
               </div>
-
-              {/* 5. Used & Deals */}
-              <Link
-                href="/used-fleet"
-                aria-current={pathname === "/used-fleet" ? "page" : undefined}
-                className={cn(
-                  "py-2 whitespace-nowrap transition-colors duration-state-change",
-                  pathname === "/used-fleet"
-                    ? "text-primary"
-                    : "hover:text-primary"
-                )}
-              >
-                Used &amp; Deals
-              </Link>
-
-              {/* 6. Contact */}
-              <Link
-                href="/contact"
-                aria-current={pathname === "/contact" ? "page" : undefined}
-                className={cn(
-                  "py-2 whitespace-nowrap transition-colors duration-state-change",
-                  pathname === "/contact"
-                    ? "text-primary"
-                    : "hover:text-primary"
-                )}
-              >
-                Contact
-              </Link>
             </nav>
 
             {/* Compact Right Utility Actions */}
@@ -690,11 +651,13 @@ export function StorefrontHeader() {
               </form>
               <ul className="grid grid-cols-2 gap-gutter-sm font-label text-label-md text-on-surface">
                 <li>
-                  <Link
-                    href="/categories/zero-turn-riding"
-                    className="block py-1.5"
-                  >
-                    Lawn Mowers
+                  <Link href="/new-mowers" className="block py-1.5">
+                    New Mowers
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/used-mowers" className="block py-1.5">
+                    Used Mowers
                   </Link>
                 </li>
                 <li>
@@ -702,33 +665,22 @@ export function StorefrontHeader() {
                     href="/categories/mower-engine-parts"
                     className="block py-1.5 text-primary"
                   >
-                    Parts &amp; Engines
+                    New Parts
                   </Link>
                 </li>
                 <li>
-                  <Link
-                    href="/categories/replacement-engines"
-                    className="block py-1.5"
-                  >
-                    Crate Engines
+                  <Link href="/used-parts" className="block py-1.5">
+                    Used Parts
                   </Link>
                 </li>
                 <li>
-                  <Link
-                    href="/categories/attachments"
-                    className="block py-1.5"
-                  >
-                    Accessories
+                  <Link href="/junkyard" className="block py-1.5">
+                    Junkyard
                   </Link>
                 </li>
                 <li>
                   <Link href="/brands" className="block py-1.5">
                     All Brands
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/used-fleet" className="block py-1.5">
-                    Used &amp; Deals
                   </Link>
                 </li>
                 <li>

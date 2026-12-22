@@ -17,24 +17,28 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${baseUrl}/`, lastModified: now, changeFrequency: "daily", priority: 1.0 },
+    { url: `${baseUrl}/new-mowers`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${baseUrl}/used-mowers`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    {
+      url: `${baseUrl}/categories/mower-engine-parts`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.95,
+    },
+    { url: `${baseUrl}/used-parts`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: `${baseUrl}/junkyard`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${baseUrl}/shop`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     {
       url: `${baseUrl}/categories/zero-turn-riding`,
       lastModified: now,
       changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/categories/mower-engine-parts`,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.9,
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/used-fleet`,
       lastModified: now,
       changeFrequency: "daily",
-      priority: 0.85,
+      priority: 0.8,
     },
     { url: `${baseUrl}/brands`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${baseUrl}/guides`, lastModified: now, changeFrequency: "weekly", priority: 0.75 },

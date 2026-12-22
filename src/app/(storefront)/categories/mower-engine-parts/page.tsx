@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function MowerEnginePartsPage() {
   const partsProducts = DEV_PRODUCTS.filter(
-    (p) => p.categorySlug === "mower-engine-parts"
+    (p) => p.categorySlug === "mower-engine-parts" && p.condition === "new"
   );
 
   return <PartsCatalogClient products={partsProducts} />;

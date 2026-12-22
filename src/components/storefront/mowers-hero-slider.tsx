@@ -18,15 +18,15 @@ const MOWER_HERO_SLIDES: MowerHeroSlide[] = [
   {
     src: "/images/banners/mowers-hero-commercial-zt.jpg",
     alt: "Commercial zero-turn lawn mower with fabricated deck on a freshly striped park lawn",
-    tag: "New & Used Commercial Zero-Turns",
-    headline: "New & Certified Used Lawn Mowers.",
+    tag: "Brand-New Commercial Zero-Turns",
+    headline: "Brand-New Lawn Mowers.",
     subcopy:
-      "Every complete mower we sell—brand-new commercial zero-turns, estate riding tractors, walk-behinds, and 42-point shop-certified used machines.",
+      "Factory-new commercial zero-turn mowers, estate riding lawn tractors, and wide-area walk-behinds—dealer-assembled, deck-leveled, and backed by full manufacturer warranties.",
   },
   {
     src: "/images/banners/mowers-hero-riding-tractor.jpg",
     alt: "Heavy-duty riding lawn tractor on a wide American country estate lawn",
-    tag: "Estate Riding Lawn Tractors",
+    tag: "New Estate Riding Lawn Tractors",
     headline: "Heavy-Duty Estate & Property Tractors.",
     subcopy:
       "Built for 1 to 5+ acre properties with cast-iron front axles, hydrostatic transmissions, and leveled 42-inch to 54-inch cutting decks.",
@@ -34,7 +34,7 @@ const MOWER_HERO_SLIDES: MowerHeroSlide[] = [
   {
     src: "/images/banners/mowers-hero-walk-behind.jpg",
     alt: "Commercial wide-area walk-behind mower on a manicured lawn beside stone edging",
-    tag: "Wide-Area Commercial Walk-Behinds",
+    tag: "New Wide-Area Commercial Walk-Behinds",
     headline: "Precision Wide-Area Walk-Behind Mowers.",
     subcopy:
       "Self-propelled dual-blade and commercial walk-behind machines built for tight gates, detail striping, and commercial crew productivity.",
@@ -107,7 +107,7 @@ export function MowersHeroSlider() {
               Home
             </Link>
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="text-surface">Lawn Mowers (New &amp; Used)</span>
+            <span className="text-surface">New Mowers</span>
           </nav>
 
           <div className="inline-flex items-center gap-gutter-sm self-start px-gutter-sm py-1 bg-primary/95 text-on-primary rounded-sm border border-secondary">
@@ -145,6 +145,12 @@ export function MowersHeroSlider() {
               <Ruler className="w-4 h-4" aria-hidden="true" />
               <span>Deck Size &amp; Acreage Guide</span>
             </a>
+            <Link
+              href="/used-mowers"
+              className="inline-flex items-center gap-gutter-xs text-surface hover:text-accent underline underline-offset-4 transition-colors"
+            >
+              <span>Shop Certified Used Mowers →</span>
+            </Link>
           </div>
         </SectionContainer>
       </div>

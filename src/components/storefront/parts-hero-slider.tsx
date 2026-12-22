@@ -157,7 +157,7 @@ export function PartsHeroSlider({
                   Home
                 </Link>
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="text-surface">Mower &amp; Engine Parts</span>
+                <span className="text-surface">New Parts &amp; Engines</span>
               </nav>
 
               <div className="inline-flex items-center gap-gutter-sm self-start px-gutter-sm py-1 bg-primary/95 text-on-primary rounded-sm border border-secondary">
@@ -219,10 +219,10 @@ export function PartsHeroSlider({
                   <span>Shop Parts by Brand</span>
                 </Link>
                 <Link
-                  href="/categories/zero-turn-riding"
+                  href="/used-parts"
                   className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2 text-surface hover:text-accent font-label text-label-md transition-colors duration-state-change"
                 >
-                  <span>Looking for a whole mower instead?</span>
+                  <span>Want to save 40–65% with Used Parts?</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>

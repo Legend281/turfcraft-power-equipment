@@ -26,10 +26,11 @@ import { ProductListRow } from "./product-list-row";
 
 const CATEGORY_FILTERS = [
   { slug: "all", label: "All Equipment & Parts" },
-  { slug: "zero-turn-riding", label: "Zero-Turn & Riding Mowers" },
-  { slug: "mower-engine-parts", label: "Mower & Engine Parts" },
-  { slug: "accessories", label: "Attachments & Accessories" },
-  { slug: "used-equipment", label: "Certified Used Fleet" },
+  { slug: "zero-turn-riding", label: "New Mowers" },
+  { slug: "used-equipment", label: "Used Mowers" },
+  { slug: "mower-engine-parts", label: "New OEM Parts" },
+  { slug: "used-parts", label: "Used OEM Parts" },
+  { slug: "accessories", label: "Accessories" },
 ] as const;
 
 const PART_GROUP_FILTERS = [

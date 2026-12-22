@@ -156,9 +156,7 @@ export function UsedFleetHeroSlider({
                   Home
                 </Link>
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="text-surface">
-                  Used Fleet &amp; Seasonal Deals
-                </span>
+                <span className="text-surface">Used Mowers</span>
               </nav>
 
               <div className="inline-flex items-center gap-gutter-sm self-start px-gutter-sm py-1 bg-primary/95 text-on-primary rounded-sm border border-secondary">
@@ -223,7 +221,7 @@ export function UsedFleetHeroSlider({
                   <span>42-Point Shop Inspection</span>
                 </a>
                 <Link
-                  href="/categories/zero-turn-riding"
+                  href="/new-mowers"
                   className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2 text-surface hover:text-accent font-label text-label-md transition-colors duration-state-change"
                 >
                   <span>Looking for brand-new mowers?</span>

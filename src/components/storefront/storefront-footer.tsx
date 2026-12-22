@@ -40,38 +40,38 @@ export function StorefrontFooter() {
             </h3>
             <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-on-charcoal">
               <li>
-                <Link href="/categories/zero-turn-riding" className="hover:text-accent">
-                  Zero-Turn &amp; Riding Mowers
+                <Link href="/new-mowers" className="hover:text-accent">
+                  New Mowers
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-mowers" className="hover:text-accent">
+                  Used Mowers
                 </Link>
               </li>
               <li>
                 <Link href="/categories/mower-engine-parts" className="hover:text-accent">
-                  Mower &amp; Engine Parts
+                  New OEM Parts &amp; Engines
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-parts" className="hover:text-accent">
+                  Used OEM Parts
+                </Link>
+              </li>
+              <li>
+                <Link href="/junkyard" className="hover:text-accent">
+                  Mower Junkyard &amp; Salvage
                 </Link>
               </li>
               <li>
                 <Link href="/shop" className="hover:text-accent">
-                  Shop All Equipment
-                </Link>
-              </li>
-              <li>
-                <Link href="/categories/replacement-engines" className="hover:text-accent">
-                  Replacement Crate Engines
-                </Link>
-              </li>
-              <li>
-                <Link href="/categories/attachments" className="hover:text-accent">
-                  Attachments &amp; Accessories
+                  Shop All Catalog
                 </Link>
               </li>
               <li>
                 <Link href="/brands" className="hover:text-accent">
                   Authorized Brand Directory
-                </Link>
-              </li>
-              <li>
-                <Link href="/used-fleet" className="hover:text-accent">
-                  Certified Used Fleet &amp; Deals
                 </Link>
               </li>
             </ul>
