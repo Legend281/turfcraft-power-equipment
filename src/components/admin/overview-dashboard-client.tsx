@@ -86,26 +86,19 @@ export function OverviewDashboardClient({
   lowStockItems,
   serviceDeskItems,
 }: OverviewDashboardClientProps) {
-  const [periodDays, setPeriodDays] = useState<7 | 30 | 90>(30);
   const [orderTab, setOrderTab] = useState<"all" | "pending" | "paid">("all");
   const [actionTab, setActionTab] = useState<"stock" | "desk">(
     serviceDeskItems.length > 0 ? "desk" : "stock"
   );
 
-  // Filter orders by selected timeframe (7D / 30D / 90D)
-  const periodOrders = useMemo(() => {
-    const cutoff = Date.now() - periodDays * 24 * 60 * 60 * 1000;
-    return orders.filter((o) => new Date(o.createdAt).getTime() >= cutoff);
-  }, [orders, periodDays]);
-
-  const paidPeriodOrders = useMemo(
-    () => periodOrders.filter((o) => o.paymentStatus === "paid"),
-    [periodOrders]
+  const paidOrders = useMemo(
+    () => orders.filter((o) => o.paymentStatus === "paid"),
+    [orders]
   );
 
-  const periodRevenueCents = useMemo(
-    () => paidPeriodOrders.reduce((sum, o) => sum + o.totalCents, 0),
-    [paidPeriodOrders]
+  const totalRevenueCents = useMemo(
+    () => paidOrders.reduce((sum, o) => sum + o.totalCents, 0),
+    [paidOrders]
   );
 
   const awaitingDispatchCount = useMemo(
@@ -118,11 +111,11 @@ export function OverviewDashboardClient({
     [orders]
   );
 
-  // Build real 6-bucket revenue/order chart bars from live orders (no fake bars!)
+  // Build real 6-bucket revenue/order chart bars over the last 30 days
   const chartBuckets = useMemo(() => {
     const bucketCount = 6;
     const now = Date.now();
-    const spanMs = periodDays * 24 * 60 * 60 * 1000;
+    const spanMs = 30 * 24 * 60 * 60 * 1000;
     const bucketMs = spanMs / bucketCount;
 
     const buckets = Array.from({ length: bucketCount }, (_, idx) => {
@@ -133,7 +126,7 @@ export function OverviewDashboardClient({
         month: "short",
         day: "numeric",
       });
-      const matched = paidPeriodOrders.filter((o) => {
+      const matched = paidOrders.filter((o) => {
         const ts = new Date(o.createdAt).getTime();
         return ts >= start && ts <= end;
       });
@@ -152,7 +145,7 @@ export function OverviewDashboardClient({
           ? 6
           : Math.max(16, Math.round((b.revenueCents / maxRev) * 100)),
     }));
-  }, [paidPeriodOrders, periodDays]);
+  }, [paidOrders]);
 
   const filteredOrders = useMemo(() => {
     return orders
@@ -190,28 +183,6 @@ export function OverviewDashboardClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Period Switcher */}
-          <div
-            role="group"
-            aria-label="Metrics timeframe"
-            className="inline-flex items-center rounded-lg border border-outline-variant bg-surface p-0.5 shadow-xs"
-          >
-            {([7, 30, 90] as const).map((days) => (
-              <button
-                key={days}
-                type="button"
-                onClick={() => setPeriodDays(days)}
-                className={`rounded-md px-3 py-1.5 font-body text-[12px] font-semibold transition-colors sm:text-[12.5px] ${
-                  periodDays === days
-                    ? "bg-primary text-white"
-                    : "text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                {days}D
-              </button>
-            ))}
-          </div>
-
           <Link
             href="/admin/products/import"
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3.5 py-2 font-body text-[12.5px] font-semibold text-on-surface shadow-xs transition-[transform,background-color] duration-150 hover:bg-surface-container active:scale-[0.97] sm:flex-none sm:text-[13px]"
@@ -241,16 +212,16 @@ export function OverviewDashboardClient({
         >
           <div className="flex items-center justify-between gap-1">
             <span className="font-body text-[11.5px] font-medium text-on-surface-variant sm:text-[12.5px]">
-              Paid Revenue ({periodDays}D)
+              Paid Revenue
             </span>
             <TrendingUp className="h-3.5 w-3.5 shrink-0 text-primary/70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-4 sm:w-4" />
           </div>
           <div className="font-headline text-[21px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface sm:text-[28px]">
-            {formatMoney(periodRevenueCents)}
+            {formatMoney(totalRevenueCents)}
           </div>
           <span className="font-body text-[11.5px] text-on-surface-variant sm:text-[12px]">
-            {paidPeriodOrders.length} verified{" "}
-            {paidPeriodOrders.length === 1 ? "payment" : "payments"}
+            {paidOrders.length} verified{" "}
+            {paidOrders.length === 1 ? "payment" : "payments"}
           </span>
         </Link>
 
@@ -408,18 +379,18 @@ export function OverviewDashboardClient({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-headline text-[16px] font-semibold text-on-surface">
-                Revenue Pulse ({periodDays}D)
+                Revenue Pulse
               </h2>
               <p className="font-body text-[12.5px] text-on-surface-variant">
-                Verified paid sales over time
+                Verified paid sales (last 30 days)
               </p>
             </div>
             <span className="font-mono text-[13px] font-semibold tabular-nums text-primary">
-              {formatMoney(periodRevenueCents)}
+              {formatMoney(totalRevenueCents)}
             </span>
           </div>
 
-          {paidPeriodOrders.length === 0 ? (
+          {paidOrders.length === 0 ? (
             <div className="flex flex-1 flex-col justify-between gap-4 rounded-lg border border-dashed border-outline-variant bg-surface-container-low/70 p-4">
               <div className="flex items-start gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-container text-primary">
