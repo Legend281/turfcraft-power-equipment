@@ -12,13 +12,13 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
 import { cn, formatMoney } from "@/lib/utils";
 import { ProductImage } from "@/components/ui";
 import { useStorefront } from "./storefront-provider";
 
 export function MiniCartDrawer() {
   const {
+    storeSettings,
     miniCartOpen,
     setMiniCartOpen,
     getCartItemsDetailed,
@@ -31,17 +31,16 @@ export function MiniCartDrawer() {
   } = useStorefront();
 
   const items = getCartItemsDetailed();
+  const freeThreshold = Math.max(1, storeSettings.freeGroundThresholdCents);
   const qualifiesFree =
-    cartSubtotalCents >= STORE_SETTINGS.freeGroundThresholdCents;
+    cartSubtotalCents >= storeSettings.freeGroundThresholdCents;
   const remaining = Math.max(
     0,
-    STORE_SETTINGS.freeGroundThresholdCents - cartSubtotalCents
+    storeSettings.freeGroundThresholdCents - cartSubtotalCents
   );
   const progressPct = Math.min(
     100,
-    Math.round(
-      (cartSubtotalCents / STORE_SETTINGS.freeGroundThresholdCents) * 100
-    )
+    Math.round((cartSubtotalCents / freeThreshold) * 100)
   );
 
   React.useEffect(() => {

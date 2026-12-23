@@ -103,6 +103,7 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
       { data: inventoryRows },
       { data: compatRows },
       { data: eqModels },
+      { data: approvedReviews },
     ] = await Promise.all([
       supabase
         .from("products")
@@ -127,9 +128,13 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
         .from("product_compatibility")
         .select("product_id, equipment_model_id"),
       supabase.from("equipment_models").select("id, slug"),
+      supabase
+        .from("reviews")
+        .select("product_id, rating")
+        .eq("status", "approved"),
     ]);
 
-    if (prodErr || !products || products.length === 0) {
+    if (prodErr || !products) {
       return DEV_PRODUCTS;
     }
 
@@ -137,6 +142,14 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
     const catMap = new Map((categories ?? []).map((c) => [c.id, c]));
     const invMap = new Map((inventoryRows ?? []).map((i) => [i.product_id, i]));
     const modelSlugMap = new Map((eqModels ?? []).map((m) => [m.id, m.slug]));
+
+    const reviewStats = new Map<string, { sum: number; count: number }>();
+    for (const r of approvedReviews ?? []) {
+      const prev = reviewStats.get(r.product_id) ?? { sum: 0, count: 0 };
+      prev.sum += Number(r.rating) || 0;
+      prev.count += 1;
+      reviewStats.set(r.product_id, prev);
+    }
 
     const imagesByProduct = new Map<string, string[]>();
     for (const img of images ?? []) {
@@ -193,6 +206,10 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
         ? Math.round((p.price_cents - (p.sale_price_cents ?? p.price_cents)) / 100)
         : 0;
 
+      const rev = reviewStats.get(p.id);
+      const avgRating =
+        rev && rev.count > 0 ? Number((rev.sum / rev.count).toFixed(1)) : 0;
+
       return {
         id: p.id,
         sku: p.sku,
@@ -216,8 +233,8 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
         stockQty: availableQty,
         shippingClass: p.shipping_class,
         shippingNote,
-        rating: 4.9,
-        reviewCount: 12,
+        rating: avgRating,
+        reviewCount: rev?.count ?? 0,
         badgeText: hasSale
           ? `Save $${saveDollars}`
           : p.is_bestseller
@@ -328,12 +345,26 @@ export async function fetchStorefrontJunkyardUnits(): Promise<
   }
 }
 
+export async function fetchStorefrontBrandBySlug(
+  slug: string
+): Promise<StorefrontBrand | null> {
+  const brands = await fetchStorefrontBrands();
+  return brands.find((b) => b.slug === slug) ?? null;
+}
+
 export async function fetchStorefrontDepartmentProducts(
   department: StorefrontDepartmentKey,
   brandSlug?: string
 ): Promise<StorefrontProduct[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return brandSlug
+      ? getProductsForDepartmentAndBrand(department, brandSlug)
+      : getProductsForDepartment(department);
+  }
+
   const all = await fetchStorefrontProducts();
-  const filtered = all.filter((p) => {
+  return all.filter((p) => {
     if (brandSlug && p.brandSlug !== brandSlug) return false;
     if (department === "new-mowers") {
       return p.categoryHint === "mower" && p.condition === "new";
@@ -352,11 +383,6 @@ export async function fetchStorefrontDepartmentProducts(
       (p.condition === "used" || p.condition === "refurbished")
     );
   });
-
-  if (filtered.length > 0) return filtered;
-  return brandSlug
-    ? getProductsForDepartmentAndBrand(department, brandSlug)
-    : getProductsForDepartment(department);
 }
 
 export async function fetchStorefrontDepartmentBrands(

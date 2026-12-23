@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import {
   DEV_PRODUCTS,
-  STORE_SETTINGS,
   getEffectivePriceCents,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
@@ -77,7 +76,8 @@ export function AccountPortalClient({
   initialAddresses,
   catalogProducts,
 }: AccountPortalClientProps) {
-  const { wishlistIds, toggleWishlist, addToCart, signOut } = useStorefront();
+  const { storeSettings, wishlistIds, toggleWishlist, addToCart, signOut } =
+    useStorefront();
   const [activeTab, setActiveTab] = React.useState<AccountTab>("overview");
 
   // Profile form state
@@ -343,7 +343,7 @@ export function AccountPortalClient({
                   Dealership Support Desk
                 </span>
                 <p className="font-title text-title-md text-on-surface">
-                  {STORE_SETTINGS.legalName}
+                  {storeSettings.legalName}
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant">
                   Need help with OEM fitment, LTL liftgate scheduling, or a
@@ -351,7 +351,7 @@ export function AccountPortalClient({
                 </p>
                 <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-primary pt-1">
                   <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                  {STORE_SETTINGS.phone}
+                  {storeSettings.phone}
                 </span>
               </div>
             </aside>

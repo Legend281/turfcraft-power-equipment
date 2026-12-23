@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { DEV_CATEGORIES } from "@/lib/data/dev-storefront";
 import {
   fetchStorefrontCategories,
   fetchStorefrontProducts,
@@ -10,12 +9,10 @@ import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { CategoryLandingClient } from "@/components/storefront/category-landing-client";
 
+export const dynamic = "force-dynamic";
+
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
-}
-
-export function generateStaticParams() {
-  return DEV_CATEGORIES.map((c) => ({ slug: c.slug }));
 }
 
 export async function generateMetadata({

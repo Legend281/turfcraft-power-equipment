@@ -15,12 +15,10 @@ import {
   Truck,
   Wrench,
 } from "lucide-react";
-import {
-  STORE_SETTINGS,
-  type StorefrontJunkyardUnit,
-} from "@/lib/data/dev-storefront";
+import type { StorefrontJunkyardUnit } from "@/lib/data/dev-storefront";
 import { cn, formatMoney } from "@/lib/utils";
 import { SectionContainer } from "@/components/ui";
+import { useStorefront } from "./storefront-provider";
 
 const YARD_METRICS = [
   {
@@ -68,6 +66,7 @@ interface JunkyardClientProps {
 }
 
 export function JunkyardClient({ units }: JunkyardClientProps) {
+  const { storeSettings } = useStorefront();
   const [query, setQuery] = React.useState("");
   const [selectedBrand, setSelectedBrand] = React.useState("all");
   const [equipType, setEquipType] = React.useState("all");
@@ -523,15 +522,15 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
               <div className="flex flex-col gap-gutter-sm pt-gutter-md border-t border-secondary font-body text-body-sm text-on-charcoal">
                 <div className="flex items-center gap-gutter-sm">
                   <Phone className="w-4 h-4 text-accent shrink-0" />
-                  <span>Yard Desk: {STORE_SETTINGS.phone}</span>
+                  <span>Yard Desk: {storeSettings.phone}</span>
                 </div>
                 <div className="flex items-center gap-gutter-sm">
                   <MapPin className="w-4 h-4 text-accent shrink-0" />
-                  <span>{STORE_SETTINGS.address}</span>
+                  <span>{storeSettings.address}</span>
                 </div>
                 <div className="flex items-center gap-gutter-sm">
                   <Clock className="w-4 h-4 text-accent shrink-0" />
-                  <span>{STORE_SETTINGS.hours}</span>
+                  <span>{storeSettings.hours}</span>
                 </div>
                 <div className="flex items-center gap-gutter-sm text-accent">
                   <ShieldCheck className="w-4 h-4 shrink-0" />

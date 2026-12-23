@@ -13,13 +13,13 @@ import {
   Trash2,
   Truck,
 } from "lucide-react";
-import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
 import { formatMoney } from "@/lib/utils";
 import { ProductImage, SectionContainer } from "@/components/ui";
 import { useStorefront } from "@/components/storefront/storefront-provider";
 
 export default function ShoppingCartPage() {
   const {
+    storeSettings,
     getCartItemsDetailed,
     cartSubtotalCents,
     couponCode,
@@ -41,18 +41,19 @@ export default function ShoppingCartPage() {
     (i) => i.product.shippingClass === "freight_ltl"
   );
   const qualifiesFreeGround =
-    cartSubtotalCents >= STORE_SETTINGS.freeGroundThresholdCents;
+    cartSubtotalCents >= storeSettings.freeGroundThresholdCents;
   const remainingForFreeGround = Math.max(
     0,
-    STORE_SETTINGS.freeGroundThresholdCents - cartSubtotalCents
+    storeSettings.freeGroundThresholdCents - cartSubtotalCents
   );
 
   const estimatedShippingCents =
     items.length === 0 ? 0 : qualifiesFreeGround ? 0 : 1295;
   const taxableCents = Math.max(0, cartSubtotalCents - discountCents);
   const estimatedTaxCents = Math.round(
-    (taxableCents * STORE_SETTINGS.taxRateBps) / 10000
+    (taxableCents * storeSettings.taxRateBps) / 10000
   );
+  const taxRateDisplay = (storeSettings.taxRateBps / 100).toFixed(2);
   const totalCents = taxableCents + estimatedShippingCents + estimatedTaxCents;
 
   async function handleApplyPromo(e: React.FormEvent) {
@@ -272,7 +273,7 @@ export default function ShoppingCartPage() {
                       type="text"
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
-                      placeholder="Try SPRING10"
+                      placeholder="Enter promo code"
                       className="flex-1 px-gutter-sm py-2 bg-surface-container-low border border-outline-variant rounded font-mono text-mono-sm text-on-surface uppercase"
                     />
                     <button
@@ -336,7 +337,7 @@ export default function ShoppingCartPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-on-surface-variant">
-                      Estimated Tax (7.25%)
+                      Estimated Tax ({taxRateDisplay}%)
                     </span>
                     <span className="text-on-surface tabular-nums">
                       {formatMoney(estimatedTaxCents)}

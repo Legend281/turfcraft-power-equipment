@@ -31,131 +31,6 @@ import { Badge, ProductImage, SectionContainer } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { useStorefront } from "./storefront-provider";
 
-interface ReviewItem {
-  id: string;
-  title: string;
-  author: string;
-  rating: number;
-  date: string;
-  body: string;
-}
-
-function getContextualReviews(product: StorefrontProduct): ReviewItem[] {
-  if (product.categoryHint === "mower" && product.condition !== "new") {
-    return [
-      {
-        id: "um1",
-        title: "Arrived deck-leveled and ready to mow",
-        author: "Travis M. · Ohio",
-        rating: 5,
-        date: "March 2026",
-        body: "Hour meter matched the listing and all fluids were spotless. Went straight off the liftgate onto our crew trailer without needing a single adjustment.",
-      },
-      {
-        id: "um2",
-        title: "Honest inspection report saved us thousands",
-        author: "Kevin R. · Greenline Turf",
-        rating: 5,
-        date: "February 2026",
-        body: "Having compression readings and a 90-day powertrain guarantee made buying a used commercial zero-turn online completely stress-free.",
-      },
-      {
-        id: "um3",
-        title: "Smooth LTL liftgate delivery",
-        author: "Paul D. · Indiana",
-        rating: 5,
-        date: "February 2026",
-        body: "Freight carrier called a day ahead, lowered it smoothly into our driveway, and the blades were freshly sharpened.",
-      },
-    ];
-  }
-
-  if (product.categoryHint === "mower") {
-    return [
-      {
-        id: "nm1",
-        title: "Zero assembly headaches — true dealer PDI",
-        author: "Brian S. · Michigan",
-        rating: 5,
-        date: "March 2026",
-        body: "Unlike big-box stores, TurfCraft leveled the deck, torqued the spindles, and tested the hydro drive before crating it.",
-      },
-      {
-        id: "nm2",
-        title: "Cut quality is razor sharp at full ground speed",
-        author: "Marcus V. · Vance Lawn Care",
-        rating: 5,
-        date: "February 2026",
-        body: "Added this machine to our commercial lineup for spring. Heavy fabricated deck holds a clean stripe even in thick damp grass.",
-      },
-      {
-        id: "nm3",
-        title: "Responsive counter & easy warranty registration",
-        author: "Greg T. · Pennsylvania",
-        rating: 5,
-        date: "February 2026",
-        body: "Counter rep confirmed our acreage sizing before ordering and sent full warranty paperwork with the bill of lading.",
-      },
-    ];
-  }
-
-  if (product.condition !== "new") {
-    return [
-      {
-        id: "up1",
-        title: "Clean OEM pull — saved over 50% vs new",
-        author: "Wayne B. · Kentucky",
-        rating: 5,
-        date: "March 2026",
-        body: "Bench-tested condition was exactly as described. Bolted straight up with clean threads and saved our mower from being sidelined.",
-      },
-      {
-        id: "up2",
-        title: "Packed properly and shipped same afternoon",
-        author: "Chris L. · Ohio",
-        rating: 5,
-        date: "February 2026",
-        body: "Drained clean, double-boxed with heavy foam, and arrived two days later. Exact factory part for half the dealer list price.",
-      },
-      {
-        id: "up3",
-        title: "Trustworthy used parts desk",
-        author: "Dan K. · West Virginia",
-        rating: 5,
-        date: "January 2026",
-        body: "Staff verified the OEM part cross-reference before shipping so we didn't waste a week on returns.",
-      },
-    ];
-  }
-
-  return [
-    {
-      id: "np1",
-      title: "Genuine OEM fitment — bolted right on",
-      author: "Dale H. · Ohio",
-      rating: 5,
-      date: "March 2026",
-      body: "Matched the factory dimensions and part number exactly. Zero wobble or belt alignment issues after installation.",
-    },
-    {
-      id: "np2",
-      title: "Heavy commercial quality, not bargain knockoff",
-      author: "Marcus V. · Vance Lawn Care",
-      rating: 5,
-      date: "February 2026",
-      body: "We run our decks 40 hours a week. Authentic OEM parts hold up all season and pay for themselves in avoided downtime.",
-    },
-    {
-      id: "np3",
-      title: "Fast same-day shipping before spring rush",
-      author: "Robert K. · Michigan",
-      rating: 5,
-      date: "February 2026",
-      body: "Ordered at 1:45 PM EST and UPS tracking updated that afternoon. Arrived in 2 days well-boxed.",
-    },
-  ];
-}
-
 function resolveProductDepartment(
   product: StorefrontProduct
 ): StorefrontDepartmentKey {
@@ -167,8 +42,10 @@ function resolveProductDepartment(
 
 export function ProductDetailsClient({
   product,
+  allProducts = DEV_PRODUCTS,
 }: {
   product: StorefrontProduct;
+  allProducts?: StorefrontProduct[];
 }) {
   const router = useRouter();
   const { addToCart, toggleWishlist, isWishlisted } = useStorefront();
@@ -181,26 +58,26 @@ export function ProductDetailsClient({
 
   const departmentKey = resolveProductDepartment(product);
   const deptConfig = STOREFRONT_DEPARTMENTS[departmentKey];
-  const reviews = React.useMemo(() => getContextualReviews(product), [product]);
+  const catalogPool = allProducts.length > 0 ? allProducts : DEV_PRODUCTS;
 
-  // Frequently bought together: prefer same-brand or compatible OEM parts
+  // Frequently bought together: prefer same-brand or compatible live OEM parts
   const fbtProducts = React.useMemo(() => {
-    const sameBrandParts = DEV_PRODUCTS.filter(
+    const sameBrandParts = catalogPool.filter(
       (p) =>
         p.id !== product.id &&
         p.categoryHint !== "mower" &&
         p.condition === "new" &&
         p.brandSlug === product.brandSlug
     );
-    const fallbackParts = DEV_PRODUCTS.filter(
+    const fallbackParts = catalogPool.filter(
       (p) =>
         p.id !== product.id &&
-        p.categorySlug === "mower-engine-parts" &&
+        p.categoryHint !== "mower" &&
         p.condition === "new" &&
         !sameBrandParts.some((sb) => sb.id === p.id)
     );
     return [...sameBrandParts, ...fallbackParts].slice(0, 2);
-  }, [product.id, product.brandSlug]);
+  }, [catalogPool, product.id, product.brandSlug]);
 
   const [selectedFbt, setSelectedFbt] = React.useState<string[]>(() =>
     fbtProducts.map((p) => p.id)
@@ -221,24 +98,24 @@ export function ProductDetailsClient({
   );
 
   const relatedProducts = React.useMemo(() => {
-    const sameDept = DEV_PRODUCTS.filter(
+    const sameDept = catalogPool.filter(
       (p) =>
         p.id !== product.id && resolveProductDepartment(p) === departmentKey
     );
-    const sameBrand = DEV_PRODUCTS.filter(
+    const sameBrand = catalogPool.filter(
       (p) =>
         p.id !== product.id &&
         p.brandSlug === product.brandSlug &&
         !sameDept.some((sd) => sd.id === p.id)
     );
-    const others = DEV_PRODUCTS.filter(
+    const others = catalogPool.filter(
       (p) =>
         p.id !== product.id &&
         !sameDept.some((sd) => sd.id === p.id) &&
         !sameBrand.some((sb) => sb.id === p.id)
     );
     return [...sameDept, ...sameBrand, ...others].slice(0, 4);
-  }, [product.id, product.brandSlug, departmentKey]);
+  }, [catalogPool, product.id, product.brandSlug, departmentKey]);
 
   // Only show genuine gallery images belonging to this product (no unrelated part thumbnails!)
   const thumbs = React.useMemo(() => {
@@ -442,26 +319,46 @@ export function ProductDetailsClient({
                 )}
               </div>
 
-              {/* Rating */}
+              {/* Rating (Live Approved Reviews) */}
               <div className="flex items-center gap-gutter-sm">
-                <div className="flex items-center gap-0.5 text-primary">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className="w-4 h-4 fill-primary"
-                      aria-hidden="true"
-                    />
-                  ))}
-                </div>
-                <span className="font-label text-label-md text-on-surface tabular-nums">
-                  {product.rating.toFixed(1)}
-                </span>
-                <a
-                  href="#reviews"
-                  className="font-body text-body-sm text-on-surface-variant hover:text-primary underline"
-                >
-                  ({product.reviewCount} verified reviews)
-                </a>
+                {product.reviewCount > 0 ? (
+                  <>
+                    <div className="flex items-center gap-0.5 text-primary">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-4 h-4 ${
+                            i < Math.round(product.rating)
+                              ? "fill-primary text-primary"
+                              : "text-outline"
+                          }`}
+                          aria-hidden="true"
+                        />
+                      ))}
+                    </div>
+                    <span className="font-label text-label-md text-on-surface tabular-nums">
+                      {product.rating.toFixed(1)}
+                    </span>
+                    <a
+                      href="#reviews"
+                      className="font-body text-body-sm text-on-surface-variant hover:text-primary underline"
+                    >
+                      ({product.reviewCount}{" "}
+                      {product.reviewCount === 1
+                        ? "verified review"
+                        : "verified reviews"}
+                      )
+                    </a>
+                  </>
+                ) : (
+                  <a
+                    href="#reviews"
+                    className="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant hover:text-primary underline"
+                  >
+                    <Star className="w-4 h-4 text-outline" aria-hidden="true" />
+                    <span>Be the first to review this item</span>
+                  </a>
+                )}
               </div>
 
               {/* Price & Stock */}
@@ -788,50 +685,6 @@ export function ProductDetailsClient({
               </div>
             </div>
           )}
-
-          {/* Customer Feedback */}
-          <div id="reviews" className="flex flex-col gap-gutter-md">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 className="font-headline text-headline-md text-on-surface">
-                Customer Feedback
-              </h2>
-              <span className="font-body text-xs text-on-surface-variant">
-                Verified buyer reviews · Live review submission enabled in Phase 4
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
-              {reviews.map((r) => (
-                <article
-                  key={r.id}
-                  className="bg-surface-container-low border border-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm"
-                >
-                  <div>
-                    <div className="flex items-center gap-0.5 text-primary mb-2">
-                      {Array.from({ length: r.rating }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className="w-3.5 h-3.5 fill-primary"
-                          aria-hidden="true"
-                        />
-                      ))}
-                    </div>
-                    <h3 className="font-title text-title-md text-on-surface">
-                      {r.title}
-                    </h3>
-                    <p className="font-body text-body-sm text-on-surface-variant mt-1">
-                      {r.body}
-                    </p>
-                  </div>
-                  <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between font-body text-body-sm text-on-surface-variant">
-                    <span className="font-medium text-on-surface">
-                      {r.author}
-                    </span>
-                    <span>{r.date}</span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
         </SectionContainer>
       </section>
 

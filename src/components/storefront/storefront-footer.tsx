@@ -173,7 +173,7 @@ export function StorefrontFooter({
 
         <div className="pt-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-on-charcoal">
           <div className="flex flex-wrap items-center gap-gutter-md">
-            <span>© 2026 {STORE_SETTINGS.legalName}. All rights reserved.</span>
+            <span>© 2026 {s.legalName}. All rights reserved.</span>
             <Link href="/privacy" className="hover:text-accent">
               Privacy Policy
             </Link>

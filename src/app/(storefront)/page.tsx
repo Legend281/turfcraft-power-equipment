@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import {
   fetchStorefrontBrands,
+  fetchStorefrontGuides,
   fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
 import { getEffectivePriceCents } from "@/lib/data/dev-storefront";
@@ -31,10 +32,13 @@ const QUICK_SUBCATEGORIES = [
   { label: "Mower Junkyard", href: "/junkyard", highlight: true },
 ];
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
-  const [allProducts, allBrands] = await Promise.all([
+  const [allProducts, allBrands, allGuides] = await Promise.all([
     fetchStorefrontProducts(),
     fetchStorefrontBrands(),
+    fetchStorefrontGuides(),
   ]);
   const featuredCandidates = allProducts.filter((p) => p.isFeatured);
   const popularEquipment = (
@@ -44,6 +48,7 @@ export default async function HomePage() {
     allProducts.find((p) => p.slug === "cub-cadet-54-deck-rebuild-kit-918-04822b") ??
     allProducts[0]!;
   const featuredBrands = allBrands.filter((b) => b.isFeatured).slice(0, 12);
+  const latestGuides = allGuides.slice(0, 2);
 
   return (
     <HomeScrollMotion>
@@ -310,7 +315,7 @@ export default async function HomePage() {
       </section>
 
       {/* CHAPTER 4: Authoritative OEM Parts Finder Workbench (Single Dedicated Parts Showcase) */}
-      <HomePartsFinder />
+      <HomePartsFinder products={allProducts} />
 
       {/* CHAPTER 5: Authorized Manufacturers Architectural Matrix */}
       <section
@@ -559,63 +564,35 @@ export default async function HomePage() {
               data-gsap="stagger-group"
               className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg"
             >
-              <Link
-                href="/guides/hydrostatic-transaxle-oil-and-filter-service-interval"
-                data-gsap="stagger-item"
-                className="group grid grid-cols-1 sm:grid-cols-12 border border-outline-variant rounded overflow-hidden bg-surface hover:border-primary/60 transition-colors"
-              >
-                <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto bg-surface-container-low overflow-hidden">
-                  <ProductImage
-                    src="/images/banners/guide-oil-service.jpg"
-                    alt="Hydrostatic Transaxle Oil and Filter Service Guide"
-                    label="Engine Service"
-                    categoryHint="engine"
-                    className="group-hover:scale-105 transition-transform duration-700 ease-out"
-                  />
-                </div>
-                <div className="sm:col-span-7 p-gutter-md flex flex-col justify-center gap-1.5">
-                  <span className="font-label text-label-sm text-primary uppercase">
-                    Engine &amp; Hydro · 4 min read
-                  </span>
-                  <h3 className="font-headline text-title-lg text-on-surface group-hover:text-primary transition-colors">
-                    Hydro-Gear Oil &amp; Filter Service Intervals for Commercial
-                    Zero-Turns
-                  </h3>
-                  <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
-                    Exact break-in intervals, 20W-50 synthetic fluid specs, and
-                    air-purge procedures for ZT-2800 through ZT-5400 drives.
-                  </p>
-                </div>
-              </Link>
-
-              <Link
-                href="/guides/complete-54-inch-mower-deck-rebuild-checklist"
-                data-gsap="stagger-item"
-                className="group grid grid-cols-1 sm:grid-cols-12 border border-outline-variant rounded overflow-hidden bg-surface hover:border-primary/60 transition-colors"
-              >
-                <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto bg-surface-container-low overflow-hidden">
-                  <ProductImage
-                    src="/images/products/high-lift-blades.jpg"
-                    alt="54-Inch Mower Deck Rebuild Guide"
-                    label="Deck Care"
-                    categoryHint="part"
-                    className="group-hover:scale-105 transition-transform duration-700 ease-out"
-                  />
-                </div>
-                <div className="sm:col-span-7 p-gutter-md flex flex-col justify-center gap-1.5">
-                  <span className="font-label text-label-sm text-primary uppercase">
-                    Deck Care · 5 min read
-                  </span>
-                  <h3 className="font-headline text-title-lg text-on-surface group-hover:text-primary transition-colors">
-                    Complete 54-Inch Deck Rebuild Guide: Spindles, Blades &amp;
-                    Kevlar Belts
-                  </h3>
-                  <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
-                    Stop deck vibration and scalping in one afternoon with
-                    proper blade torque, bearing inspection, and leveling specs.
-                  </p>
-                </div>
-              </Link>
+              {latestGuides.map((guide) => (
+                <Link
+                  key={guide.slug}
+                  href={`/guides/${guide.slug}`}
+                  data-gsap="stagger-item"
+                  className="group grid grid-cols-1 sm:grid-cols-12 border border-outline-variant rounded overflow-hidden bg-surface hover:border-primary/60 transition-colors"
+                >
+                  <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto bg-surface-container-low overflow-hidden">
+                    <ProductImage
+                      src={guide.imageUrl}
+                      alt={guide.title}
+                      label={guide.category}
+                      categoryHint="part"
+                      className="group-hover:scale-105 transition-transform duration-700 ease-out"
+                    />
+                  </div>
+                  <div className="sm:col-span-7 p-gutter-md flex flex-col justify-center gap-1.5">
+                    <span className="font-label text-label-sm text-primary uppercase">
+                      {guide.category} · {guide.readTime}
+                    </span>
+                    <h3 className="font-headline text-title-lg text-on-surface group-hover:text-primary transition-colors">
+                      {guide.title}
+                    </h3>
+                    <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
+                      {guide.excerpt}
+                    </p>
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         </SectionContainer>

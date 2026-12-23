@@ -62,7 +62,10 @@ export function ProductReviewsSection({
   };
 
   return (
-    <section className="border-t border-outline-variant bg-surface-container-low py-gutter-xl">
+    <section
+      id="reviews"
+      className="border-t border-outline-variant bg-surface-container-low py-gutter-xl"
+    >
       <SectionContainer>
         <div className="grid grid-cols-1 gap-gutter-xl lg:grid-cols-12">
           {/* Approved Reviews List */}

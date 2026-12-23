@@ -106,17 +106,7 @@ export function OrderTrackingClient() {
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setOrderNumber("TC-2026-8841");
-              setEmail("sample@turfcraftpowerequipment.store");
-            }}
-            className="font-label text-label-sm text-primary hover:underline"
-          >
-            Fill sample order (TC-2026-8841)
-          </button>
+        <div className="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-xs">
           <button
             type="submit"
             disabled={loading}

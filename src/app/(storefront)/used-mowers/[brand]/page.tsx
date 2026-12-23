@@ -1,28 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
-  getBrandBySlug,
-  getBrandsForDepartment,
-} from "@/lib/data/dev-storefront";
-import { fetchStorefrontDepartmentProducts } from "@/lib/data/catalog-repository";
+  fetchStorefrontBrandBySlug,
+  fetchStorefrontDepartmentProducts,
+} from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DepartmentBrandCatalogClient } from "@/components/storefront/department-brand-catalog-client";
 
+export const dynamic = "force-dynamic";
+
 interface PageProps {
   params: Promise<{ brand: string }>;
-}
-
-export function generateStaticParams() {
-  return getBrandsForDepartment("used-mowers").map((b) => ({ brand: b.slug }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { brand: slug } = await params;
-  const brand = getBrandBySlug(slug);
+  const brand = await fetchStorefrontBrandBySlug(slug);
   if (!brand) {
     return buildPageMetadata({
       title: "Brand Not Found",
@@ -40,7 +37,7 @@ export async function generateMetadata({
 
 export default async function UsedMowersByBrandPage({ params }: PageProps) {
   const { brand: slug } = await params;
-  const brand = getBrandBySlug(slug);
+  const brand = await fetchStorefrontBrandBySlug(slug);
   if (!brand || brand.brandKind === "engine") {
     notFound();
   }

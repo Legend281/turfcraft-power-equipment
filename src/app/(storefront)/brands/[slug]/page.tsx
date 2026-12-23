@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { DEV_BRANDS } from "@/lib/data/dev-storefront";
 import {
   fetchStorefrontBrands,
   fetchStorefrontProducts,
@@ -10,12 +9,10 @@ import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { BrandLandingClient } from "@/components/storefront/brand-landing-client";
 
+export const dynamic = "force-dynamic";
+
 interface BrandPageProps {
   params: Promise<{ slug: string }>;
-}
-
-export function generateStaticParams() {
-  return DEV_BRANDS.map((b) => ({ slug: b.slug }));
 }
 
 export async function generateMetadata({

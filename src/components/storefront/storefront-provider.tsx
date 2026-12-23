@@ -3,9 +3,22 @@
 import * as React from "react";
 import {
   DEV_PRODUCTS,
+  STORE_SETTINGS,
   getEffectivePriceCents,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
+
+export interface ClientStoreSettings {
+  storeName: string;
+  legalName: string;
+  logoUrl: string;
+  address: string;
+  phone: string;
+  email: string;
+  hours: string;
+  freeGroundThresholdCents: number;
+  taxRateBps: number;
+}
 
 export interface CartEntry {
   productId: string;
@@ -27,6 +40,7 @@ export interface StorefrontAuthUser {
 }
 
 interface StorefrontContextValue {
+  storeSettings: ClientStoreSettings;
   cart: CartEntry[];
   cartCount: number;
   cartSubtotalCents: number;
@@ -68,10 +82,28 @@ const StorefrontContext = React.createContext<StorefrontContextValue | null>(
 export function StorefrontProvider({
   children,
   initialProducts = DEV_PRODUCTS,
+  initialStoreSettings,
 }: {
   children: React.ReactNode;
   initialProducts?: StorefrontProduct[];
+  initialStoreSettings?: ClientStoreSettings;
 }) {
+  const storeSettings = React.useMemo<ClientStoreSettings>(
+    () =>
+      initialStoreSettings ?? {
+        storeName: STORE_SETTINGS.storeName,
+        legalName: STORE_SETTINGS.legalName,
+        logoUrl: STORE_SETTINGS.logoUrl,
+        address: STORE_SETTINGS.address,
+        phone: STORE_SETTINGS.phone,
+        email: STORE_SETTINGS.email,
+        hours: STORE_SETTINGS.hours,
+        freeGroundThresholdCents: STORE_SETTINGS.freeGroundThresholdCents,
+        taxRateBps: STORE_SETTINGS.taxRateBps,
+      },
+    [initialStoreSettings]
+  );
+
   const [productLookup, setProductLookup] = React.useState<
     Map<string, StorefrontProduct>
   >(() => new Map(initialProducts.map((p) => [p.id, p])));
@@ -393,6 +425,7 @@ export function StorefrontProvider({
 
   const value = React.useMemo(
     () => ({
+      storeSettings,
       cart,
       cartCount,
       cartSubtotalCents,
@@ -419,6 +452,7 @@ export function StorefrontProvider({
       getCartItemsDetailed,
     }),
     [
+      storeSettings,
       cart,
       cartCount,
       cartSubtotalCents,

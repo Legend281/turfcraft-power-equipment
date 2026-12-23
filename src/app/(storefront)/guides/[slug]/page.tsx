@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Clock } from "lucide-react";
-import { DEV_GUIDES } from "@/lib/data/dev-content";
 import {
   fetchStorefrontGuideBySlug,
   fetchStorefrontGuides,
@@ -15,12 +14,10 @@ import {
 import { JsonLd } from "@/components/seo/json-ld";
 import { SectionContainer } from "@/components/ui";
 
+export const dynamic = "force-dynamic";
+
 interface GuidePageProps {
   params: Promise<{ slug: string }>;
-}
-
-export function generateStaticParams() {
-  return DEV_GUIDES.map((g) => ({ slug: g.slug }));
 }
 
 export async function generateMetadata({

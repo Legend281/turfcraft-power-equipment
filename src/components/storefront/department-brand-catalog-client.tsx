@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import {
   STOREFRONT_DEPARTMENTS,
-  STORE_SETTINGS,
   getEffectivePriceCents,
   getProductsForDepartmentAndBrand,
   type StorefrontBrand,
@@ -27,6 +26,7 @@ import { cn, normalizePartNumber } from "@/lib/utils";
 import { SectionContainer } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
+import { useStorefront } from "./storefront-provider";
 
 type SortKey = "featured" | "price-asc" | "price-desc";
 
@@ -53,6 +53,7 @@ export function DepartmentBrandCatalogClient({
   brand,
   products,
 }: DepartmentBrandCatalogClientProps) {
+  const { storeSettings } = useStorefront();
   const config = STOREFRONT_DEPARTMENTS[department];
   const isMowerDept =
     department === "new-mowers" || department === "used-mowers";
@@ -395,7 +396,7 @@ export function DepartmentBrandCatalogClient({
                   {config.label.toLowerCase()} regularly, though no online units
                   are posted in this slot today. Call our counter at{" "}
                   <strong className="text-on-surface">
-                    {STORE_SETTINGS.phone}
+                    {storeSettings.phone}
                   </strong>{" "}
                   or send your model / part number for a same-day check.
                 </p>

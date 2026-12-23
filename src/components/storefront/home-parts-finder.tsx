@@ -17,11 +17,16 @@ import {
   DEV_EQUIPMENT_MODELS,
   DEV_PRODUCTS,
   getEffectivePriceCents,
+  type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
 import { formatMoney } from "@/lib/utils";
 import { ProductImage } from "@/components/ui";
 
-export function HomePartsFinder() {
+export function HomePartsFinder({
+  products = DEV_PRODUCTS,
+}: {
+  products?: StorefrontProduct[];
+} = {}) {
   const router = useRouter();
   const [brandSlug, setBrandSlug] = React.useState("cub-cadet");
   const [equipmentType, setEquipmentType] = React.useState("Zero-Turn Mower");
@@ -45,15 +50,21 @@ export function HomePartsFinder() {
 
   // Live top matching OEM parts for instant preview inside the workbench
   const previewParts = React.useMemo(() => {
-    const exact = DEV_PRODUCTS.filter((p) =>
+    const livePool = products.length > 0 ? products : DEV_PRODUCTS;
+    const exact = livePool.filter((p) =>
       p.compatibleModelSlugs.includes(selectedModel.slug)
+    );
+    const sameBrandParts = livePool.filter(
+      (p) => p.categoryHint !== "mower" && p.brandSlug === selectedModel.brandSlug
     );
     const pool =
       exact.length > 0
         ? exact
-        : DEV_PRODUCTS.filter((p) => p.categorySlug === "mower-engine-parts");
+        : sameBrandParts.length > 0
+          ? sameBrandParts
+          : livePool.filter((p) => p.categoryHint !== "mower");
     return pool.slice(0, 3);
-  }, [selectedModel.slug]);
+  }, [products, selectedModel.slug, selectedModel.brandSlug]);
 
   function handleBrandChange(nextBrand: string) {
     setBrandSlug(nextBrand);

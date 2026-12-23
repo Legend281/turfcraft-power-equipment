@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
-import { DEV_PRODUCTS } from "@/lib/data/dev-storefront";
 import {
   fetchApprovedReviewsForProduct,
-  fetchStorefrontProductBySlug,
+  fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
@@ -13,9 +12,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ProductDetailsClient } from "@/components/storefront/product-details-client";
 import { ProductReviewsSection } from "@/components/storefront/product-reviews-section";
 
-export async function generateStaticParams() {
-  return DEV_PRODUCTS.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -23,7 +20,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = await fetchStorefrontProductBySlug(slug);
+  const allProducts = await fetchStorefrontProducts();
+  const product = allProducts.find((p) => p.slug === slug);
   if (!product) {
     return buildPageMetadata({
       title: "Product Not Found",
@@ -47,7 +45,8 @@ export default async function ProductDetailsPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = await fetchStorefrontProductBySlug(slug);
+  const allProducts = await fetchStorefrontProducts();
+  const product = allProducts.find((p) => p.slug === slug);
 
   if (!product) {
     notFound();
@@ -66,7 +65,7 @@ export default async function ProductDetailsPage({
           { name: product.name, path: `/products/${product.slug}` },
         ])}
       />
-      <ProductDetailsClient product={product} />
+      <ProductDetailsClient product={product} allProducts={allProducts} />
       <ProductReviewsSection
         productId={product.id}
         productName={product.name}

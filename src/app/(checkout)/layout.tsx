@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { ArrowLeft, Lock } from "lucide-react";
-import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
+import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 import { SectionContainer } from "@/components/ui";
 
-export default function CheckoutLayout({
+export default async function CheckoutLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const settings = await fetchStoreSettings();
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-background">
-      {/* Minimal Distraction-Free Checkout Header (from Stitch checkout_payment) */}
+      {/* Minimal Distraction-Free Checkout Header */}
       <header className="bg-surface border-b border-outline-variant">
         <SectionContainer
           size="checkout"
@@ -18,13 +20,13 @@ export default function CheckoutLayout({
         >
           <Link
             href="/"
-            aria-label={STORE_SETTINGS.legalName}
+            aria-label={settings.legalName}
             className="flex items-center shrink-0"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={STORE_SETTINGS.logoUrl}
-              alt={STORE_SETTINGS.legalName}
+              src={settings.logoUrl}
+              alt={settings.legalName}
               className="h-16 sm:h-20 w-auto object-contain"
             />
           </Link>
@@ -53,10 +55,10 @@ export default function CheckoutLayout({
           className="flex flex-col sm:flex-row items-center justify-between gap-gutter-sm font-body text-body-sm text-on-surface-variant"
         >
           <span>
-            © 2026 {STORE_SETTINGS.legalName} · {STORE_SETTINGS.address}
+            © 2026 {settings.legalName} · {settings.address}
           </span>
           <span className="tabular-nums">
-            Need fitment help? Call {STORE_SETTINGS.phone}
+            Need fitment help? Call {settings.phone}
           </span>
         </SectionContainer>
       </footer>

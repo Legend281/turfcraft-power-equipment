@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const newsletterSchema = z.object({
@@ -18,7 +19,8 @@ export async function POST(request: NextRequest) {
   }
 
   const email = parsed.data.email.toLowerCase();
-  const supabase = await createServerSupabaseClient();
+  const admin = createAdminSupabaseClient();
+  const supabase = admin ?? (await createServerSupabaseClient());
 
   if (!supabase) {
     return NextResponse.json({
@@ -29,23 +31,39 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const { error } = await supabase
-    .from("newsletter_subscribers")
-    .upsert(
-      { email, source: parsed.data.source, is_active: true },
-      { onConflict: "email" }
-    );
+  if (admin) {
+    const { error } = await admin
+      .from("newsletter_subscribers")
+      .upsert(
+        { email, source: parsed.data.source, is_active: true },
+        { onConflict: "email" }
+      );
 
-  if (error) {
-    return NextResponse.json(
-      { ok: false, message: "Could not save subscription. Please try again." },
-      { status: 500 }
-    );
+    if (error) {
+      return NextResponse.json(
+        { ok: false, message: "Could not save subscription. Please try again." },
+        { status: 500 }
+      );
+    }
+  } else {
+    // Public anon RLS permits INSERT only; treat duplicate unique violation (23505) as already subscribed
+    const { error } = await supabase.from("newsletter_subscribers").insert({
+      email,
+      source: parsed.data.source,
+      is_active: true,
+    });
+
+    if (error && error.code !== "23505") {
+      return NextResponse.json(
+        { ok: false, message: "Could not save subscription. Please try again." },
+        { status: 500 }
+      );
+    }
   }
 
   return NextResponse.json({
     ok: true,
     persisted: true,
-    message: "Subscribed to TurfCraft Power Equipment inventory alerts.",
+    message: "You're subscribed to TurfCraft Power Equipment inventory alerts.",
   });
 }
