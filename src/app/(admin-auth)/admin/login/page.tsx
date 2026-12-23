@@ -81,7 +81,7 @@ export default function AdminLoginPage() {
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/turfcraft-logo.png"
+              src="/images/turfcraft-logo-dark.png"
               alt="TurfCraft Power Equipment"
               className="h-24 w-auto object-contain drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)]"
             />
@@ -141,9 +141,9 @@ export default function AdminLoginPage() {
             <div className="mb-6 flex justify-center lg:hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/turfcraft-logo.png"
+                src="/images/turfcraft-logo-dark.png"
                 alt="TurfCraft Power Equipment"
-                className="h-16 w-auto object-contain"
+                className="h-20 w-auto object-contain"
               />
             </div>
 

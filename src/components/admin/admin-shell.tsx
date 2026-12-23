@@ -302,9 +302,9 @@ export function AdminShell({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/turfcraft-logo.png"
+              src="/images/turfcraft-logo-dark.png"
               alt="TurfCraft Power Equipment"
-              className="h-[74px] w-auto object-contain drop-shadow-[0_4px_16px_rgba(255,255,255,0.14)]"
+              className="h-[82px] w-auto max-w-[208px] object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
             />
           </Link>
           <button

@@ -25,6 +25,11 @@ export function StorefrontFooter({
     hours: settings?.hours ?? STORE_SETTINGS.hours,
   };
 
+  const footerLogoUrl =
+    !s.logoUrl || s.logoUrl === "/images/turfcraft-logo.png"
+      ? "/images/turfcraft-logo-dark.png"
+      : s.logoUrl;
+
   return (
     <footer className="bg-charcoal text-on-charcoal pt-section-sm pb-gutter-xl border-t border-secondary">
       <SectionContainer>
@@ -37,9 +42,9 @@ export function StorefrontFooter({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={s.logoUrl}
+                src={footerLogoUrl}
                 alt={s.legalName}
-                className="h-20 sm:h-24 w-auto object-contain drop-shadow-[0_2px_14px_rgba(255,255,255,0.16)]"
+                className="h-24 sm:h-28 w-auto object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.4)]"
               />
             </Link>
             <p className="font-body text-body-md text-on-charcoal max-w-sm">
