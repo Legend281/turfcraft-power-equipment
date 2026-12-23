@@ -38,11 +38,22 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
-  const requiresAuth =
-    PROTECTED_CUSTOMER_PREFIXES.some((p) => pathname.startsWith(p)) ||
+  const isAdminLoginRoute = pathname === "/admin/login";
+  const requiresCustomerAuth = PROTECTED_CUSTOMER_PREFIXES.some((p) =>
+    pathname.startsWith(p)
+  );
+  const requiresAdminAuth =
+    !isAdminLoginRoute &&
     PROTECTED_ADMIN_PREFIXES.some((p) => pathname.startsWith(p));
 
-  if (requiresAuth && !user) {
+  if (requiresAdminAuth && !user) {
+    const adminLoginUrl = request.nextUrl.clone();
+    adminLoginUrl.pathname = "/admin/login";
+    adminLoginUrl.search = "";
+    return NextResponse.redirect(adminLoginUrl);
+  }
+
+  if (requiresCustomerAuth && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("redirect", pathname);
