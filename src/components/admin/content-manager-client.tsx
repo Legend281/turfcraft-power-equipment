@@ -58,7 +58,7 @@ export function ContentManagerClient({
   const [category, setCategory] = useState("Maintenance Guides");
   const [excerpt, setExcerpt] = useState("");
   const [coverImageUrl, setCoverImageUrl] = useState(
-    "/images/banners/parts-hero-bench.jpg"
+    "/images/banners/parts-hero-deck-rebuild.jpg"
   );
   const [body, setBody] = useState("");
   const [status, setStatus] = useState<ContentStatus>("published");
@@ -83,7 +83,7 @@ export function ContentManagerClient({
     setSlugLocked(false);
     setCategory("Maintenance Guides");
     setExcerpt("");
-    setCoverImageUrl("/images/banners/parts-hero-bench.jpg");
+    setCoverImageUrl("/images/banners/parts-hero-deck-rebuild.jpg");
     setBody("");
     setStatus("published");
     setSeoTitle("");
@@ -101,7 +101,7 @@ export function ContentManagerClient({
     setCategory(p.category);
     setExcerpt(p.excerpt ?? "");
     setCoverImageUrl(
-      p.cover_image_url || "/images/banners/parts-hero-bench.jpg"
+      p.cover_image_url || "/images/banners/parts-hero-deck-rebuild.jpg"
     );
     setBody(p.content_md);
     setStatus(p.status);
@@ -152,7 +152,7 @@ export function ContentManagerClient({
       excerpt: excerpt.trim() || null,
       contentMd: body,
       coverImageUrl:
-        coverImageUrl.trim() || "/images/banners/parts-hero-bench.jpg",
+        coverImageUrl.trim() || "/images/banners/parts-hero-deck-rebuild.jpg",
       category,
       status,
       seoTitle: seoTitle.trim() || null,
@@ -453,7 +453,7 @@ export function ContentManagerClient({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={
-                      p.cover_image_url || "/images/banners/parts-hero-bench.jpg"
+                      p.cover_image_url || "/images/banners/parts-hero-deck-rebuild.jpg"
                     }
                     alt={p.title}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -613,7 +613,7 @@ export function ContentManagerClient({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={
-                      coverImageUrl || "/images/banners/parts-hero-bench.jpg"
+                      coverImageUrl || "/images/banners/parts-hero-deck-rebuild.jpg"
                     }
                     alt="Guide cover preview"
                     className="h-full w-full object-cover"

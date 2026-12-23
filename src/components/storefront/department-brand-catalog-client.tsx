@@ -17,7 +17,6 @@ import {
 import {
   STOREFRONT_DEPARTMENTS,
   getEffectivePriceCents,
-  getProductsForDepartmentAndBrand,
   type StorefrontBrand,
   type StorefrontDepartmentKey,
   type StorefrontProduct,
@@ -34,6 +33,7 @@ interface DepartmentBrandCatalogClientProps {
   department: StorefrontDepartmentKey;
   brand: StorefrontBrand;
   products: StorefrontProduct[];
+  brandDepartmentCounts?: Record<StorefrontDepartmentKey, number>;
 }
 
 const DEPARTMENT_ORDER: StorefrontDepartmentKey[] = [
@@ -52,6 +52,7 @@ export function DepartmentBrandCatalogClient({
   department,
   brand,
   products,
+  brandDepartmentCounts,
 }: DepartmentBrandCatalogClientProps) {
   const { storeSettings } = useStorefront();
   const config = STOREFRONT_DEPARTMENTS[department];
@@ -63,20 +64,17 @@ export function DepartmentBrandCatalogClient({
   const [sortBy, setSortBy] = React.useState<SortKey>("featured");
   const [viewMode, setViewMode] = React.useState<"grid" | "list">("grid");
 
-  // Counts for switching across departments for this same brand
-  const otherDeptCounts = React.useMemo(() => {
-    const map: Record<StorefrontDepartmentKey, number> = {
-      "new-mowers": getProductsForDepartmentAndBrand("new-mowers", brand.slug)
-        .length,
-      "used-mowers": getProductsForDepartmentAndBrand("used-mowers", brand.slug)
-        .length,
-      "new-parts": getProductsForDepartmentAndBrand("new-parts", brand.slug)
-        .length,
-      "used-parts": getProductsForDepartmentAndBrand("used-parts", brand.slug)
-        .length,
-    };
-    return map;
-  }, [brand.slug]);
+  // Counts for switching across departments for this same brand (live Supabase counts)
+  const otherDeptCounts = React.useMemo<Record<StorefrontDepartmentKey, number>>(
+    () =>
+      brandDepartmentCounts ?? {
+        "new-mowers": department === "new-mowers" ? products.length : 0,
+        "used-mowers": department === "used-mowers" ? products.length : 0,
+        "new-parts": department === "new-parts" ? products.length : 0,
+        "used-parts": department === "used-parts" ? products.length : 0,
+      },
+    [brandDepartmentCounts, department, products.length]
+  );
 
   // Distinct model types / part categories available inside this brand+department
   const subFilterOptions = React.useMemo(() => {

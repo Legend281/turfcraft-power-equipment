@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
           excerpt: input.excerpt || null,
           content_md: input.contentMd,
           cover_image_url:
-            input.coverImageUrl || "/images/banners/parts-hero-bench.jpg",
+            input.coverImageUrl || "/images/banners/parts-hero-deck-rebuild.jpg",
           category: input.category,
           author_name: input.authorName,
           status: input.status,

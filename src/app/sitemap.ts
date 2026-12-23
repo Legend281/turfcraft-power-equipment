@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { getBrandsForDepartment } from "@/lib/data/dev-storefront";
 import {
   fetchStorefrontBrands,
   fetchStorefrontCategories,
@@ -94,26 +93,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  const mowerBrands = brands.filter((b) => b.brandKind !== "engine");
   const departmentBrandRoutes: MetadataRoute.Sitemap = [
-    ...getBrandsForDepartment("new-mowers").map((b) => ({
+    ...mowerBrands.map((b) => ({
       url: `${baseUrl}/new-mowers/${b.slug}`,
       lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),
-    ...getBrandsForDepartment("used-mowers").map((b) => ({
+    ...mowerBrands.map((b) => ({
       url: `${baseUrl}/used-mowers/${b.slug}`,
       lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
-    ...getBrandsForDepartment("new-parts").map((b) => ({
+    ...brands.map((b) => ({
       url: `${baseUrl}/new-parts/${b.slug}`,
       lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),
-    ...getBrandsForDepartment("used-parts").map((b) => ({
+    ...brands.map((b) => ({
       url: `${baseUrl}/used-parts/${b.slug}`,
       lastModified: now,
       changeFrequency: "weekly" as const,

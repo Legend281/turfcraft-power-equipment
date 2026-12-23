@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
+  fetchBrandDepartmentCounts,
   fetchStorefrontBrandBySlug,
   fetchStorefrontDepartmentProducts,
 } from "@/lib/data/catalog-repository";
@@ -42,10 +43,10 @@ export default async function NewMowersByBrandPage({ params }: PageProps) {
     notFound();
   }
 
-  const products = await fetchStorefrontDepartmentProducts(
-    "new-mowers",
-    brand.slug
-  );
+  const [products, brandDepartmentCounts] = await Promise.all([
+    fetchStorefrontDepartmentProducts("new-mowers", brand.slug),
+    fetchBrandDepartmentCounts(brand.slug),
+  ]);
 
   return (
     <>
@@ -60,6 +61,7 @@ export default async function NewMowersByBrandPage({ params }: PageProps) {
         department="new-mowers"
         brand={brand}
         products={products}
+        brandDepartmentCounts={brandDepartmentCounts}
       />
     </>
   );

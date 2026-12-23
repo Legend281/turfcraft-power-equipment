@@ -352,6 +352,29 @@ export async function fetchStorefrontBrandBySlug(
   return brands.find((b) => b.slug === slug) ?? null;
 }
 
+export async function fetchBrandDepartmentCounts(
+  brandSlug: string
+): Promise<Record<StorefrontDepartmentKey, number>> {
+  const all = await fetchStorefrontProducts();
+  const counts: Record<StorefrontDepartmentKey, number> = {
+    "new-mowers": 0,
+    "used-mowers": 0,
+    "new-parts": 0,
+    "used-parts": 0,
+  };
+  for (const p of all) {
+    if (p.brandSlug !== brandSlug) continue;
+    if (p.categoryHint === "mower") {
+      if (p.condition === "new") counts["new-mowers"] += 1;
+      else counts["used-mowers"] += 1;
+    } else {
+      if (p.condition === "new") counts["new-parts"] += 1;
+      else counts["used-parts"] += 1;
+    }
+  }
+  return counts;
+}
+
 export async function fetchStorefrontDepartmentProducts(
   department: StorefrontDepartmentKey,
   brandSlug?: string
@@ -567,7 +590,7 @@ export async function fetchStorefrontCategories(): Promise<StorefrontCategory[]>
         bannerImage:
           c.image_url ??
           dev?.bannerImage ??
-          "/images/banners/parts-hero-bench.jpg",
+          "/images/banners/parts-hero-deck-rebuild.jpg",
       };
     });
   } catch {
@@ -666,7 +689,8 @@ export async function fetchStorefrontGuides(): Promise<StorefrontGuide[]> {
         publishedAt: (post.published_at ?? post.created_at).slice(0, 10),
         authorName: post.author_name,
         excerpt: post.excerpt ?? post.content_md.slice(0, 180),
-        imageUrl: post.cover_image_url ?? "/images/banners/parts-hero-bench.jpg",
+        imageUrl:
+          post.cover_image_url ?? "/images/banners/parts-hero-deck-rebuild.jpg",
         sections: parseMarkdownToSections(post.content_md),
         relatedCategoryHref: "/shop",
         relatedCategoryLabel: "Shop Equipment & OEM Parts",

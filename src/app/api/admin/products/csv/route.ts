@@ -146,7 +146,7 @@ export async function GET(request: NextRequest) {
           "3",
           "1",
           "20 HP V-twin residential zero-turn with 42-inch Accel Deep deck.",
-          "/images/products/zero-turn-mower.jpg",
+          "/images/products/zero-turn-commercial.jpg",
         ],
         [
           "TC-NP-CUB-5056",
