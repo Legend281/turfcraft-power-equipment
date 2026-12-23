@@ -1288,22 +1288,6 @@ export function ProductEditorClient({
                   className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
                 />
               </div>
-              <div className="col-span-2">
-                <label className="mb-1 block font-body text-[12.5px] font-semibold">
-                  Warehouse Bin / Yard Row
-                </label>
-                <input
-                  type="text"
-                  value={form.warehouseBin}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, warehouseBin: e.target.value }))
-                  }
-                  placeholder={
-                    isMowerDept ? "e.g. Showroom Row 2" : "e.g. Aisle 4 · Bin B12"
-                  }
-                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
-                />
-              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 border-t border-outline-variant/70 pt-4">
