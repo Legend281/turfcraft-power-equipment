@@ -17,30 +17,40 @@ export default async function AdminEditProductPage({
   const { db } = await getAdminDb();
   if (!db) return null;
 
-  const [productRes, imagesRes, invRes, compatRes, brandsRes, catsRes, modelsRes] =
-    await Promise.all([
-      db.from("products").select("*").eq("id", id).maybeSingle(),
-      db
-        .from("product_images")
-        .select("*")
-        .eq("product_id", id)
-        .order("sort_order", { ascending: true }),
-      db.from("inventory").select("*").eq("product_id", id).maybeSingle(),
-      db
-        .from("product_compatibility")
-        .select("equipment_model_id")
-        .eq("product_id", id),
-      db.from("brands").select("id, name").order("name", { ascending: true }),
-      db
-        .from("categories")
-        .select("id, name")
-        .order("sort_order", { ascending: true }),
-      db
-        .from("equipment_models")
-        .select("id, brand_id, model_number, model_name")
-        .eq("is_active", true)
-        .order("model_number", { ascending: true }),
-    ]);
+  const [
+    productRes,
+    imagesRes,
+    invRes,
+    compatRes,
+    brandsRes,
+    catsRes,
+    modelsRes,
+  ] = await Promise.all([
+    db.from("products").select("*").eq("id", id).maybeSingle(),
+    db
+      .from("product_images")
+      .select("*")
+      .eq("product_id", id)
+      .order("sort_order", { ascending: true }),
+    db.from("inventory").select("*").eq("product_id", id).maybeSingle(),
+    db
+      .from("product_compatibility")
+      .select("equipment_model_id")
+      .eq("product_id", id),
+    db
+      .from("brands")
+      .select("id, name, slug")
+      .order("name", { ascending: true }),
+    db
+      .from("categories")
+      .select("id, name, slug")
+      .order("sort_order", { ascending: true }),
+    db
+      .from("equipment_models")
+      .select("id, brand_id, model_number, model_name")
+      .eq("is_active", true)
+      .order("model_number", { ascending: true }),
+  ]);
 
   const product = productRes.data;
   if (!product) {

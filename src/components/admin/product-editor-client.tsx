@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useMemo, useState, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,6 +13,10 @@ import {
   Globe,
   Loader2,
   CheckCircle2,
+  ExternalLink,
+  ChevronDown,
+  Wand2,
+  MapPin,
 } from "lucide-react";
 import { slugify } from "@/lib/utils";
 import type {
@@ -20,6 +24,17 @@ import type {
   ProductStatus,
   ShippingClass,
 } from "@/types/database";
+
+type StorefrontDept = "new-mowers" | "used-mowers" | "new-parts" | "used-parts";
+
+const MOWER_CAT_SLUGS = new Set([
+  "zero-turn-riding",
+  "zero-turn-mowers",
+  "riding-mowers",
+  "walk-behind-mowers",
+  "used-equipment",
+  "lawn-mowers",
+]);
 
 export interface ProductEditorInitialData {
   id?: string;
@@ -58,8 +73,8 @@ export interface ProductEditorInitialData {
 interface ProductEditorClientProps {
   mode: "create" | "edit";
   initialData: ProductEditorInitialData;
-  brands: Array<{ id: string; name: string }>;
-  categories: Array<{ id: string; name: string }>;
+  brands: Array<{ id: string; name: string; slug: string }>;
+  categories: Array<{ id: string; name: string; slug: string }>;
   equipmentModels: Array<{
     id: string;
     brandName: string;
@@ -67,6 +82,53 @@ interface ProductEditorClientProps {
     modelName: string;
   }>;
 }
+
+const DEPT_OPTIONS: Array<{
+  key: StorefrontDept;
+  label: string;
+  hint: string;
+  isMower: boolean;
+  defaultCondition: ProductCondition;
+  defaultShipping: ShippingClass;
+  skuPrefix: string;
+}> = [
+  {
+    key: "new-mowers",
+    label: "New Mowers",
+    hint: "Complete factory-new machines",
+    isMower: true,
+    defaultCondition: "new",
+    defaultShipping: "freight_ltl",
+    skuPrefix: "TC-NM",
+  },
+  {
+    key: "used-mowers",
+    label: "Used Mowers",
+    hint: "Pre-owned & shop-certified units",
+    isMower: true,
+    defaultCondition: "used",
+    defaultShipping: "freight_ltl",
+    skuPrefix: "TC-UM",
+  },
+  {
+    key: "new-parts",
+    label: "New OEM Parts",
+    hint: "Blades, belts, kits & crate engines",
+    isMower: false,
+    defaultCondition: "new",
+    defaultShipping: "parcel",
+    skuPrefix: "TC-NP",
+  },
+  {
+    key: "used-parts",
+    label: "Used OEM Parts",
+    hint: "Tested salvage & rebuilt pulls",
+    isMower: false,
+    defaultCondition: "used",
+    defaultShipping: "parcel",
+    skuPrefix: "TC-UP",
+  },
+];
 
 export function ProductEditorClient({
   mode,
@@ -77,15 +139,97 @@ export function ProductEditorClient({
 }: ProductEditorClientProps) {
   const router = useRouter();
   const [form, setForm] = useState<ProductEditorInitialData>(initialData);
+
+  const initialCategorySlug =
+    categories.find((c) => c.id === initialData.categoryId)?.slug ?? "";
+  const initialIsMower =
+    MOWER_CAT_SLUGS.has(initialCategorySlug) ||
+    (initialCategorySlug.includes("mower") &&
+      !initialCategorySlug.includes("part"));
+  const initialDept: StorefrontDept =
+    initialIsMower && initialData.condition === "new"
+      ? "new-mowers"
+      : initialIsMower
+        ? "used-mowers"
+        : initialData.condition === "new"
+          ? "new-parts"
+          : "used-parts";
+
+  const [department, setDepartment] = useState<StorefrontDept>(initialDept);
   const [crossRefInput, setCrossRefInput] = useState(
     initialData.crossReferenceMpns.join(", ")
   );
   const [manualImageUrl, setManualImageUrl] = useState("");
+  const [seoOpen, setSeoOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [slugLocked, setSlugLocked] = useState(mode === "edit");
+
+  const isMowerDept =
+    department === "new-mowers" || department === "used-mowers";
+
+  const filteredCategories = useMemo(() => {
+    const matching = categories.filter((c) => {
+      const slug = c.slug.toLowerCase();
+      const mowerCat =
+        MOWER_CAT_SLUGS.has(slug) ||
+        (slug.includes("mower") && !slug.includes("part"));
+      return isMowerDept ? mowerCat : !mowerCat;
+    });
+    return matching.length > 0 ? matching : categories;
+  }, [categories, isMowerDept]);
+
+  const handleSelectDepartment = (nextDept: StorefrontDept) => {
+    const opt = DEPT_OPTIONS.find((d) => d.key === nextDept)!;
+    setDepartment(nextDept);
+    setForm((prev) => {
+      const nextCats = categories.filter((c) => {
+        const slug = c.slug.toLowerCase();
+        const mowerCat =
+          MOWER_CAT_SLUGS.has(slug) ||
+          (slug.includes("mower") && !slug.includes("part"));
+        return opt.isMower ? mowerCat : !mowerCat;
+      });
+      const currentStillValid = nextCats.some((c) => c.id === prev.categoryId);
+      const fallbackCat =
+        nextCats.find((c) =>
+          opt.isMower
+            ? c.slug === "zero-turn-mowers" || c.slug === "lawn-mowers"
+            : c.slug === "mower-engine-parts" || c.slug === "blades-spindles"
+        ) ?? nextCats[0];
+
+      return {
+        ...prev,
+        condition:
+          opt.defaultCondition === "used" && prev.condition === "refurbished"
+            ? "refurbished"
+            : opt.defaultCondition,
+        shippingClass: opt.defaultShipping,
+        categoryId: currentStillValid
+          ? prev.categoryId
+          : (fallbackCat?.id ?? prev.categoryId),
+      };
+    });
+  };
+
+  const generateSku = () => {
+    const opt = DEPT_OPTIONS.find((d) => d.key === department)!;
+    const brandObj = brands.find((b) => b.id === form.brandId);
+    const brandCode = brandObj
+      ? brandObj.name
+          .replace(/[^A-Za-z0-9]/g, "")
+          .slice(0, 3)
+          .toUpperCase()
+      : "GEN";
+    const rand = Math.floor(1000 + Math.random() * 9000);
+    setForm((prev) => ({
+      ...prev,
+      sku: `${opt.skuPrefix}-${brandCode}-${rand}`,
+    }));
+  };
 
   const handleNameChange = (value: string) => {
     setForm((prev) => ({
@@ -181,6 +325,32 @@ export function ProductEditorClient({
     }));
   };
 
+  const handleDeleteProduct = async () => {
+    if (!form.id) return;
+    if (
+      !window.confirm(
+        `Delete "${form.name}" (${form.sku}) permanently? Past order receipts remain preserved.`
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/products/${form.id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        router.push("/admin/products");
+        router.refresh();
+      } else {
+        const json = await res.json();
+        setError(json.error ?? "Failed to delete product.");
+      }
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -229,7 +399,7 @@ export function ProductEditorClient({
       weightLbs: form.weightLbs.trim() ? Number(form.weightLbs) : null,
       isFeatured: form.isFeatured,
       isBestseller: form.isBestseller,
-      moonpayEligible: form.moonpayEligible,
+      moonpayEligible: true,
       usedYear: form.usedYear.trim() ? Number(form.usedYear) : null,
       usedHours: form.usedHours.trim() ? Number(form.usedHours) : null,
       usedInspectionNotes: form.usedInspectionNotes.trim() || null,
@@ -266,7 +436,7 @@ export function ProductEditorClient({
         return;
       }
 
-      setSavedNotice("Product changes saved to live database.");
+      setSavedNotice("Product saved and synced live to your storefront.");
       router.refresh();
     } catch {
       setError("Network error while saving product.");
@@ -274,6 +444,11 @@ export function ProductEditorClient({
       setSaving(false);
     }
   };
+
+  const selectedBrand = brands.find((b) => b.id === form.brandId);
+  const previewPath = selectedBrand
+    ? `/${department}/${selectedBrand.slug}`
+    : `/${department}`;
 
   const previewTitle =
     form.seoTitle.trim() ||
@@ -293,148 +468,165 @@ export function ProductEditorClient({
       : null;
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-      {/* Header Bar */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5 pb-20 lg:pb-6">
+      {/* Clean Header Bar */}
+      <div className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-center">
         <div>
           <Link
             href="/admin/products"
-            className="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline"
+            className="inline-flex items-center gap-1.5 font-body text-[12.5px] font-semibold text-primary hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Products
+            Products
           </Link>
-          <h1 className="mt-1 font-headline text-headline-lg text-on-surface">
-            {mode === "create" ? "Add New Product" : `Edit: ${form.name}`}
+          <h1 className="mt-1 font-headline text-[22px] font-bold tracking-[-0.02em] text-on-surface sm:text-[26px]">
+            {mode === "create" ? "Add New Product" : form.name || "Edit Product"}
           </h1>
         </div>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center justify-center gap-2 rounded bg-primary px-5 py-2.5 font-label text-label-md text-on-primary transition-colors hover:bg-secondary disabled:opacity-60"
-        >
-          {saving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4" />
+        <div className="flex flex-wrap items-center gap-2">
+          {mode === "edit" && form.slug && (
+            <Link
+              href={`/products/${form.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3.5 py-2 font-body text-[13px] font-semibold text-on-surface shadow-xs hover:bg-surface-container"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-on-surface-variant" />
+              <span>View Live</span>
+            </Link>
           )}
-          <span>
-            {saving
-              ? "Saving..."
-              : mode === "create"
-                ? "Create Product"
-                : "Save Changes"}
-          </span>
-        </button>
+          {mode === "edit" && (
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={handleDeleteProduct}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-error/30 bg-surface px-3.5 py-2 font-body text-[13px] font-semibold text-error hover:bg-error-container disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete</span>
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={saving}
+            className="hidden items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 font-body text-[13.5px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] duration-150 hover:bg-secondary active:scale-[0.97] disabled:opacity-60 lg:inline-flex"
+          >
+            {saving ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            <span>
+              {saving
+                ? "Saving..."
+                : mode === "create"
+                  ? "Publish Product"
+                  : "Save Changes"}
+            </span>
+          </button>
+        </div>
       </div>
 
       {error && (
-        <div className="rounded border border-error/30 bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container">
+        <div className="rounded-lg border border-error/30 bg-error-container px-4 py-3 font-body text-[13px] text-on-error-container">
           {error}
         </div>
       )}
       {savedNotice && (
-        <div className="flex items-center gap-2 rounded border border-primary/30 bg-primary-container px-4 py-3 font-body text-body-sm text-on-primary-container">
+        <div className="flex items-center gap-2 rounded-lg border border-primary/25 bg-primary-container px-4 py-3 font-body text-[13px] text-on-primary-container">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {savedNotice}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      {/* 1:1 Storefront Department Placement Selector */}
+      <section className="flex flex-col gap-3 rounded-xl border border-outline-variant/90 bg-surface p-4 shadow-[0_1px_2px_rgba(16,24,20,0.04)] sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
+              Storefront Department
+            </h2>
+            <p className="font-body text-[12.5px] text-on-surface-variant">
+              Pick where customers should find this item on your website
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container/70 px-3 py-1 font-mono text-[11.5px] font-medium text-on-primary-container">
+            <MapPin className="h-3 w-3" />
+            {previewPath}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          {DEPT_OPTIONS.map((opt) => {
+            const active = department === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => handleSelectDepartment(opt.key)}
+                className={`flex flex-col items-start gap-0.5 rounded-lg border p-3.5 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] ${
+                  active
+                    ? "border-primary bg-primary text-white shadow-xs"
+                    : "border-outline-variant bg-surface-container-low/60 text-on-surface hover:border-primary/40 hover:bg-surface"
+                }`}
+              >
+                <span className="font-body text-[13.5px] font-semibold">
+                  {opt.label}
+                </span>
+                <span
+                  className={`font-body text-[11.5px] ${
+                    active ? "text-white/80" : "text-on-surface-variant"
+                  }`}
+                >
+                  {opt.hint}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left Main Column */}
-        <div className="flex flex-col gap-6 xl:col-span-8">
-          {/* Core Identity */}
-          <section className="flex flex-col gap-4 rounded border border-outline-variant bg-surface p-6">
-            <h2 className="font-headline text-headline-sm text-on-surface">
-              Product Identity &amp; OEM Numbers
+        <div className="flex flex-col gap-5 xl:col-span-8">
+          {/* Core Details */}
+          <section className="flex flex-col gap-4 rounded-xl border border-outline-variant/90 bg-surface p-5 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+            <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
+              Product Details
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
-                  Product Title *
+                <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
+                  Product Name *
                 </label>
                 <input
                   required
                   type="text"
                   value={form.name}
                   onChange={(e) => handleNameChange(e.target.value)}
-                  placeholder='e.g. Cub Cadet Ultima ZT1 54" Fabricated Deck Zero-Turn'
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
-                  URL Slug *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={form.slug}
-                  onChange={(e) => {
-                    setSlugLocked(true);
-                    setForm((p) => ({ ...p, slug: e.target.value }));
-                  }}
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
-                  Store SKU *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={form.sku}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, sku: e.target.value.toUpperCase() }))
+                  placeholder={
+                    isMowerDept
+                      ? 'e.g. Cub Cadet Ultima ZT1 54" Zero-Turn Mower'
+                      : 'e.g. Cub Cadet 54" Deck Rebuild Kit (Spindles, Blades & Kevlar Belt)'
                   }
-                  placeholder="TC-ZT-CUB-54"
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none"
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-[14px] text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
-                  Manufacturer Part Number (MPN)
-                </label>
-                <input
-                  type="text"
-                  value={form.mpn}
-                  onChange={(e) => setForm((p) => ({ ...p, mpn: e.target.value }))}
-                  placeholder="e.g. 918-04822B or KT735-3031"
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
-                  Cross-Reference / Replaces MPNs (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  value={crossRefInput}
-                  onChange={(e) => setCrossRefInput(e.target.value)}
-                  placeholder="618-04822A, 918-04889A"
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
-                  Brand / Manufacturer
+                <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
+                  Brand / Manufacturer *
                 </label>
                 <select
                   value={form.brandId}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, brandId: e.target.value }))
                   }
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface"
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2.5 font-body text-[13.5px] text-on-surface"
                 >
-                  <option value="">— Select Brand —</option>
+                  <option value="">Select brand...</option>
                   {brands.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -444,7 +636,7 @@ export function ProductEditorClient({
               </div>
 
               <div>
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
+                <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
                   Category
                 </label>
                 <select
@@ -452,10 +644,10 @@ export function ProductEditorClient({
                   onChange={(e) =>
                     setForm((p) => ({ ...p, categoryId: e.target.value }))
                   }
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface"
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2.5 font-body text-[13.5px] text-on-surface"
                 >
-                  <option value="">— Select Category —</option>
-                  {categories.map((c) => (
+                  <option value="">Select category...</option>
+                  {filteredCategories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
@@ -463,9 +655,65 @@ export function ProductEditorClient({
                 </select>
               </div>
 
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="font-body text-[12.5px] font-semibold text-on-surface">
+                    Store SKU *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={generateSku}
+                    className="inline-flex items-center gap-1 font-body text-[11.5px] font-semibold text-primary hover:underline"
+                  >
+                    <Wand2 className="h-3 w-3" />
+                    Auto-generate
+                  </button>
+                </div>
+                <input
+                  required
+                  type="text"
+                  value={form.sku}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, sku: e.target.value.toUpperCase() }))
+                  }
+                  placeholder="TC-NM-CUB-5401"
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-mono text-[13px] text-on-surface focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
+                  Manufacturer Part / Model # (MPN)
+                </label>
+                <input
+                  type="text"
+                  value={form.mpn}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, mpn: e.target.value }))
+                  }
+                  placeholder={isMowerDept ? "e.g. ZT1-54" : "e.g. 918-04822B"}
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-mono text-[13px] text-on-surface focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              {!isMowerDept && (
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
+                    Replaces / Cross-Reference Part Numbers (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={crossRefInput}
+                    onChange={(e) => setCrossRefInput(e.target.value)}
+                    placeholder="618-04822A, 918-04889A"
+                    className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2 font-mono text-[12.5px] text-on-surface"
+                  />
+                </div>
+              )}
+
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
-                  Short Summary (Cards &amp; Quick Spec)
+                <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
+                  Short Summary (shown on product cards)
                 </label>
                 <textarea
                   rows={2}
@@ -473,40 +721,39 @@ export function ProductEditorClient({
                   onChange={(e) =>
                     setForm((p) => ({ ...p, shortDescription: e.target.value }))
                   }
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                  placeholder="1–2 crisp sentences highlighting cut width, engine HP, or exact fitment..."
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-[13.5px] text-on-surface focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-label text-label-sm text-on-surface">
-                  Full Product Description
+                <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
+                  Full Description
                 </label>
                 <textarea
-                  rows={5}
+                  rows={4}
                   value={form.description}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, description: e.target.value }))
                   }
-                  className="w-full rounded border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-[13.5px] text-on-surface focus:border-primary focus:outline-none"
                 />
               </div>
             </div>
           </section>
 
-          {/* Multi-Image Gallery & Supabase Storage Upload */}
-          <section className="flex flex-col gap-4 rounded border border-outline-variant bg-surface p-6">
+          {/* Product Photos */}
+          <section className="flex flex-col gap-4 rounded-xl border border-outline-variant/90 bg-surface p-5 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-headline text-headline-sm text-on-surface">
-                  Product Photography ({form.images.length})
+                <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
+                  Photos ({form.images.length})
                 </h2>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  Upload high-resolution photos straight to Supabase Storage (
-                  <code className="font-mono">product-media</code>) or paste a
-                  hosted image path.
+                <p className="font-body text-[12.5px] text-on-surface-variant">
+                  Upload real photos directly from your phone or computer
                 </p>
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-primary px-3.5 py-2 font-label text-label-sm text-on-primary hover:bg-secondary">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 font-body text-[12.5px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] duration-150 hover:bg-secondary active:scale-[0.97]">
                 {uploading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -524,31 +771,14 @@ export function ProductEditorClient({
               </label>
             </div>
 
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={manualImageUrl}
-                onChange={(e) => setManualImageUrl(e.target.value)}
-                placeholder="/images/products/example.jpg or https://..."
-                className="flex-1 rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-body-sm text-on-surface"
-              />
-              <button
-                type="button"
-                onClick={addManualImage}
-                className="rounded border border-outline-variant px-3.5 py-2 font-label text-label-sm text-on-surface hover:bg-surface-container"
-              >
-                Add URL
-              </button>
-            </div>
-
             {form.images.length > 0 && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {form.images.map((img, idx) => (
                   <div
                     key={`${img.url}-${idx}`}
-                    className={`flex flex-col overflow-hidden rounded border ${
+                    className={`flex flex-col overflow-hidden rounded-lg border ${
                       img.isPrimary
-                        ? "border-primary ring-1 ring-primary"
+                        ? "border-primary ring-2 ring-primary/20"
                         : "border-outline-variant"
                     }`}
                   >
@@ -560,8 +790,8 @@ export function ProductEditorClient({
                         className="h-full w-full object-cover"
                       />
                       {img.isPrimary && (
-                        <span className="absolute left-2 top-2 rounded bg-primary px-1.5 py-0.5 font-label text-[10px] uppercase text-on-primary">
-                          Primary
+                        <span className="absolute left-2 top-2 rounded-md bg-primary px-1.5 py-0.5 font-body text-[10px] font-semibold uppercase text-white">
+                          Cover
                         </span>
                       )}
                     </div>
@@ -569,10 +799,10 @@ export function ProductEditorClient({
                       <button
                         type="button"
                         onClick={() => setPrimaryImage(idx)}
-                        className="inline-flex items-center gap-1 font-label text-[11px] text-primary hover:underline"
+                        className="inline-flex items-center gap-1 font-body text-[11px] font-semibold text-primary hover:underline"
                       >
                         <Star className="h-3 w-3" />
-                        Primary
+                        Set Cover
                       </button>
                       <button
                         type="button"
@@ -587,13 +817,86 @@ export function ProductEditorClient({
                 ))}
               </div>
             )}
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={manualImageUrl}
+                onChange={(e) => setManualImageUrl(e.target.value)}
+                placeholder="Or paste an image URL (/images/products/...)"
+                className="flex-1 rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-[12.5px] text-on-surface"
+              />
+              <button
+                type="button"
+                onClick={addManualImage}
+                className="rounded-lg border border-outline-variant px-3.5 py-2 font-body text-[12.5px] font-semibold text-on-surface hover:bg-surface-container"
+              >
+                Add URL
+              </button>
+            </div>
           </section>
 
+          {/* Used / Refurbished Inspection Panel (auto-shown for Used Mowers / Used Parts) */}
+          {(form.condition === "used" || form.condition === "refurbished") && (
+            <section className="flex flex-col gap-4 rounded-xl border border-amber-300/70 bg-amber-50/40 p-5">
+              <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
+                Used / Certified Inspection Info
+              </h2>
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                    Model Year
+                  </label>
+                  <input
+                    type="number"
+                    value={form.usedYear}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, usedYear: e.target.value }))
+                    }
+                    placeholder="2022"
+                    className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-mono text-[13px]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                    Engine Hours (if applicable)
+                  </label>
+                  <input
+                    type="number"
+                    value={form.usedHours}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, usedHours: e.target.value }))
+                    }
+                    placeholder="315"
+                    className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-mono text-[13px]"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                    Shop Inspection / Condition Notes
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={form.usedInspectionNotes}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        usedInspectionNotes: e.target.value,
+                      }))
+                    }
+                    placeholder="Compression tested, fresh hydro oil, sharp blades installed..."
+                    className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-[13px]"
+                  />
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* Specifications */}
-          <section className="flex flex-col gap-4 rounded border border-outline-variant bg-surface p-6">
+          <section className="flex flex-col gap-3.5 rounded-xl border border-outline-variant/90 bg-surface p-5 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-sm text-on-surface">
-                Technical Specifications
+              <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
+                Key Specifications
               </h2>
               <button
                 type="button"
@@ -606,10 +909,10 @@ export function ProductEditorClient({
                     ],
                   }))
                 }
-                className="inline-flex items-center gap-1 rounded border border-outline-variant px-3 py-1.5 font-label text-label-sm text-on-surface hover:bg-surface-container"
+                className="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-3 py-1.5 font-body text-[12px] font-semibold text-on-surface hover:bg-surface-container"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Spec Row
+                Add Spec
               </button>
             </div>
 
@@ -618,7 +921,7 @@ export function ProductEditorClient({
                 <div key={idx} className="grid grid-cols-12 gap-2">
                   <input
                     type="text"
-                    placeholder="Label (e.g. Deck Size)"
+                    placeholder={isMowerDept ? "e.g. Cutting Width" : "e.g. Fitment"}
                     value={pair.key}
                     onChange={(e) =>
                       setForm((p) => ({
@@ -628,11 +931,13 @@ export function ProductEditorClient({
                         ),
                       }))
                     }
-                    className="col-span-5 rounded border border-outline-variant px-3 py-1.5 font-body text-body-sm"
+                    className="col-span-5 rounded-lg border border-outline-variant px-3 py-2 font-body text-[13px]"
                   />
                   <input
                     type="text"
-                    placeholder="Value (e.g. 54-Inch Fabricated 10-Gauge)"
+                    placeholder={
+                      isMowerDept ? 'e.g. 54" Fabricated 10-Ga' : "e.g. OEM Direct Fit"
+                    }
                     value={pair.value}
                     onChange={(e) =>
                       setForm((p) => ({
@@ -642,7 +947,7 @@ export function ProductEditorClient({
                         ),
                       }))
                     }
-                    className="col-span-6 rounded border border-outline-variant px-3 py-1.5 font-body text-body-sm"
+                    className="col-span-6 rounded-lg border border-outline-variant px-3 py-2 font-body text-[13px]"
                   />
                   <button
                     type="button"
@@ -655,7 +960,7 @@ export function ProductEditorClient({
                       }))
                     }
                     aria-label="Remove spec row"
-                    className="col-span-1 inline-flex items-center justify-center rounded border border-outline-variant text-on-surface-variant hover:text-error"
+                    className="col-span-1 inline-flex items-center justify-center rounded-lg border border-outline-variant text-on-surface-variant hover:text-error"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -664,81 +969,25 @@ export function ProductEditorClient({
             </div>
           </section>
 
-          {/* Used / Refurbished Details */}
-          {(form.condition === "used" || form.condition === "refurbished") && (
-            <section className="flex flex-col gap-4 rounded border border-outline-variant bg-surface p-6">
-              <h2 className="font-headline text-headline-sm text-on-surface">
-                Used / Refurbished Inspection Details
-              </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-label text-label-sm">
-                    Model Year
-                  </label>
-                  <input
-                    type="number"
-                    value={form.usedYear}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, usedYear: e.target.value }))
-                    }
-                    placeholder="2022"
-                    className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-label text-label-sm">
-                    Engine Hours
-                  </label>
-                  <input
-                    type="number"
-                    value={form.usedHours}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, usedHours: e.target.value }))
-                    }
-                    placeholder="315"
-                    className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block font-label text-label-sm">
-                    Shop Inspection Notes
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={form.usedInspectionNotes}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        usedInspectionNotes: e.target.value,
-                      }))
-                    }
-                    placeholder="Compression tested, fresh hydro fluid, new blades installed..."
-                    className="w-full rounded border border-outline-variant px-3 py-2 font-body text-body-sm"
-                  />
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* OEM Fitment Compatibility */}
-          {equipmentModels.length > 0 && (
-            <section className="flex flex-col gap-3 rounded border border-outline-variant bg-surface p-6">
+          {/* Compatible Mower Models (shown primarily for Parts) */}
+          {!isMowerDept && equipmentModels.length > 0 && (
+            <section className="flex flex-col gap-3 rounded-xl border border-outline-variant/90 bg-surface p-5 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
               <div>
-                <h2 className="font-headline text-headline-sm text-on-surface">
+                <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
                   Compatible Mower Models ({form.compatibleModelIds.length})
                 </h2>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  Select every mower model this part fits. Drives the verified
-                  fitment table on the product detail page.
+                <p className="font-body text-[12.5px] text-on-surface-variant">
+                  Select mower models this part fits to display the Verified
+                  Fitment table on the storefront.
                 </p>
               </div>
-              <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto rounded border border-outline-variant bg-surface-container-low p-3 sm:grid-cols-2">
+              <div className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-low p-3 sm:grid-cols-2">
                 {equipmentModels.map((m) => {
                   const checked = form.compatibleModelIds.includes(m.id);
                   return (
                     <label
                       key={m.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded border px-3 py-2 text-body-sm transition-colors ${
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[12.5px] transition-colors ${
                         checked
                           ? "border-primary bg-primary-container/50 text-on-surface"
                           : "border-transparent bg-surface text-on-surface-variant hover:border-outline-variant"
@@ -762,18 +1011,115 @@ export function ProductEditorClient({
               </div>
             </section>
           )}
+
+          {/* Collapsible Advanced SEO & URL Slug */}
+          <section className="overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+            <button
+              type="button"
+              onClick={() => setSeoOpen((o) => !o)}
+              className="flex w-full items-center justify-between px-5 py-4 text-left hover:bg-surface-container-low/60"
+            >
+              <div className="flex items-center gap-2.5">
+                <Globe className="h-4 w-4 text-primary" />
+                <div>
+                  <span className="block font-headline text-[15px] font-semibold text-on-surface">
+                    Search Engine Optimization (SEO &amp; URL Slug)
+                  </span>
+                  <span className="font-mono text-[11.5px] text-on-surface-variant">
+                    /products/{form.slug || "auto-generated-from-name"}
+                  </span>
+                </div>
+              </div>
+              <ChevronDown
+                className={`h-4 w-4 text-on-surface-variant transition-transform duration-150 ${
+                  seoOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {seoOpen && (
+              <div className="flex flex-col gap-4 border-t border-outline-variant/80 p-5">
+                <div className="rounded-lg border border-outline-variant bg-surface-container-low p-3.5">
+                  <p className="truncate font-body text-[11px] text-on-surface-variant">
+                    turfcraftpowerequipment.store › products ›{" "}
+                    {form.slug || "product-slug"}
+                  </p>
+                  <p className="mt-1 line-clamp-1 font-title text-[15px] text-[#1a0dab]">
+                    {previewTitle}
+                  </p>
+                  <p className="mt-1 line-clamp-2 font-body text-[12px] text-on-surface-variant">
+                    {previewDesc}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                    URL Slug *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={form.slug}
+                    onChange={(e) => {
+                      setSlugLocked(true);
+                      setForm((p) => ({ ...p, slug: e.target.value }));
+                    }}
+                    className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[12.5px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 flex justify-between font-body text-[12.5px] font-semibold">
+                    <span>SEO Title</span>
+                    <span className="font-mono text-[11px] text-on-surface-variant">
+                      {form.seoTitle.length}/65
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={160}
+                    value={form.seoTitle}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, seoTitle: e.target.value }))
+                    }
+                    placeholder="Defaults to Product Name | TurfCraft Power Equipment"
+                    className="w-full rounded-lg border border-outline-variant px-3 py-2 font-body text-[13px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 flex justify-between font-body text-[12.5px] font-semibold">
+                    <span>Meta Description</span>
+                    <span className="font-mono text-[11px] text-on-surface-variant">
+                      {form.seoDescription.length}/160
+                    </span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={320}
+                    value={form.seoDescription}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, seoDescription: e.target.value }))
+                    }
+                    className="w-full rounded-lg border border-outline-variant px-3 py-2 font-body text-[13px]"
+                  />
+                </div>
+              </div>
+            )}
+          </section>
         </div>
 
         {/* Right Sticky Rail */}
-        <div className="flex flex-col gap-6 xl:col-span-4">
-          {/* Publishing & Condition */}
-          <section className="flex flex-col gap-4 rounded border border-outline-variant bg-surface p-5">
-            <h2 className="font-headline text-headline-sm text-on-surface">
-              Publishing &amp; Classification
+        <div className="flex flex-col gap-5 xl:col-span-4">
+          {/* Status & Merchandising */}
+          <section className="flex flex-col gap-4 rounded-xl border border-outline-variant/90 bg-surface p-5 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+            <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
+              Status &amp; Visibility
             </h2>
+
             <div>
-              <label className="mb-1 block font-label text-label-sm">
-                Status
+              <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                Storefront Status
               </label>
               <select
                 value={form.status}
@@ -783,34 +1129,43 @@ export function ProductEditorClient({
                     status: e.target.value as ProductStatus,
                   }))
                 }
-                className="w-full rounded border border-outline-variant px-3 py-2 font-body text-body-md"
+                className="w-full rounded-lg border border-outline-variant px-3 py-2.5 font-body text-[13.5px]"
               >
-                <option value="published">Published (Live on Storefront)</option>
+                <option value="published">Published (Live on Website)</option>
                 <option value="draft">Draft (Hidden)</option>
                 <option value="archived">Archived</option>
               </select>
             </div>
+
             <div>
-              <label className="mb-1 block font-label text-label-sm">
+              <label className="mb-1 block font-body text-[12.5px] font-semibold">
                 Condition
               </label>
               <select
                 value={form.condition}
-                onChange={(e) =>
-                  setForm((p) => ({
-                    ...p,
-                    condition: e.target.value as ProductCondition,
-                  }))
-                }
-                className="w-full rounded border border-outline-variant px-3 py-2 font-body text-body-md"
+                onChange={(e) => {
+                  const nextCond = e.target.value as ProductCondition;
+                  setForm((p) => ({ ...p, condition: nextCond }));
+                  setDepartment(
+                    isMowerDept
+                      ? nextCond === "new"
+                        ? "new-mowers"
+                        : "used-mowers"
+                      : nextCond === "new"
+                        ? "new-parts"
+                        : "used-parts"
+                  );
+                }}
+                className="w-full rounded-lg border border-outline-variant px-3 py-2.5 font-body text-[13.5px]"
               >
                 <option value="new">New (Factory OEM)</option>
                 <option value="used">Used / Pre-Owned</option>
-                <option value="refurbished">Refurbished / Rebuilt</option>
+                <option value="refurbished">Refurbished / Shop Rebuilt</option>
               </select>
             </div>
-            <div className="flex flex-col gap-2 pt-1">
-              <label className="flex items-center gap-2 font-body text-body-sm">
+
+            <div className="flex flex-col gap-2 border-t border-outline-variant/70 pt-3">
+              <label className="flex items-center gap-2 font-body text-[13px]">
                 <input
                   type="checkbox"
                   checked={form.isFeatured}
@@ -821,7 +1176,7 @@ export function ProductEditorClient({
                 />
                 Feature on Homepage
               </label>
-              <label className="flex items-center gap-2 font-body text-body-sm">
+              <label className="flex items-center gap-2 font-body text-[13px]">
                 <input
                   type="checkbox"
                   checked={form.isBestseller}
@@ -830,34 +1185,21 @@ export function ProductEditorClient({
                   }
                   className="rounded border-outline text-primary"
                 />
-                Mark as Best Seller
-              </label>
-              <label className="flex items-center gap-2 font-body text-body-sm">
-                <input
-                  type="checkbox"
-                  checked={form.moonpayEligible}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      moonpayEligible: e.target.checked,
-                    }))
-                  }
-                  className="rounded border-outline text-primary"
-                />
-                Eligible for MoonPay Checkout
+                Show Best Seller Badge
               </label>
             </div>
           </section>
 
           {/* Pricing & Inventory */}
-          <section className="flex flex-col gap-4 rounded border border-outline-variant bg-surface p-5">
-            <h2 className="font-headline text-headline-sm text-on-surface">
+          <section className="flex flex-col gap-4 rounded-xl border border-outline-variant/90 bg-surface p-5 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+            <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
               Pricing, Stock &amp; Shipping
             </h2>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block font-label text-label-sm">
-                  Price (USD) *
+                <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                  Price ($) *
                 </label>
                 <input
                   required
@@ -868,12 +1210,13 @@ export function ProductEditorClient({
                   onChange={(e) =>
                     setForm((p) => ({ ...p, priceDollars: e.target.value }))
                   }
-                  className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
+                  placeholder="0.00"
+                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-label text-label-sm">
-                  Sale Price (USD)
+                <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                  Sale Price ($)
                 </label>
                 <input
                   type="number"
@@ -884,12 +1227,12 @@ export function ProductEditorClient({
                     setForm((p) => ({ ...p, salePriceDollars: e.target.value }))
                   }
                   placeholder="Optional"
-                  className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
+                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-label text-label-sm">
-                  Dealer Cost (USD)
+                <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                  Dealer Cost ($)
                 </label>
                 <input
                   type="number"
@@ -900,20 +1243,20 @@ export function ProductEditorClient({
                     setForm((p) => ({ ...p, costDollars: e.target.value }))
                   }
                   placeholder="Optional"
-                  className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
+                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
                 />
               </div>
               <div className="flex flex-col justify-end">
-                <div className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 text-center font-mono text-mono-sm">
+                <div className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-center font-mono text-[12.5px] font-medium">
                   Margin: {marginPct !== null ? `${marginPct}%` : "—"}
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 border-t border-outline-variant pt-4">
+            <div className="grid grid-cols-2 gap-3 border-t border-outline-variant/70 pt-4">
               <div>
-                <label className="mb-1 block font-label text-label-sm">
-                  Qty on Hand
+                <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                  Qty in Stock
                 </label>
                 <input
                   type="number"
@@ -925,12 +1268,12 @@ export function ProductEditorClient({
                       quantityOnHand: Number(e.target.value) || 0,
                     }))
                   }
-                  className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
+                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-label text-label-sm">
-                  Reorder Alert At
+                <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                  Low-Stock Alert At
                 </label>
                 <input
                   type="number"
@@ -942,12 +1285,12 @@ export function ProductEditorClient({
                       reorderPoint: Number(e.target.value) || 0,
                     }))
                   }
-                  className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
+                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
                 />
               </div>
               <div className="col-span-2">
-                <label className="mb-1 block font-label text-label-sm">
-                  Warehouse Bin / Row
+                <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                  Warehouse Bin / Yard Row
                 </label>
                 <input
                   type="text"
@@ -955,16 +1298,18 @@ export function ProductEditorClient({
                   onChange={(e) =>
                     setForm((p) => ({ ...p, warehouseBin: e.target.value }))
                   }
-                  placeholder="e.g. Aisle 4 · Bin B12"
-                  className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
+                  placeholder={
+                    isMowerDept ? "e.g. Showroom Row 2" : "e.g. Aisle 4 · Bin B12"
+                  }
+                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 border-t border-outline-variant pt-4">
-              <div className="col-span-2">
-                <label className="mb-1 block font-label text-label-sm">
-                  Shipping Class
+            <div className="grid grid-cols-1 gap-3 border-t border-outline-variant/70 pt-4">
+              <div>
+                <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                  Shipping Method Class
                 </label>
                 <select
                   value={form.shippingClass}
@@ -974,7 +1319,7 @@ export function ProductEditorClient({
                       shippingClass: e.target.value as ShippingClass,
                     }))
                   }
-                  className="w-full rounded border border-outline-variant px-3 py-2 font-body text-body-sm"
+                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-body text-[13px]"
                 >
                   <option value="parcel">Standard Parcel (UPS / FedEx)</option>
                   <option value="freight_ltl">
@@ -985,9 +1330,9 @@ export function ProductEditorClient({
                   </option>
                 </select>
               </div>
-              <div className="col-span-2">
-                <label className="mb-1 block font-label text-label-sm">
-                  Weight (lbs)
+              <div>
+                <label className="mb-1 block font-body text-[12.5px] font-semibold">
+                  Weight (lbs, optional)
                 </label>
                 <input
                   type="number"
@@ -998,73 +1343,34 @@ export function ProductEditorClient({
                     setForm((p) => ({ ...p, weightLbs: e.target.value }))
                   }
                   placeholder="Optional"
-                  className="w-full rounded border border-outline-variant px-3 py-2 font-mono text-mono-sm"
+                  className="w-full rounded-lg border border-outline-variant px-3 py-2 font-mono text-[13px]"
                 />
               </div>
             </div>
           </section>
-
-          {/* SEO & Live Google SERP Preview */}
-          <section className="flex flex-col gap-4 rounded border border-outline-variant bg-surface p-5">
-            <div className="flex items-center gap-2">
-              <Globe className="h-4 w-4 text-primary" />
-              <h2 className="font-headline text-headline-sm text-on-surface">
-                SEO &amp; Google Preview
-              </h2>
-            </div>
-
-            <div className="rounded border border-outline-variant bg-surface-container-low p-3.5">
-              <p className="truncate font-body text-[11px] text-on-surface-variant">
-                turfcraftpowerequipment.store › products ›{" "}
-                {form.slug || "product-slug"}
-              </p>
-              <p className="mt-1 line-clamp-1 font-title text-[15px] text-[#1a0dab]">
-                {previewTitle}
-              </p>
-              <p className="mt-1 line-clamp-2 font-body text-[12px] text-on-surface-variant">
-                {previewDesc}
-              </p>
-            </div>
-
-            <div>
-              <label className="mb-1 flex justify-between font-label text-label-sm">
-                <span>SEO Title</span>
-                <span className="font-mono text-[11px] text-on-surface-variant">
-                  {form.seoTitle.length}/65
-                </span>
-              </label>
-              <input
-                type="text"
-                maxLength={160}
-                value={form.seoTitle}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, seoTitle: e.target.value }))
-                }
-                placeholder="Defaults to Product Title | TurfCraft"
-                className="w-full rounded border border-outline-variant px-3 py-2 font-body text-body-sm"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 flex justify-between font-label text-label-sm">
-                <span>Meta Description</span>
-                <span className="font-mono text-[11px] text-on-surface-variant">
-                  {form.seoDescription.length}/160
-                </span>
-              </label>
-              <textarea
-                rows={3}
-                maxLength={320}
-                value={form.seoDescription}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, seoDescription: e.target.value }))
-                }
-                placeholder="Compelling description with MPN, brand & shipping note..."
-                className="w-full rounded border border-outline-variant px-3 py-2 font-body text-body-sm"
-              />
-            </div>
-          </section>
         </div>
+      </div>
+
+      {/* Mobile Sticky Bottom Save Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface/95 p-3 backdrop-blur-md lg:hidden">
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 font-body text-[14px] font-semibold text-on-primary shadow-sm active:scale-[0.98] disabled:opacity-60"
+        >
+          {saving ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
+          <span>
+            {saving
+              ? "Saving..."
+              : mode === "create"
+                ? "Publish Product"
+                : "Save Changes"}
+          </span>
+        </button>
       </div>
     </form>
   );

@@ -12,10 +12,10 @@ export default async function AdminNewProductPage() {
   if (!db) return null;
 
   const [brandsRes, catsRes, modelsRes] = await Promise.all([
-    db.from("brands").select("id, name").order("name", { ascending: true }),
+    db.from("brands").select("id, name, slug").order("name", { ascending: true }),
     db
       .from("categories")
-      .select("id, name")
+      .select("id, name, slug")
       .order("sort_order", { ascending: true }),
     db
       .from("equipment_models")
@@ -32,6 +32,10 @@ export default async function AdminNewProductPage() {
     modelName: m.model_name,
   }));
 
+  const defaultMowerCat = (catsRes.data ?? []).find(
+    (c) => c.slug === "zero-turn-mowers" || c.slug === "lawn-mowers"
+  );
+
   const initialData: ProductEditorInitialData = {
     sku: "",
     mpn: "",
@@ -39,7 +43,7 @@ export default async function AdminNewProductPage() {
     name: "",
     slug: "",
     brandId: "",
-    categoryId: "",
+    categoryId: defaultMowerCat?.id ?? "",
     condition: "new",
     status: "published",
     shortDescription: "",
@@ -48,7 +52,7 @@ export default async function AdminNewProductPage() {
     priceDollars: "",
     salePriceDollars: "",
     costDollars: "",
-    shippingClass: "parcel",
+    shippingClass: "freight_ltl",
     weightLbs: "",
     isFeatured: false,
     isBestseller: false,
@@ -59,7 +63,7 @@ export default async function AdminNewProductPage() {
     seoTitle: "",
     seoDescription: "",
     quantityOnHand: 1,
-    reorderPoint: 5,
+    reorderPoint: 3,
     warehouseBin: "",
     images: [],
     compatibleModelIds: [],

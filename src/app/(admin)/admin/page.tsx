@@ -163,7 +163,7 @@ export default async function AdminOverviewPage() {
       count: deptBuckets.newMowers.count,
       unitLabel: `${deptBuckets.newMowers.stock} in stock`,
       stockUnits: deptBuckets.newMowers.stock,
-      adminHref: "/admin/products",
+      adminHref: "/admin/products?dept=new-mowers",
       storefrontHref: "/new-mowers",
     },
     {
@@ -173,7 +173,7 @@ export default async function AdminOverviewPage() {
       count: deptBuckets.usedMowers.count,
       unitLabel: `${deptBuckets.usedMowers.stock} in stock`,
       stockUnits: deptBuckets.usedMowers.stock,
-      adminHref: "/admin/products",
+      adminHref: "/admin/products?dept=used-mowers",
       storefrontHref: "/used-mowers",
     },
     {
@@ -183,7 +183,7 @@ export default async function AdminOverviewPage() {
       count: deptBuckets.newParts.count,
       unitLabel: `${deptBuckets.newParts.stock} in stock`,
       stockUnits: deptBuckets.newParts.stock,
-      adminHref: "/admin/products",
+      adminHref: "/admin/products?dept=new-parts",
       storefrontHref: "/new-parts",
     },
     {
@@ -193,7 +193,7 @@ export default async function AdminOverviewPage() {
       count: deptBuckets.usedParts.count,
       unitLabel: `${deptBuckets.usedParts.stock} in stock`,
       stockUnits: deptBuckets.usedParts.stock,
-      adminHref: "/admin/products",
+      adminHref: "/admin/products?dept=used-parts",
       storefrontHref: "/used-parts",
     },
     {
