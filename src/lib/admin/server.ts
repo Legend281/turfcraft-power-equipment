@@ -56,7 +56,7 @@ export async function requireAdminPage(
 ): Promise<AuthenticatedSession> {
   const session = await getAuthenticatedSession();
   if (!session) {
-    redirect("/login?redirect=/admin");
+    redirect("/admin/login");
   }
   if (!sessionHasPermission(session, permission)) {
     redirect("/admin");

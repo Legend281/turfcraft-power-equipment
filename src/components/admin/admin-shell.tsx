@@ -240,7 +240,7 @@ export function AdminShell({
     setSigningOut(true);
     try {
       await fetch("/api/auth/signout", { method: "POST" });
-      router.push("/login");
+      router.push("/admin/login");
       router.refresh();
     } finally {
       setSigningOut(false);
