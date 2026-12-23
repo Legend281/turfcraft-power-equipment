@@ -12,6 +12,7 @@ import {
   Tags,
   Wrench,
   ReceiptText,
+  CreditCard,
   Inbox,
   Settings,
   Store,
@@ -139,6 +140,12 @@ export function AdminShell({
           badge:
             counts.pendingOrdersCount > 0 ? counts.pendingOrdersCount : undefined,
           badgeTone: "accent",
+        },
+        {
+          label: "Payments & MoonPay",
+          href: "/admin/payments",
+          icon: CreditCard,
+          permission: "payments.read",
         },
         {
           label: "Inquiries & Pulls",

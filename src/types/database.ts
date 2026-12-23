@@ -877,6 +877,130 @@ export type Database = {
         };
         Relationships: [];
       };
+      shipping_zones: {
+        Row: {
+          id: string;
+          name: string;
+          countries: string[];
+          states: string[];
+          is_default: boolean;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          countries?: string[];
+          states?: string[];
+          is_default?: boolean;
+          is_active?: boolean;
+        };
+        Update: {
+          name?: string;
+          countries?: string[];
+          states?: string[];
+          is_default?: boolean;
+          is_active?: boolean;
+        };
+        Relationships: [];
+      };
+      shipping_methods: {
+        Row: {
+          id: string;
+          zone_id: string;
+          code: string;
+          name: string;
+          description: string | null;
+          shipping_class: ShippingClass;
+          base_rate_cents: number;
+          free_over_cents: number | null;
+          estimated_days_min: number | null;
+          estimated_days_max: number | null;
+          is_pickup: boolean;
+          is_active: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          zone_id: string;
+          code: string;
+          name: string;
+          description?: string | null;
+          shipping_class?: ShippingClass;
+          base_rate_cents?: number;
+          free_over_cents?: number | null;
+          estimated_days_min?: number | null;
+          estimated_days_max?: number | null;
+          is_pickup?: boolean;
+          is_active?: boolean;
+          sort_order?: number;
+        };
+        Update: {
+          code?: string;
+          name?: string;
+          description?: string | null;
+          shipping_class?: ShippingClass;
+          base_rate_cents?: number;
+          free_over_cents?: number | null;
+          estimated_days_min?: number | null;
+          estimated_days_max?: number | null;
+          is_pickup?: boolean;
+          is_active?: boolean;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      shipping_rates: {
+        Row: {
+          id: string;
+          method_id: string;
+          min_weight_lbs: number;
+          max_weight_lbs: number | null;
+          min_subtotal_cents: number;
+          max_subtotal_cents: number | null;
+          rate_cents: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          method_id: string;
+          min_weight_lbs?: number;
+          max_weight_lbs?: number | null;
+          min_subtotal_cents?: number;
+          max_subtotal_cents?: number | null;
+          rate_cents: number;
+        };
+        Update: {
+          min_weight_lbs?: number;
+          max_weight_lbs?: number | null;
+          min_subtotal_cents?: number;
+          max_subtotal_cents?: number | null;
+          rate_cents?: number;
+        };
+        Relationships: [];
+      };
+      coupon_redemptions: {
+        Row: {
+          id: string;
+          coupon_id: string;
+          order_id: string;
+          user_id: string | null;
+          discount_applied_cents: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          coupon_id: string;
+          order_id: string;
+          user_id?: string | null;
+          discount_applied_cents: number;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       orders: {
         Row: {
           id: string;

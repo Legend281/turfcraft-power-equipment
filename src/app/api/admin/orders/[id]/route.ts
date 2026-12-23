@@ -5,6 +5,12 @@ import {
   recordAuditLog,
   requireAdminApi,
 } from "@/lib/admin/server";
+import {
+  buildOrderCancelledEmail,
+  buildOrderDeliveredEmail,
+  buildShippingNotificationEmail,
+} from "@/lib/email/templates";
+import { sendTransactionalEmail } from "@/lib/email/resend";
 import type { Database } from "@/types/database";
 
 const updateOrderSchema = z.object({
@@ -115,7 +121,50 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json({ updated: true, id });
+    // Send customer fulfillment lifecycle email when Resend is configured
+    let emailNotificationSent = false;
+    if (
+      input.fulfillmentStatus === "shipped" ||
+      input.fulfillmentStatus === "delivered" ||
+      input.fulfillmentStatus === "cancelled"
+    ) {
+      const { data: orderRow } = await db
+        .from("orders")
+        .select("order_number, customer_name, customer_email")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (orderRow) {
+        const emailPayload =
+          input.fulfillmentStatus === "shipped"
+            ? buildShippingNotificationEmail({
+                orderNumber: orderRow.order_number,
+                customerName: orderRow.customer_name,
+                carrier: input.shipment?.carrier || "Carrier",
+                trackingNumber: input.shipment?.trackingNumber,
+                trackingUrl: input.shipment?.trackingUrl,
+                bolNumber: input.shipment?.bolNumber,
+              })
+            : input.fulfillmentStatus === "delivered"
+              ? buildOrderDeliveredEmail({
+                  orderNumber: orderRow.order_number,
+                  customerName: orderRow.customer_name,
+                })
+              : buildOrderCancelledEmail({
+                  orderNumber: orderRow.order_number,
+                  customerName: orderRow.customer_name,
+                  reason: input.internalNotes,
+                });
+
+        const emailRes = await sendTransactionalEmail({
+          to: orderRow.customer_email,
+          email: emailPayload,
+        });
+        emailNotificationSent = emailRes.sent;
+      }
+    }
+
+    return NextResponse.json({ updated: true, id, emailNotificationSent });
   } catch (error) {
     return handleAdminApiError(error);
   }
