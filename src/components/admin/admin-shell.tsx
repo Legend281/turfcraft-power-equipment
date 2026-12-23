@@ -70,6 +70,16 @@ export function AdminShell({
   const [signingOut, setSigningOut] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
 
+  // Lock background scroll cleanly when mobile drawer is open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
+
   // Keyboard "/" shortcut to focus global admin search cleanly
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -283,24 +293,24 @@ export function AdminShell({
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[#111714] text-on-charcoal">
       <div className="admin-sidebar-scroll flex flex-col overflow-y-auto">
-        {/* Official TurfCraft Logo Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-4">
+        {/* Official TurfCraft Logo Header — Centered & Prominent */}
+        <div className="relative flex items-center justify-center border-b border-white/[0.08] px-4 py-5">
           <Link
             href="/admin"
-            className="flex flex-1 items-center justify-center lg:justify-start"
+            className="flex items-center justify-center"
             onClick={() => setMobileOpen(false)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/turfcraft-logo.png"
               alt="TurfCraft Power Equipment"
-              className="h-14 w-auto object-contain drop-shadow-[0_2px_12px_rgba(255,255,255,0.12)]"
+              className="h-[74px] w-auto object-contain drop-shadow-[0_4px_16px_rgba(255,255,255,0.14)]"
             />
           </Link>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/10 lg:hidden"
+            className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/10 lg:hidden"
             aria-label="Close admin menu"
           >
             <X className="h-4 w-4" />
@@ -435,14 +445,15 @@ export function AdminShell({
               </form>
             </div>
 
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               {can("products.write") && (
                 <Link
                   href="/admin/products/new"
-                  className="hidden items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 font-body text-[13px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] duration-150 hover:bg-secondary active:scale-[0.97] sm:inline-flex"
+                  aria-label="Add Product"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-2.5 font-body text-[13px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] duration-150 hover:bg-secondary active:scale-[0.97] sm:px-3.5"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>Add Product</span>
+                  <span className="hidden sm:inline">Add Product</span>
                 </Link>
               )}
 

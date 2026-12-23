@@ -171,19 +171,19 @@ export function OverviewDashboardClient({
   return (
     <div className="flex flex-col gap-6">
       {/* BAND 1: Clean Command Header + Unified Elevated KPI Strip */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-headline text-[26px] font-bold tracking-[-0.02em] text-on-surface">
+          <h1 className="font-headline text-[22px] font-bold tracking-[-0.02em] text-on-surface sm:text-[26px]">
             Welcome back, {adminFirstName}
           </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-[13.5px] text-on-surface-variant">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-body text-[13px] text-on-surface-variant">
             <span className="inline-flex items-center gap-1.5 font-medium text-primary">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               {storeName} Live
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              {publishedProductsCount} live listings across {activeBrandsCount}{" "}
+              {publishedProductsCount} live listings · {activeBrandsCount}{" "}
               brands
             </span>
           </div>
@@ -201,7 +201,7 @@ export function OverviewDashboardClient({
                 key={days}
                 type="button"
                 onClick={() => setPeriodDays(days)}
-                className={`rounded-md px-3 py-1.5 font-body text-[12.5px] font-semibold transition-colors ${
+                className={`rounded-md px-3 py-1.5 font-body text-[12px] font-semibold transition-colors sm:text-[12.5px] ${
                   periodDays === days
                     ? "bg-primary text-white"
                     : "text-on-surface-variant hover:text-on-surface"
@@ -214,7 +214,7 @@ export function OverviewDashboardClient({
 
           <Link
             href="/admin/products/import"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3.5 py-2 font-body text-[13px] font-semibold text-on-surface shadow-xs transition-[transform,background-color] duration-150 hover:bg-surface-container active:scale-[0.97]"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3.5 py-2 font-body text-[12.5px] font-semibold text-on-surface shadow-xs transition-[transform,background-color] duration-150 hover:bg-surface-container active:scale-[0.97] sm:flex-none sm:text-[13px]"
           >
             <Upload className="h-3.5 w-3.5 text-on-surface-variant" />
             <span>CSV Import</span>
@@ -222,7 +222,7 @@ export function OverviewDashboardClient({
 
           <Link
             href="/admin/products/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-body text-[13px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] duration-150 hover:bg-secondary active:scale-[0.97]"
+            className="hidden items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-body text-[13px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] duration-150 hover:bg-secondary active:scale-[0.97] sm:inline-flex"
           >
             <Plus className="h-4 w-4" />
             <span>Add Product</span>
@@ -230,25 +230,25 @@ export function OverviewDashboardClient({
         </div>
       </div>
 
-      {/* Unified 4-Metric KPI Rail (Single crisp container, hairline dividers, zero card spam) */}
+      {/* Unified 4-Metric KPI Rail — 2x2 Bento on Mobile, 4-Column Hairline Rail on Desktop */}
       <section
         aria-label="Core Store Metrics"
-        className="grid grid-cols-1 divide-y divide-outline-variant/80 overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04),0_8px_24px_rgba(16,24,20,0.03)] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x"
+        className="grid grid-cols-2 overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04),0_8px_24px_rgba(16,24,20,0.03)] xl:grid-cols-4"
       >
         <Link
           href="/admin/payments"
-          className="group flex flex-col justify-between gap-2 p-5 transition-colors hover:bg-surface-container-low/70"
+          className="group flex flex-col justify-between gap-1.5 border-b border-r border-outline-variant/80 p-4 transition-colors hover:bg-surface-container-low/70 sm:gap-2 sm:p-5 xl:border-b-0"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-body text-[12.5px] font-medium text-on-surface-variant">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-body text-[11.5px] font-medium text-on-surface-variant sm:text-[12.5px]">
               Paid Revenue ({periodDays}D)
             </span>
-            <TrendingUp className="h-4 w-4 text-primary/70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <TrendingUp className="h-3.5 w-3.5 shrink-0 text-primary/70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-4 sm:w-4" />
           </div>
-          <div className="font-headline text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface">
+          <div className="font-headline text-[21px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface sm:text-[28px]">
             {formatMoney(periodRevenueCents)}
           </div>
-          <span className="font-body text-[12px] text-on-surface-variant">
+          <span className="font-body text-[11.5px] text-on-surface-variant sm:text-[12px]">
             {paidPeriodOrders.length} verified{" "}
             {paidPeriodOrders.length === 1 ? "payment" : "payments"}
           </span>
@@ -256,49 +256,49 @@ export function OverviewDashboardClient({
 
         <Link
           href="/admin/orders"
-          className="group flex flex-col justify-between gap-2 border-outline-variant/80 p-5 transition-colors hover:bg-surface-container-low/70 sm:border-l xl:border-l-0"
+          className="group flex flex-col justify-between gap-1.5 border-b border-outline-variant/80 p-4 transition-colors hover:bg-surface-container-low/70 sm:gap-2 sm:p-5 xl:border-b-0 xl:border-r"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-body text-[12.5px] font-medium text-on-surface-variant">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-body text-[11.5px] font-medium text-on-surface-variant sm:text-[12.5px]">
               Orders to Fulfill
             </span>
-            <ReceiptText className="h-4 w-4 text-primary/70" />
+            <ReceiptText className="h-3.5 w-3.5 shrink-0 text-primary/70 sm:h-4 sm:w-4" />
           </div>
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-headline text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="font-headline text-[21px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface sm:text-[28px]">
               {awaitingDispatchCount}
             </span>
             {awaitingDispatchCount > 0 && (
-              <span className="rounded-full bg-accent-container px-2 py-0.5 font-mono text-[11px] font-semibold text-on-accent-container">
+              <span className="rounded-full bg-accent-container px-2 py-0.5 font-mono text-[10.5px] font-semibold text-on-accent-container">
                 Active
               </span>
             )}
           </div>
-          <span className="font-body text-[12px] text-on-surface-variant">
-            {orders.length} lifetime orders · {customersCount} accounts
+          <span className="font-body text-[11.5px] text-on-surface-variant sm:text-[12px]">
+            {orders.length} total · {customersCount} accounts
           </span>
         </Link>
 
         <Link
           href="/admin/inventory"
-          className="group flex flex-col justify-between gap-2 border-outline-variant/80 p-5 transition-colors hover:bg-surface-container-low/70 sm:border-t xl:border-t-0"
+          className="group flex flex-col justify-between gap-1.5 border-r border-outline-variant/80 p-4 transition-colors hover:bg-surface-container-low/70 sm:gap-2 sm:p-5"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-body text-[12.5px] font-medium text-on-surface-variant">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-body text-[11.5px] font-medium text-on-surface-variant sm:text-[12.5px]">
               Products in Inventory
             </span>
-            <Package className="h-4 w-4 text-primary/70" />
+            <Package className="h-3.5 w-3.5 shrink-0 text-primary/70 sm:h-4 sm:w-4" />
           </div>
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-headline text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface">
+          <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+            <span className="font-headline text-[21px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface sm:text-[28px]">
               {totalProductsCount}
             </span>
-            <span className="font-mono text-[12px] text-on-surface-variant tabular-nums">
+            <span className="font-mono text-[11px] text-on-surface-variant tabular-nums sm:text-[12px]">
               ({totalUnitsInStock} units)
             </span>
           </div>
-          <span className="font-body text-[12px] text-on-surface-variant">
-            {publishedProductsCount} published ·{" "}
+          <span className="font-body text-[11.5px] text-on-surface-variant sm:text-[12px]">
+            {publishedProductsCount} live ·{" "}
             <span
               className={
                 lowStockItems.length > 0
@@ -313,24 +313,24 @@ export function OverviewDashboardClient({
 
         <Link
           href="/admin/inquiries"
-          className="group flex flex-col justify-between gap-2 border-outline-variant/80 p-5 transition-colors hover:bg-surface-container-low/70 sm:border-l sm:border-t xl:border-l-0 xl:border-t-0"
+          className="group flex flex-col justify-between gap-1.5 p-4 transition-colors hover:bg-surface-container-low/70 sm:gap-2 sm:p-5"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-body text-[12.5px] font-medium text-on-surface-variant">
-              Parts Counter &amp; Pull Desk
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-body text-[11.5px] font-medium text-on-surface-variant sm:text-[12.5px]">
+              Counter &amp; Pull Desk
             </span>
-            <Inbox className="h-4 w-4 text-primary/70" />
+            <Inbox className="h-3.5 w-3.5 shrink-0 text-primary/70 sm:h-4 sm:w-4" />
           </div>
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-headline text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface">
+          <div className="flex items-baseline gap-2">
+            <span className="font-headline text-[21px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface sm:text-[28px]">
               {serviceDeskItems.length}
             </span>
-            <span className="font-body text-[12px] text-on-surface-variant">
-              open tickets
+            <span className="font-body text-[11.5px] text-on-surface-variant sm:text-[12px]">
+              open
             </span>
           </div>
-          <span className="font-body text-[12px] text-on-surface-variant">
-            Junkyard pulls &amp; counter messages
+          <span className="font-body text-[11.5px] text-on-surface-variant sm:text-[12px]">
+            Pulls &amp; counter messages
           </span>
         </Link>
       </section>
@@ -357,11 +357,15 @@ export function OverviewDashboardClient({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {departments.map((dept) => (
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
+            {departments.map((dept, index) => (
               <div
                 key={dept.key}
-                className="group flex flex-col justify-between gap-3 rounded-lg border border-outline-variant/80 bg-surface-container-low/60 p-3.5 transition-colors hover:border-primary/40 hover:bg-surface"
+                className={`group flex flex-col justify-between gap-2.5 rounded-lg border border-outline-variant/80 bg-surface-container-low/60 p-3 transition-colors hover:border-primary/40 hover:bg-surface sm:gap-3 sm:p-3.5 ${
+                  index === departments.length - 1
+                    ? "col-span-2 lg:col-span-1"
+                    : ""
+                }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -541,42 +545,30 @@ export function OverviewDashboardClient({
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-outline-variant/80 font-body text-[11.5px] font-medium text-on-surface-variant">
-                    <th className="pb-2.5 pr-4">Order</th>
-                    <th className="pb-2.5 pr-4">Customer</th>
-                    <th className="pb-2.5 pr-4">Payment</th>
-                    <th className="pb-2.5 pr-4">Fulfillment</th>
-                    <th className="pb-2.5 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant/60 font-body text-[13px]">
-                  {filteredOrders.map((order) => (
-                    <tr
-                      key={order.id}
-                      className="transition-colors hover:bg-surface-container-low/70"
-                    >
-                      <td className="py-3 pr-4">
-                        <Link
-                          href={`/admin/orders?q=${encodeURIComponent(order.orderNumber)}`}
-                          className="font-mono text-[12.5px] font-semibold text-primary hover:underline"
-                        >
-                          {order.orderNumber}
-                        </Link>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="font-medium text-on-surface">
-                          {order.customerName}
-                        </div>
-                        <div className="text-[11.5px] text-on-surface-variant">
-                          {order.customerEmail}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
+            <>
+              {/* Clean Mobile Stacked Order Cards (zero awkward horizontal table scroll) */}
+              <div className="flex flex-col divide-y divide-outline-variant/70 sm:hidden">
+                {filteredOrders.map((order) => (
+                  <Link
+                    key={order.id}
+                    href={`/admin/orders?q=${encodeURIComponent(order.orderNumber)}`}
+                    className="flex flex-col gap-1.5 py-3 transition-colors active:bg-surface-container-low"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[12.5px] font-semibold text-primary">
+                        {order.orderNumber}
+                      </span>
+                      <span className="font-mono text-[13.5px] font-bold tabular-nums text-on-surface">
+                        {formatMoney(order.totalCents)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-body text-[13px] font-medium text-on-surface">
+                        {order.customerName}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 font-body text-[11px] font-semibold capitalize ${
+                          className={`rounded-full px-2 py-0.5 font-body text-[10.5px] font-semibold capitalize ${
                             order.paymentStatus === "paid"
                               ? "bg-primary-container text-on-primary-container"
                               : order.paymentStatus === "failed"
@@ -586,20 +578,76 @@ export function OverviewDashboardClient({
                         >
                           {order.paymentStatus}
                         </span>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <span className="inline-flex rounded-full bg-surface-container px-2 py-0.5 font-body text-[11px] font-medium capitalize text-on-surface">
+                        <span className="rounded-full bg-surface-container px-2 py-0.5 font-body text-[10.5px] font-medium capitalize text-on-surface">
                           {order.fulfillmentStatus.replace(/_/g, " ")}
                         </span>
-                      </td>
-                      <td className="py-3 text-right font-mono text-[13px] font-semibold tabular-nums text-on-surface">
-                        {formatMoney(order.totalCents)}
-                      </td>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+
+              {/* Desktop / Tablet Data Table */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-outline-variant/80 font-body text-[11.5px] font-medium text-on-surface-variant">
+                      <th className="pb-2.5 pr-4">Order</th>
+                      <th className="pb-2.5 pr-4">Customer</th>
+                      <th className="pb-2.5 pr-4">Payment</th>
+                      <th className="pb-2.5 pr-4">Fulfillment</th>
+                      <th className="pb-2.5 text-right">Total</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/60 font-body text-[13px]">
+                    {filteredOrders.map((order) => (
+                      <tr
+                        key={order.id}
+                        className="transition-colors hover:bg-surface-container-low/70"
+                      >
+                        <td className="py-3 pr-4">
+                          <Link
+                            href={`/admin/orders?q=${encodeURIComponent(order.orderNumber)}`}
+                            className="font-mono text-[12.5px] font-semibold text-primary hover:underline"
+                          >
+                            {order.orderNumber}
+                          </Link>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="font-medium text-on-surface">
+                            {order.customerName}
+                          </div>
+                          <div className="text-[11.5px] text-on-surface-variant">
+                            {order.customerEmail}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 font-body text-[11px] font-semibold capitalize ${
+                              order.paymentStatus === "paid"
+                                ? "bg-primary-container text-on-primary-container"
+                                : order.paymentStatus === "failed"
+                                  ? "bg-error-container text-error"
+                                  : "bg-surface-container text-on-surface-variant"
+                            }`}
+                          >
+                            {order.paymentStatus}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span className="inline-flex rounded-full bg-surface-container px-2 py-0.5 font-body text-[11px] font-medium capitalize text-on-surface">
+                            {order.fulfillmentStatus.replace(/_/g, " ")}
+                          </span>
+                        </td>
+                        <td className="py-3 text-right font-mono text-[13px] font-semibold tabular-nums text-on-surface">
+                          {formatMoney(order.totalCents)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
