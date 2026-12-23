@@ -184,7 +184,7 @@ export function AdminShell({
           permission: "payments.read",
         },
         {
-          label: "Customers & Roles",
+          label: "Customers",
           href: "/admin/customers",
           icon: Users,
           permission: "customers.read",
