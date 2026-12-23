@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEV_PRODUCTS } from "@/lib/data/dev-storefront";
+import { fetchStorefrontProducts } from "@/lib/data/catalog-repository";
 import { UsedFleetCatalogClient } from "@/components/storefront/used-fleet-catalog-client";
 
 export const metadata: Metadata = {
@@ -8,8 +8,9 @@ export const metadata: Metadata = {
     "Save on 42-point shop-certified used commercial zero-turn mowers, dealer-reconditioned tractors, and seasonal markdowns on OEM engines and deck rebuild kits.",
 };
 
-export default function UsedFleetDealsPage() {
-  const dealProducts = DEV_PRODUCTS.filter(
+export default async function UsedFleetDealsPage() {
+  const allProducts = await fetchStorefrontProducts();
+  const dealProducts = allProducts.filter(
     (p) =>
       p.condition === "used" ||
       p.condition === "refurbished" ||

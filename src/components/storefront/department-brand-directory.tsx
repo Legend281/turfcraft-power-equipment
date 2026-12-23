@@ -13,7 +13,9 @@ import {
   STOREFRONT_DEPARTMENTS,
   getBrandsForDepartment,
   getProductsForDepartment,
+  type StorefrontBrand,
   type StorefrontDepartmentKey,
+  type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
 import { cn } from "@/lib/utils";
 import { SectionContainer } from "@/components/ui";
@@ -21,6 +23,8 @@ import { ProductCard } from "./product-card";
 
 interface DepartmentBrandDirectoryProps {
   department: StorefrontDepartmentKey;
+  liveBrands?: StorefrontBrand[];
+  liveProducts?: StorefrontProduct[];
 }
 
 /**
@@ -30,15 +34,20 @@ interface DepartmentBrandDirectoryProps {
  */
 export function DepartmentBrandDirectory({
   department,
+  liveBrands,
+  liveProducts,
 }: DepartmentBrandDirectoryProps) {
   const config = STOREFRONT_DEPARTMENTS[department];
   const brands = React.useMemo(
-    () => getBrandsForDepartment(department),
-    [department]
+    () =>
+      liveBrands && liveBrands.length > 0
+        ? liveBrands
+        : getBrandsForDepartment(department),
+    [department, liveBrands]
   );
   const departmentProducts = React.useMemo(
-    () => getProductsForDepartment(department),
-    [department]
+    () => liveProducts ?? getProductsForDepartment(department),
+    [department, liveProducts]
   );
 
   const [brandQuery, setBrandQuery] = React.useState("");

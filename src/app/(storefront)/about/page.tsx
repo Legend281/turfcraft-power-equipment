@@ -8,7 +8,7 @@ import {
   Truck,
   Wrench,
 } from "lucide-react";
-import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
+import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -21,7 +21,9 @@ export const metadata = buildPageMetadata({
   path: "/about",
 });
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const settings = await fetchStoreSettings();
+
   return (
     <>
       <JsonLd
@@ -59,7 +61,7 @@ export default function AboutPage() {
               Built for Crews, Mechanics &amp; Property Owners
             </span>
             <h1 className="font-display text-display-md-mobile md:text-display-md text-surface">
-              About {STORE_SETTINGS.legalName}
+              About {settings.legalName}
             </h1>
             <p className="font-body text-body-lg text-on-charcoal/90">
               We supply commercial zero-turn mowers, shop-certified used fleet
@@ -127,7 +129,7 @@ export default function AboutPage() {
               <p className="font-body text-body-md text-on-surface-variant leading-relaxed">
                 When a spindle seizes mid-week or a fleet zero-turn throws a
                 belt on Friday morning, downtime costs real money.{" "}
-                {STORE_SETTINGS.legalName} combines an organized online catalog
+                {settings.legalName} combines an organized online catalog
                 with a responsive small-engine counter so landscaping crews and
                 homeowners get the exact OEM part or shop-ready machine without
                 guesswork.
@@ -157,13 +159,13 @@ export default function AboutPage() {
                 Showroom &amp; Counter
               </span>
               <p className="font-title text-title-md text-surface">
-                {STORE_SETTINGS.address}
+                {settings.address}
               </p>
               <p className="font-body text-body-sm text-on-charcoal">
-                {STORE_SETTINGS.hours}
+                {settings.hours}
               </p>
               <p className="font-mono text-mono-md text-accent tabular-nums">
-                {STORE_SETTINGS.phone}
+                {settings.phone}
               </p>
               <div className="flex flex-wrap gap-gutter-sm pt-gutter-xs">
                 <Link

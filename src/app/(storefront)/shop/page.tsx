@@ -1,5 +1,9 @@
 import { Suspense } from "react";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  fetchStorefrontBrands,
+  fetchStorefrontProducts,
+} from "@/lib/data/catalog-repository";
 import { ShopCatalogClient } from "@/components/storefront/shop-catalog-client";
 
 export const metadata = buildPageMetadata({
@@ -9,7 +13,12 @@ export const metadata = buildPageMetadata({
   path: "/shop",
 });
 
-export default function ShopAllPage() {
+export default async function ShopAllPage() {
+  const [products, brands] = await Promise.all([
+    fetchStorefrontProducts(),
+    fetchStorefrontBrands(),
+  ]);
+
   return (
     <Suspense
       fallback={
@@ -18,7 +27,7 @@ export default function ShopAllPage() {
         </div>
       }
     >
-      <ShopCatalogClient />
+      <ShopCatalogClient products={products} brands={brands} />
     </Suspense>
   );
 }

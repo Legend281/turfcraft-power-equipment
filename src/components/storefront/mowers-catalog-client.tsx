@@ -56,13 +56,17 @@ const ACREAGE_GUIDE = [
   },
 ];
 
-export function MowersCatalogClient() {
+export function MowersCatalogClient({
+  products = DEV_PRODUCTS,
+}: {
+  products?: StorefrontProduct[];
+} = {}) {
   const allMowers = React.useMemo(
     () =>
-      DEV_PRODUCTS.filter(
+      products.filter(
         (p) => p.categoryHint === "mower" && p.condition === "new"
       ),
-    []
+    [products]
   );
 
   const [tab, setTab] = React.useState<MowerTabId>("all");

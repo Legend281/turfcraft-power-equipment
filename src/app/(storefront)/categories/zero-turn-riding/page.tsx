@@ -1,4 +1,5 @@
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import { fetchStorefrontProducts } from "@/lib/data/catalog-repository";
 import { MowersHeroSlider } from "@/components/storefront/mowers-hero-slider";
 import { MowersCatalogClient } from "@/components/storefront/mowers-catalog-client";
 
@@ -9,11 +10,12 @@ export const metadata = buildPageMetadata({
   path: "/categories/zero-turn-riding",
 });
 
-export default function ZeroTurnRidingPage() {
+export default async function ZeroTurnRidingPage() {
+  const products = await fetchStorefrontProducts();
   return (
     <>
       <MowersHeroSlider />
-      <MowersCatalogClient />
+      <MowersCatalogClient products={products} />
     </>
   );
 }

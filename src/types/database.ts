@@ -1211,6 +1211,191 @@ export type Database = {
         };
         Relationships: [];
       };
+      reviews: {
+        Row: {
+          id: string;
+          product_id: string;
+          user_id: string | null;
+          author_name: string;
+          rating: number;
+          title: string | null;
+          body: string;
+          is_verified_purchase: boolean;
+          status: ReviewStatus;
+          moderated_by: string | null;
+          moderated_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_id: string;
+          user_id?: string | null;
+          author_name: string;
+          rating: number;
+          title?: string | null;
+          body: string;
+          is_verified_purchase?: boolean;
+          status?: ReviewStatus;
+          moderated_by?: string | null;
+          moderated_at?: string | null;
+        };
+        Update: {
+          status?: ReviewStatus;
+          moderated_by?: string | null;
+          moderated_at?: string | null;
+          title?: string | null;
+          body?: string;
+        };
+        Relationships: [];
+      };
+      blog_posts: {
+        Row: {
+          id: string;
+          title: string;
+          slug: string;
+          excerpt: string | null;
+          content_md: string;
+          cover_image_url: string | null;
+          category: string;
+          author_name: string;
+          status: ContentStatus;
+          seo_title: string | null;
+          seo_description: string | null;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          slug: string;
+          excerpt?: string | null;
+          content_md: string;
+          cover_image_url?: string | null;
+          category?: string;
+          author_name?: string;
+          status?: ContentStatus;
+          seo_title?: string | null;
+          seo_description?: string | null;
+          published_at?: string | null;
+        };
+        Update: {
+          title?: string;
+          slug?: string;
+          excerpt?: string | null;
+          content_md?: string;
+          cover_image_url?: string | null;
+          category?: string;
+          author_name?: string;
+          status?: ContentStatus;
+          seo_title?: string | null;
+          seo_description?: string | null;
+          published_at?: string | null;
+        };
+        Relationships: [];
+      };
+      pages: {
+        Row: {
+          id: string;
+          title: string;
+          slug: string;
+          content_md: string;
+          status: ContentStatus;
+          seo_title: string | null;
+          seo_description: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          slug: string;
+          content_md: string;
+          status?: ContentStatus;
+          seo_title?: string | null;
+          seo_description?: string | null;
+        };
+        Update: {
+          title?: string;
+          slug?: string;
+          content_md?: string;
+          status?: ContentStatus;
+          seo_title?: string | null;
+          seo_description?: string | null;
+        };
+        Relationships: [];
+      };
+      faqs: {
+        Row: {
+          id: string;
+          category: string;
+          question: string;
+          answer: string;
+          sort_order: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          category?: string;
+          question: string;
+          answer: string;
+          sort_order?: number;
+          is_active?: boolean;
+        };
+        Update: {
+          category?: string;
+          question?: string;
+          answer?: string;
+          sort_order?: number;
+          is_active?: boolean;
+        };
+        Relationships: [];
+      };
+      trade_in_requests: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          customer_name: string;
+          customer_email: string;
+          customer_phone: string | null;
+          brand_name: string;
+          model_number: string;
+          equipment_year: number | null;
+          estimated_hours: number | null;
+          condition_summary: string | null;
+          notes: string | null;
+          status: TradeInStatus;
+          quoted_cents: number | null;
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          customer_name: string;
+          customer_email: string;
+          customer_phone?: string | null;
+          brand_name: string;
+          model_number: string;
+          equipment_year?: number | null;
+          estimated_hours?: number | null;
+          condition_summary?: string | null;
+          notes?: string | null;
+          status?: TradeInStatus;
+          quoted_cents?: number | null;
+          admin_notes?: string | null;
+        };
+        Update: {
+          status?: TradeInStatus;
+          quoted_cents?: number | null;
+          admin_notes?: string | null;
+        };
+        Relationships: [];
+      };
       junkyard_units: {
         Row: {
           id: string;

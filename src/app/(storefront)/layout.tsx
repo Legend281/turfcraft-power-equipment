@@ -1,11 +1,14 @@
 import { StorefrontHeader } from "@/components/storefront/storefront-header";
 import { StorefrontFooter } from "@/components/storefront/storefront-footer";
+import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 
-export default function StorefrontLayout({
+export default async function StorefrontLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const settings = await fetchStoreSettings();
+
   return (
     <div className="min-h-screen flex flex-col">
       <a
@@ -14,11 +17,11 @@ export default function StorefrontLayout({
       >
         Skip to main content
       </a>
-      <StorefrontHeader />
+      <StorefrontHeader settings={settings} />
       <main id="main-content" className="flex-1">
         {children}
       </main>
-      <StorefrontFooter />
+      <StorefrontFooter settings={settings} />
     </div>
   );
 }

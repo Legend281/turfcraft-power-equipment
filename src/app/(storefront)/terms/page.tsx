@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
+import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { SectionContainer } from "@/components/ui";
 
@@ -10,7 +11,9 @@ export const metadata = buildPageMetadata({
   path: "/terms",
 });
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const settings = await fetchStoreSettings();
+
   return (
     <>
       <section className="bg-charcoal text-on-charcoal border-b border-secondary py-gutter-xl">
@@ -29,7 +32,7 @@ export default function TermsPage() {
             Terms &amp; Conditions
           </h1>
           <p className="font-body text-body-sm text-on-charcoal/80">
-            Last Updated: April 2026 · {STORE_SETTINGS.legalName}
+            Last Updated: April 2026 · {settings.legalName}
           </p>
         </SectionContainer>
       </section>
@@ -42,7 +45,7 @@ export default function TermsPage() {
                 1. Order Verification &amp; Payment Confirmation
               </h2>
               <p>
-                Orders placed through {STORE_SETTINGS.legalName} are confirmed
+                Orders placed through {settings.legalName} are confirmed
                 only after verified server-side payment authorization and
                 inventory allocation. We reserve the right to cancel and refund
                 orders affected by simultaneous one-of-one used equipment sales

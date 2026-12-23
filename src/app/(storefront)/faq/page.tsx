@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import { DEV_FAQS } from "@/lib/data/dev-content";
+import { fetchStorefrontFaqs } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbSchema,
@@ -17,12 +17,14 @@ export const metadata = buildPageMetadata({
   path: "/faq",
 });
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  const faqs = await fetchStorefrontFaqs();
+
   return (
     <>
       <JsonLd
         data={buildFaqSchema(
-          DEV_FAQS.map((f) => ({ question: f.question, answer: f.answer }))
+          faqs.map((f) => ({ question: f.question, answer: f.answer }))
         )}
       />
       <JsonLd
@@ -61,7 +63,7 @@ export default function FaqPage() {
 
       <section className="py-gutter-xl lg:py-section-sm">
         <SectionContainer className="max-w-4xl flex flex-col gap-gutter-xl">
-          <FaqAccordionClient faqs={DEV_FAQS} />
+          <FaqAccordionClient faqs={faqs} />
 
           <div className="bg-primary text-on-primary border border-secondary rounded-md p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
             <div>

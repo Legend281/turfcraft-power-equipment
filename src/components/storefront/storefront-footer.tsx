@@ -2,7 +2,29 @@ import Link from "next/link";
 import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
 import { SectionContainer } from "@/components/ui";
 
-export function StorefrontFooter() {
+export interface FooterStoreSettings {
+  legalName: string;
+  logoUrl: string;
+  address: string;
+  phone: string;
+  email: string;
+  hours: string;
+}
+
+export function StorefrontFooter({
+  settings,
+}: {
+  settings?: FooterStoreSettings;
+} = {}) {
+  const s = {
+    legalName: settings?.legalName ?? STORE_SETTINGS.legalName,
+    logoUrl: settings?.logoUrl ?? STORE_SETTINGS.logoUrl,
+    address: settings?.address ?? STORE_SETTINGS.address,
+    phone: settings?.phone ?? STORE_SETTINGS.phone,
+    email: settings?.email ?? STORE_SETTINGS.email,
+    hours: settings?.hours ?? STORE_SETTINGS.hours,
+  };
+
   return (
     <footer className="bg-charcoal text-on-charcoal pt-section-sm pb-gutter-xl border-t border-secondary">
       <SectionContainer>
@@ -10,27 +32,27 @@ export function StorefrontFooter() {
           <div className="lg:col-span-2 flex flex-col gap-gutter-md">
             <Link
               href="/"
-              aria-label={STORE_SETTINGS.legalName}
+              aria-label={s.legalName}
               className="inline-flex self-start"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={STORE_SETTINGS.logoUrl}
-                alt={STORE_SETTINGS.legalName}
+                src={s.logoUrl}
+                alt={s.legalName}
                 className="h-20 sm:h-24 w-auto object-contain drop-shadow-[0_2px_14px_rgba(255,255,255,0.16)]"
               />
             </Link>
             <p className="font-body text-body-md text-on-charcoal max-w-sm">
-              {STORE_SETTINGS.legalName} — established outdoor power equipment
+              {s.legalName} — established outdoor power equipment
               dealer supplying commercial mowers, inspected used fleet, and
               genuine OEM parts nationwide.
             </p>
             <div className="font-body text-body-sm text-on-charcoal flex flex-col gap-gutter-xs">
-              <span>{STORE_SETTINGS.address}</span>
+              <span>{s.address}</span>
               <span className="tabular-nums">
-                Support: {STORE_SETTINGS.phone} · {STORE_SETTINGS.email}
+                Support: {s.phone} · {s.email}
               </span>
-              <span>{STORE_SETTINGS.hours}</span>
+              <span>{s.hours}</span>
             </div>
           </div>
 

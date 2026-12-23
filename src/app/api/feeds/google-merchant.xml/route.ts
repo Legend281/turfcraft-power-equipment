@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
+import type { StorefrontProduct } from "@/lib/data/dev-storefront";
 import {
-  DEV_PRODUCTS,
-  STORE_SETTINGS,
-  type StorefrontProduct,
-} from "@/lib/data/dev-storefront";
+  fetchStorefrontProducts,
+  fetchStoreSettings,
+} from "@/lib/data/catalog-repository";
 import { getSiteUrl } from "@/lib/seo/metadata";
 
 function escapeXml(value: string): string {
@@ -22,13 +22,17 @@ function mapMerchantCondition(condition: StorefrontProduct["condition"]): string
 }
 
 /**
- * Google Merchant Center RSS 2.0 XML Product Feed (/api/feeds/google-merchant.xml).
- * Enables Free Google Shopping Listings and Shopping Ads directly from catalog data.
+ * Live Google Merchant Center RSS 2.0 XML Product Feed (/api/feeds/google-merchant.xml).
+ * Syncs automatically from published Supabase products & store settings.
  */
 export async function GET() {
   const siteUrl = getSiteUrl();
+  const [products, settings] = await Promise.all([
+    fetchStorefrontProducts(),
+    fetchStoreSettings(),
+  ]);
 
-  const itemsXml = DEV_PRODUCTS.map((p) => {
+  const itemsXml = products.map((p) => {
     const link = `${siteUrl}/products/${p.slug}`;
     const imageLink = p.imageUrl.startsWith("http")
       ? p.imageUrl
@@ -58,7 +62,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
   <channel>
-    <title>${escapeXml(STORE_SETTINGS.legalName)} Product Catalog</title>
+    <title>${escapeXml(settings.legalName)} Product Catalog</title>
     <link>${escapeXml(siteUrl)}</link>
     <description>Commercial lawn mowers, inspected used fleet, crate engines, and genuine OEM parts.</description>
 ${itemsXml}
@@ -69,7 +73,7 @@ ${itemsXml}
     status: 200,
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600",
     },
   });
 }

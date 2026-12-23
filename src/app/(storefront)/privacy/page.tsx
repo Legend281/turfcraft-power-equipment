@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
+import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { SectionContainer } from "@/components/ui";
 
@@ -10,7 +11,9 @@ export const metadata = buildPageMetadata({
   path: "/privacy",
 });
 
-export default function PrivacyPolicyPage() {
+export default async function PrivacyPolicyPage() {
+  const settings = await fetchStoreSettings();
+
   return (
     <>
       <section className="bg-charcoal text-on-charcoal border-b border-secondary py-gutter-xl">
@@ -29,7 +32,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="font-body text-body-sm text-on-charcoal/80">
-            Last Updated: April 2026 · {STORE_SETTINGS.legalName}
+            Last Updated: April 2026 · {settings.legalName}
           </p>
         </SectionContainer>
       </section>
@@ -43,7 +46,7 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p>
                 When you browse, create an account, submit a parts inquiry, or
-                place an order with {STORE_SETTINGS.legalName}, we collect only
+                place an order with {settings.legalName}, we collect only
                 the information required to fulfill your order and provide
                 support: your name, email address, phone number, billing and
                 shipping addresses, and order history.
@@ -56,7 +59,7 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p>
                 All online payments are processed exclusively through approved
-                hosted payment providers. {STORE_SETTINGS.legalName} never
+                hosted payment providers. {settings.legalName} never
                 collects, processes, or stores raw credit/debit card numbers,
                 CVV codes, or private wallet keys on our application servers.
               </p>
@@ -82,11 +85,11 @@ export default function PrivacyPolicyPage() {
                 To request an update or deletion of your account information,
                 email{" "}
                 <strong className="text-on-surface">
-                  {STORE_SETTINGS.email}
+                  {settings.email}
                 </strong>{" "}
                 or call{" "}
                 <strong className="text-on-surface">
-                  {STORE_SETTINGS.phone}
+                  {settings.phone}
                 </strong>
                 .
               </p>

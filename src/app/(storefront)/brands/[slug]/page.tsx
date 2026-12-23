@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DEV_BRANDS } from "@/lib/data/dev-storefront";
 import {
-  DEV_BRANDS,
-  getBrandBySlug,
-  getProductsByBrandSlug,
-} from "@/lib/data/dev-storefront";
+  fetchStorefrontBrands,
+  fetchStorefrontProducts,
+} from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -22,7 +22,8 @@ export async function generateMetadata({
   params,
 }: BrandPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const brand = getBrandBySlug(slug);
+  const brands = await fetchStorefrontBrands();
+  const brand = brands.find((b) => b.slug === slug);
   if (!brand) {
     return buildPageMetadata({
       title: "Brand Not Found",
@@ -39,15 +40,20 @@ export async function generateMetadata({
 
 export default async function BrandDetailPage({ params }: BrandPageProps) {
   const { slug } = await params;
-  const brand = getBrandBySlug(slug);
+  const [brands, allProducts] = await Promise.all([
+    fetchStorefrontBrands(),
+    fetchStorefrontProducts(),
+  ]);
+
+  const brand = brands.find((b) => b.slug === slug);
   if (!brand) {
     notFound();
   }
 
-  const products = getProductsByBrandSlug(brand.slug);
-  const relatedBrands = DEV_BRANDS.filter(
-    (b) => b.slug !== brand.slug && b.isFeatured
-  ).slice(0, 10);
+  const products = allProducts.filter((p) => p.brandSlug === brand.slug);
+  const relatedBrands = brands
+    .filter((b) => b.slug !== brand.slug && b.isFeatured)
+    .slice(0, 10);
 
   return (
     <>

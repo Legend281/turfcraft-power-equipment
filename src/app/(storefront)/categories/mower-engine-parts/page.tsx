@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEV_PRODUCTS } from "@/lib/data/dev-storefront";
+import { fetchStorefrontProducts } from "@/lib/data/catalog-repository";
 import { PartsCatalogClient } from "@/components/storefront/parts-catalog-client";
 
 export const metadata: Metadata = {
@@ -8,9 +8,10 @@ export const metadata: Metadata = {
     "Shop genuine OEM mower deck rebuild kits, spindles, forged high-lift blades, Kevlar belts, Hydro-Gear transaxles, and Kohler & Vanguard crate replacement engines.",
 };
 
-export default function MowerEnginePartsPage() {
-  const partsProducts = DEV_PRODUCTS.filter(
-    (p) => p.categorySlug === "mower-engine-parts" && p.condition === "new"
+export default async function MowerEnginePartsPage() {
+  const allProducts = await fetchStorefrontProducts();
+  const partsProducts = allProducts.filter(
+    (p) => p.categoryHint !== "mower" && p.condition === "new"
   );
 
   return <PartsCatalogClient products={partsProducts} />;

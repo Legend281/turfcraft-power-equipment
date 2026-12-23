@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Truck,
 } from "lucide-react";
-import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
+import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -20,7 +20,9 @@ export const metadata = buildPageMetadata({
   path: "/shipping-returns",
 });
 
-export default function ShippingReturnsPage() {
+export default async function ShippingReturnsPage() {
+  const settings = await fetchStoreSettings();
+
   return (
     <>
       <JsonLd
@@ -73,7 +75,7 @@ export default function ShippingReturnsPage() {
             {
               icon: MapPin,
               title: "Local Showroom & Yard Pickup",
-              body: `Customers may select local pickup at ${STORE_SETTINGS.address} during checkout. Whole mowers are pre-delivery inspected, leveled, and ready to drive onto your trailer. Please pick up reserved local-pickup units within 7 business days unless alternative arrangements are confirmed with our counter.`,
+              body: `Customers may select local pickup at ${settings.address} during checkout. Whole mowers are pre-delivery inspected, leveled, and ready to drive onto your trailer. Please pick up reserved local-pickup units within 7 business days unless alternative arrangements are confirmed with our counter.`,
             },
             {
               icon: RotateCcw,
@@ -83,7 +85,7 @@ export default function ShippingReturnsPage() {
             {
               icon: Clock,
               title: "Need Order or Freight Assistance?",
-              body: `Call ${STORE_SETTINGS.phone} or email ${STORE_SETTINGS.email} with your order number for carrier updates, liftgate scheduling, or return authorizations.`,
+              body: `Call ${settings.phone} or email ${settings.email} with your order number for carrier updates, liftgate scheduling, or return authorizations.`,
             },
           ].map((sec) => {
             const Icon = sec.icon;

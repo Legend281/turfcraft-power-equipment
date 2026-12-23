@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight, Clock, Mail, MapPin, Phone, Truck } from "lucide-react";
-import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
+import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { SectionContainer } from "@/components/ui";
 import { ContactFormClient } from "@/components/storefront/contact-form-client";
@@ -13,7 +13,9 @@ export const metadata = buildPageMetadata({
   path: "/contact",
 });
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await fetchStoreSettings();
+
   return (
     <>
       {/* Dark Dealership Header */}
@@ -45,7 +47,7 @@ export default function ContactPage() {
               Direct Dealership &amp; Parts Desk Support
             </span>
             <h1 className="font-display text-display-md-mobile md:text-display-md text-surface">
-              Contact {STORE_SETTINGS.legalName}
+              Contact {settings.legalName}
             </h1>
             <p className="font-body text-body-lg text-on-charcoal/90">
               Need help identifying a part number, checking mower availability,
@@ -76,7 +78,7 @@ export default function ContactPage() {
                       Phone &amp; Counter Desk
                     </span>
                     <p className="font-title text-title-md text-on-surface tabular-nums">
-                      {STORE_SETTINGS.phone}
+                      {settings.phone}
                     </p>
                   </div>
                 </div>
@@ -90,7 +92,7 @@ export default function ContactPage() {
                       Email Support
                     </span>
                     <p className="font-title text-title-md text-on-surface break-all">
-                      {STORE_SETTINGS.email}
+                      {settings.email}
                     </p>
                   </div>
                 </div>
@@ -104,7 +106,7 @@ export default function ContactPage() {
                       Storefront &amp; Pickup Yard
                     </span>
                     <p className="font-body text-body-md text-on-surface">
-                      {STORE_SETTINGS.address}
+                      {settings.address}
                     </p>
                   </div>
                 </div>
@@ -118,7 +120,7 @@ export default function ContactPage() {
                       Operating Hours
                     </span>
                     <p className="font-body text-body-md text-on-surface">
-                      {STORE_SETTINGS.hours}
+                      {settings.hours}
                     </p>
                   </div>
                 </div>

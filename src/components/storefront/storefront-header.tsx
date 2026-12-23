@@ -59,7 +59,33 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
   },
 ];
 
-export function StorefrontHeader() {
+export interface HeaderStoreSettings {
+  legalName: string;
+  logoUrl: string;
+  phone: string;
+  announcementTag: string;
+  announcementMessage: string;
+  announcementActive?: boolean;
+  freeGroundThresholdCents?: number;
+}
+
+export function StorefrontHeader({
+  settings,
+}: {
+  settings?: HeaderStoreSettings;
+} = {}) {
+  const activeSettings = {
+    legalName: settings?.legalName ?? STORE_SETTINGS.legalName,
+    logoUrl: settings?.logoUrl ?? STORE_SETTINGS.logoUrl,
+    phone: settings?.phone ?? STORE_SETTINGS.phone,
+    announcementTag: settings?.announcementTag ?? STORE_SETTINGS.announcementTag,
+    announcementMessage:
+      settings?.announcementMessage ?? STORE_SETTINGS.announcementMessage,
+    announcementActive: settings?.announcementActive ?? true,
+    freeGroundThresholdCents:
+      settings?.freeGroundThresholdCents ??
+      STORE_SETTINGS.freeGroundThresholdCents,
+  };
   const pathname = usePathname();
   const router = useRouter();
   const { cartCount, wishlistIds, setMiniCartOpen, currentUser } = useStorefront();
@@ -121,43 +147,48 @@ export function StorefrontHeader() {
   return (
     <>
       {/* Slim Top Utility Strip */}
-      <div className="bg-charcoal text-on-charcoal border-b border-secondary">
-        <SectionContainer className="py-1.5 flex items-center justify-between gap-gutter-sm">
-          <p className="font-body text-body-sm text-on-charcoal truncate">
-            <span className="font-label text-label-sm text-accent uppercase mr-gutter-sm">
-              {STORE_SETTINGS.announcementTag}
-            </span>
-            <span className="hidden sm:inline">
-              {STORE_SETTINGS.announcementMessage}
-            </span>
-            <span className="sm:hidden">Free ground parts shipping over $99</span>
-          </p>
-          <div className="hidden md:flex items-center gap-gutter-lg font-body text-body-sm text-on-charcoal shrink-0">
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Phone className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-              {STORE_SETTINGS.phone}
-            </span>
-            <Link
-              href="/brands"
-              className="hover:text-accent transition-colors duration-state-change"
-            >
-              All Brands
-            </Link>
-            <Link
-              href="/order-tracking"
-              className="hover:text-accent transition-colors duration-state-change"
-            >
-              Order Tracking
-            </Link>
-            <Link
-              href="/contact"
-              className="hover:text-accent transition-colors duration-state-change"
-            >
-              Contact
-            </Link>
-          </div>
-        </SectionContainer>
-      </div>
+      {activeSettings.announcementActive && (
+        <div className="bg-charcoal text-on-charcoal border-b border-secondary">
+          <SectionContainer className="py-1.5 flex items-center justify-between gap-gutter-sm">
+            <p className="font-body text-body-sm text-on-charcoal truncate">
+              <span className="font-label text-label-sm text-accent uppercase mr-gutter-sm">
+                {activeSettings.announcementTag}
+              </span>
+              <span className="hidden sm:inline">
+                {activeSettings.announcementMessage}
+              </span>
+              <span className="sm:hidden">
+                Free ground parts shipping over $
+                {Math.round(activeSettings.freeGroundThresholdCents / 100)}
+              </span>
+            </p>
+            <div className="hidden md:flex items-center gap-gutter-lg font-body text-body-sm text-on-charcoal shrink-0">
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <Phone className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                {activeSettings.phone}
+              </span>
+              <Link
+                href="/brands"
+                className="hover:text-accent transition-colors duration-state-change"
+              >
+                All Brands
+              </Link>
+              <Link
+                href="/order-tracking"
+                className="hover:text-accent transition-colors duration-state-change"
+              >
+                Order Tracking
+              </Link>
+              <Link
+                href="/contact"
+                className="hover:text-accent transition-colors duration-state-change"
+              >
+                Contact
+              </Link>
+            </div>
+          </SectionContainer>
+        </div>
+      )}
 
       {/* Unified Single-Row Sticky Navbar */}
       <header
@@ -173,13 +204,13 @@ export function StorefrontHeader() {
             {/* Official TurfCraft Logo (Fixed clean size — zero scroll jump) */}
             <Link
               href="/"
-              aria-label={STORE_SETTINGS.legalName}
+              aria-label={activeSettings.legalName}
               className="flex items-center shrink-0 py-1"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={STORE_SETTINGS.logoUrl}
-                alt={STORE_SETTINGS.legalName}
+                src={activeSettings.logoUrl}
+                alt={activeSettings.legalName}
                 className="h-14 sm:h-[72px] lg:h-[82px] w-auto object-contain"
               />
             </Link>

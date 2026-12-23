@@ -1,20 +1,29 @@
 import type { MetadataRoute } from "next";
+import { getBrandsForDepartment } from "@/lib/data/dev-storefront";
 import {
-  DEV_BRANDS,
-  DEV_CATEGORIES,
-  DEV_PRODUCTS,
-  getBrandsForDepartment,
-} from "@/lib/data/dev-storefront";
-import { DEV_GUIDES } from "@/lib/data/dev-content";
+  fetchStorefrontBrands,
+  fetchStorefrontCategories,
+  fetchStorefrontGuides,
+  fetchStorefrontProducts,
+} from "@/lib/data/catalog-repository";
 import { getSiteUrl } from "@/lib/seo/metadata";
 
+export const dynamic = "force-dynamic";
+
 /**
- * Dynamic XML Sitemap for Google Search Console & Bing Webmaster Tools.
- * In Phase 4 this swaps seamlessly to live Supabase published catalog rows.
+ * Dynamic XML Sitemap synced directly with live Supabase published products,
+ * active brands, active categories, and published maintenance guides.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl();
   const now = new Date();
+
+  const [products, brands, categories, guides] = await Promise.all([
+    fetchStorefrontProducts(),
+    fetchStorefrontBrands(),
+    fetchStorefrontCategories(),
+    fetchStorefrontGuides(),
+  ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${baseUrl}/`, lastModified: now, changeFrequency: "daily", priority: 1.0 },
@@ -57,28 +66,28 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
   ];
 
-  const categoryRoutes: MetadataRoute.Sitemap = DEV_CATEGORIES.map((c) => ({
+  const categoryRoutes: MetadataRoute.Sitemap = categories.map((c) => ({
     url: `${baseUrl}/categories/${c.slug}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.85,
   }));
 
-  const brandRoutes: MetadataRoute.Sitemap = DEV_BRANDS.map((b) => ({
+  const brandRoutes: MetadataRoute.Sitemap = brands.map((b) => ({
     url: `${baseUrl}/brands/${b.slug}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.8,
   }));
 
-  const productRoutes: MetadataRoute.Sitemap = DEV_PRODUCTS.map((p) => ({
+  const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
     url: `${baseUrl}/products/${p.slug}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.8,
   }));
 
-  const guideRoutes: MetadataRoute.Sitemap = DEV_GUIDES.map((g) => ({
+  const guideRoutes: MetadataRoute.Sitemap = guides.map((g) => ({
     url: `${baseUrl}/guides/${g.slug}`,
     lastModified: new Date(g.publishedAt),
     changeFrequency: "monthly",

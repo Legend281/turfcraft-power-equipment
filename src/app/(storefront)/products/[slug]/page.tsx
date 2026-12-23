@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { DEV_PRODUCTS } from "@/lib/data/dev-storefront";
-import { fetchStorefrontProductBySlug } from "@/lib/data/catalog-repository";
+import {
+  fetchApprovedReviewsForProduct,
+  fetchStorefrontProductBySlug,
+} from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbSchema,
@@ -8,6 +11,7 @@ import {
 } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ProductDetailsClient } from "@/components/storefront/product-details-client";
+import { ProductReviewsSection } from "@/components/storefront/product-reviews-section";
 
 export async function generateStaticParams() {
   return DEV_PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -49,6 +53,8 @@ export default async function ProductDetailsPage({
     notFound();
   }
 
+  const approvedReviews = await fetchApprovedReviewsForProduct(product.id);
+
   return (
     <>
       <JsonLd data={buildProductSchema(product)} />
@@ -61,6 +67,11 @@ export default async function ProductDetailsPage({
         ])}
       />
       <ProductDetailsClient product={product} />
+      <ProductReviewsSection
+        productId={product.id}
+        productName={product.name}
+        initialReviews={approvedReviews}
+      />
     </>
   );
 }

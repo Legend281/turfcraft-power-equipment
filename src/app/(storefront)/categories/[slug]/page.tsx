@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DEV_CATEGORIES } from "@/lib/data/dev-storefront";
 import {
-  DEV_CATEGORIES,
-  getCategoryBySlug,
-  getProductsByCategorySlug,
-} from "@/lib/data/dev-storefront";
+  fetchStorefrontCategories,
+  fetchStorefrontProducts,
+} from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -22,7 +22,8 @@ export async function generateMetadata({
   params,
 }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const category = getCategoryBySlug(slug);
+  const categories = await fetchStorefrontCategories();
+  const category = categories.find((c) => c.slug === slug);
   if (!category) {
     return buildPageMetadata({
       title: "Category Not Found",
@@ -41,15 +42,22 @@ export default async function DynamicCategoryPage({
   params,
 }: CategoryPageProps) {
   const { slug } = await params;
-  const category = getCategoryBySlug(slug);
+  const [categories, allProducts] = await Promise.all([
+    fetchStorefrontCategories(),
+    fetchStorefrontProducts(),
+  ]);
+  const category = categories.find((c) => c.slug === slug);
   if (!category) {
     notFound();
   }
 
-  const siblingCategories = DEV_CATEGORIES.filter(
+  const siblingCategories = categories.filter(
     (c) => c.group === category.group
   );
-  const products = getProductsByCategorySlug(category.slug);
+  const products = allProducts.filter(
+    (p) =>
+      p.subcategorySlug === category.slug || p.categorySlug === category.slug
+  );
 
   return (
     <>

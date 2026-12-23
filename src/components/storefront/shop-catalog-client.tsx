@@ -18,6 +18,8 @@ import {
   DEV_BRANDS,
   DEV_PRODUCTS,
   getEffectivePriceCents,
+  type StorefrontBrand,
+  type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
 import { cn, normalizePartNumber } from "@/lib/utils";
 import { SectionContainer } from "@/components/ui";
@@ -96,7 +98,13 @@ function FilterAccordion({
   );
 }
 
-export function ShopCatalogClient() {
+export function ShopCatalogClient({
+  products = DEV_PRODUCTS,
+  brands = DEV_BRANDS,
+}: {
+  products?: StorefrontProduct[];
+  brands?: StorefrontBrand[];
+} = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -341,7 +349,7 @@ export function ShopCatalogClient() {
   );
 
   const filteredProducts = React.useMemo(() => {
-    const list = DEV_PRODUCTS.filter((p) => matchesFilters(p));
+    const list = products.filter((p) => matchesFilters(p));
     return [...list].sort((a, b) => {
       if (sortBy === "price-asc") {
         return getEffectivePriceCents(a) - getEffectivePriceCents(b);
@@ -359,7 +367,7 @@ export function ShopCatalogClient() {
       }
       return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
     });
-  }, [matchesFilters, sortBy]);
+  }, [matchesFilters, sortBy, products]);
 
   // Snappy staggered product ripple on initial load, filter change, sort, or Grid/List switch
   const resultSignature = React.useMemo(
@@ -411,47 +419,47 @@ export function ShopCatalogClient() {
   // Live dynamic facet counts
   const categoryCounts = React.useMemo(() => {
     const counts: Record<string, number> = { all: 0 };
-    DEV_PRODUCTS.forEach((p) => {
+    products.forEach((p) => {
       if (!matchesFilters(p, "category")) return;
       counts.all = (counts.all ?? 0) + 1;
       counts[p.categorySlug] = (counts[p.categorySlug] ?? 0) + 1;
     });
     return counts;
-  }, [matchesFilters]);
+  }, [matchesFilters, products]);
 
   const brandCounts = React.useMemo(() => {
     const counts: Record<string, number> = {};
-    DEV_PRODUCTS.forEach((p) => {
+    products.forEach((p) => {
       if (!matchesFilters(p, "brand")) return;
       counts[p.brandSlug] = (counts[p.brandSlug] ?? 0) + 1;
     });
     return counts;
-  }, [matchesFilters]);
+  }, [matchesFilters, products]);
 
   const conditionCounts = React.useMemo(() => {
     const counts: Record<string, number> = { all: 0 };
-    DEV_PRODUCTS.forEach((p) => {
+    products.forEach((p) => {
       if (!matchesFilters(p, "condition")) return;
       counts.all = (counts.all ?? 0) + 1;
       counts[p.condition] = (counts[p.condition] ?? 0) + 1;
     });
     return counts;
-  }, [matchesFilters]);
+  }, [matchesFilters, products]);
 
   const fulfillmentCounts = React.useMemo(() => {
     const counts: Record<string, number> = { all: 0 };
-    DEV_PRODUCTS.forEach((p) => {
+    products.forEach((p) => {
       if (!matchesFilters(p, "fulfillment")) return;
       counts.all = (counts.all ?? 0) + 1;
       counts[p.shippingClass] = (counts[p.shippingClass] ?? 0) + 1;
     });
     return counts;
-  }, [matchesFilters]);
+  }, [matchesFilters, products]);
 
   const sidebarBrands = React.useMemo(
     () =>
-      DEV_BRANDS.filter((b) => DEV_PRODUCTS.some((p) => p.brandSlug === b.slug)),
-    []
+      brands.filter((b) => products.some((p) => p.brandSlug === b.slug)),
+    [brands, products]
   );
 
   const activeFilterCount =
@@ -929,7 +937,7 @@ export function ShopCatalogClient() {
                       className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm"
                     >
                       <span>
-                        {DEV_BRANDS.find((b) => b.slug === slug)?.name ?? slug}
+                        {brands.find((b) => b.slug === slug)?.name ?? slug}
                       </span>
                       <X className="w-3.5 h-3.5" />
                     </button>

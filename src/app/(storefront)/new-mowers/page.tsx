@@ -1,4 +1,8 @@
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  fetchStorefrontDepartmentBrands,
+  fetchStorefrontDepartmentProducts,
+} from "@/lib/data/catalog-repository";
 import { DepartmentHero } from "@/components/storefront/department-hero";
 import { DepartmentBrandDirectory } from "@/components/storefront/department-brand-directory";
 
@@ -9,11 +13,20 @@ export const metadata = buildPageMetadata({
   path: "/new-mowers",
 });
 
-export default function NewMowersPage() {
+export default async function NewMowersPage() {
+  const [liveBrands, liveProducts] = await Promise.all([
+    fetchStorefrontDepartmentBrands("new-mowers"),
+    fetchStorefrontDepartmentProducts("new-mowers"),
+  ]);
+
   return (
     <>
       <DepartmentHero department="new-mowers" />
-      <DepartmentBrandDirectory department="new-mowers" />
+      <DepartmentBrandDirectory
+        department="new-mowers"
+        liveBrands={liveBrands}
+        liveProducts={liveProducts}
+      />
     </>
   );
 }

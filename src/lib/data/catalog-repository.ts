@@ -17,6 +17,12 @@ import {
   type StorefrontJunkyardUnit,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
+import {
+  DEV_FAQS,
+  DEV_GUIDES,
+  type StorefrontFaq,
+  type StorefrontGuide,
+} from "@/lib/data/dev-content";
 import { normalizePartNumber } from "@/lib/utils";
 
 const ENGINE_BRAND_SLUGS = new Set([
@@ -429,9 +435,30 @@ export async function searchStorefrontCatalog(params: {
   return params.limit ? matched.slice(0, params.limit) : matched;
 }
 
-export async function fetchStoreSettings() {
+export interface LiveStoreSettings {
+  storeName: string;
+  legalName: string;
+  tagline: string;
+  logoUrl: string;
+  address: string;
+  phone: string;
+  email: string;
+  hours: string;
+  announcementTag: string;
+  announcementMessage: string;
+  announcementActive: boolean;
+  freeGroundThresholdCents: number;
+  taxRateBps: number;
+}
+
+export async function fetchStoreSettings(): Promise<LiveStoreSettings> {
+  const fallback: LiveStoreSettings = {
+    ...STORE_SETTINGS,
+    tagline: STORE_SETTINGS.announcementTag,
+    announcementActive: true,
+  };
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return STORE_SETTINGS;
+  if (!supabase) return fallback;
 
   try {
     const { data } = await supabase
@@ -440,25 +467,238 @@ export async function fetchStoreSettings() {
       .eq("id", 1)
       .maybeSingle();
 
-    if (!data) return STORE_SETTINGS;
+    if (!data) return fallback;
 
     return {
-      ...STORE_SETTINGS,
-      storeName: data.store_name || STORE_SETTINGS.storeName,
-      legalName: data.store_name || STORE_SETTINGS.legalName,
-      logoUrl: data.logo_url || STORE_SETTINGS.logoUrl,
-      address: data.address_line || STORE_SETTINGS.address,
-      phone: data.support_phone || STORE_SETTINGS.phone,
-      email: data.support_email || STORE_SETTINGS.email,
-      hours: data.operating_hours || STORE_SETTINGS.hours,
-      announcementTag: data.announcement_tag || STORE_SETTINGS.announcementTag,
+      ...fallback,
+      storeName: data.store_name || fallback.storeName,
+      legalName: data.store_name || fallback.legalName,
+      tagline: data.tagline || fallback.tagline,
+      logoUrl: data.logo_url || fallback.logoUrl,
+      address: data.address_line || fallback.address,
+      phone: data.support_phone || fallback.phone,
+      email: data.support_email || fallback.email,
+      hours: data.operating_hours || fallback.hours,
+      announcementTag: data.announcement_tag || fallback.announcementTag,
       announcementMessage:
-        data.announcement_message || STORE_SETTINGS.announcementMessage,
+        data.announcement_message || fallback.announcementMessage,
+      announcementActive: data.announcement_active,
       freeGroundThresholdCents: Number(data.free_ground_threshold_cents),
       taxRateBps: Number(data.default_tax_rate_bps),
     };
   } catch {
-    return STORE_SETTINGS;
+    return fallback;
+  }
+}
+
+export async function fetchStorefrontCategories(): Promise<StorefrontCategory[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return DEV_CATEGORIES;
+
+  try {
+    const { data, error } = await supabase
+      .from("categories")
+      .select("id, name, slug, description, image_url, parent_id")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+
+    if (error || !data || data.length === 0) return DEV_CATEGORIES;
+
+    const devBySlug = new Map(DEV_CATEGORIES.map((c) => [c.slug, c]));
+    return data.map((c): StorefrontCategory => {
+      const dev = devBySlug.get(c.slug);
+      const isMower =
+        c.slug.includes("mower") && !c.slug.includes("part");
+      const isAcc =
+        c.slug.includes("tire") ||
+        c.slug.includes("batter") ||
+        c.slug.includes("attach");
+      const group: StorefrontCategory["group"] =
+        dev?.group ?? (isMower ? "mowers" : isAcc ? "accessories" : "parts");
+      return {
+        slug: c.slug,
+        name: c.name,
+        group,
+        parentLabel:
+          dev?.parentLabel ??
+          (group === "mowers"
+            ? "New Mowers"
+            : group === "accessories"
+              ? "Shop All"
+              : "New Parts"),
+        parentHref:
+          dev?.parentHref ??
+          (group === "mowers"
+            ? "/new-mowers"
+            : group === "accessories"
+              ? "/shop"
+              : "/new-parts"),
+        tagline: dev?.tagline ?? `Shop ${c.name} at TurfCraft Power Equipment`,
+        description:
+          c.description ??
+          dev?.description ??
+          `Browse genuine ${c.name} in stock and ready to ship from TurfCraft Power Equipment.`,
+        bannerImage:
+          c.image_url ??
+          dev?.bannerImage ??
+          "/images/banners/parts-hero-bench.jpg",
+      };
+    });
+  } catch {
+    return DEV_CATEGORIES;
+  }
+}
+
+function mapFaqGroup(raw: string): StorefrontFaq["group"] {
+  const lower = raw.toLowerCase();
+  if (lower.includes("freight") || lower.includes("ship") || lower.includes("mower")) {
+    return "Mowers & Freight";
+  }
+  if (lower.includes("used") || lower.includes("warranty") || lower.includes("fleet")) {
+    return "Used Fleet & Warranty";
+  }
+  if (lower.includes("order") || lower.includes("return") || lower.includes("pay")) {
+    return "Orders & Returns";
+  }
+  return "Parts & Fitment";
+}
+
+export async function fetchStorefrontFaqs(): Promise<StorefrontFaq[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return DEV_FAQS;
+
+  try {
+    const { data, error } = await supabase
+      .from("faqs")
+      .select("id, category, question, answer")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+
+    if (error || !data || data.length === 0) return DEV_FAQS;
+
+    return data.map((row) => ({
+      id: row.id,
+      group: mapFaqGroup(row.category),
+      question: row.question,
+      answer: row.answer,
+    }));
+  } catch {
+    return DEV_FAQS;
+  }
+}
+
+function parseMarkdownToSections(contentMd: string): StorefrontGuide["sections"] {
+  const blocks = contentMd
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+  if (blocks.length === 0) {
+    return [{ heading: "Overview", body: contentMd }];
+  }
+  const sections: StorefrontGuide["sections"] = [];
+  let currentHeading = "Guide Overview";
+  let currentBody: string[] = [];
+
+  for (const block of blocks) {
+    if (block.startsWith("#")) {
+      if (currentBody.length > 0) {
+        sections.push({ heading: currentHeading, body: currentBody.join("\n\n") });
+        currentBody = [];
+      }
+      currentHeading = block.replace(/^#+\s*/, "").trim();
+    } else {
+      currentBody.push(block);
+    }
+  }
+  if (currentBody.length > 0) {
+    sections.push({ heading: currentHeading, body: currentBody.join("\n\n") });
+  }
+  return sections.length > 0 ? sections : [{ heading: "Overview", body: contentMd }];
+}
+
+export async function fetchStorefrontGuides(): Promise<StorefrontGuide[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return DEV_GUIDES;
+
+  try {
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .select("*")
+      .eq("status", "published")
+      .order("published_at", { ascending: false });
+
+    if (error || !data || data.length === 0) return DEV_GUIDES;
+
+    const liveGuides: StorefrontGuide[] = data.map((post) => {
+      const words = post.content_md.split(/\s+/).length;
+      const mins = Math.max(2, Math.ceil(words / 200));
+      return {
+        slug: post.slug,
+        title: post.title,
+        category: post.category,
+        readTime: `${mins} min read`,
+        publishedAt: (post.published_at ?? post.created_at).slice(0, 10),
+        authorName: post.author_name,
+        excerpt: post.excerpt ?? post.content_md.slice(0, 180),
+        imageUrl: post.cover_image_url ?? "/images/banners/parts-hero-bench.jpg",
+        sections: parseMarkdownToSections(post.content_md),
+        relatedCategoryHref: "/shop",
+        relatedCategoryLabel: "Shop Equipment & OEM Parts",
+      };
+    });
+
+    const liveSlugs = new Set(liveGuides.map((g) => g.slug));
+    return [...liveGuides, ...DEV_GUIDES.filter((g) => !liveSlugs.has(g.slug))];
+  } catch {
+    return DEV_GUIDES;
+  }
+}
+
+export async function fetchStorefrontGuideBySlug(
+  slug: string
+): Promise<StorefrontGuide | null> {
+  const all = await fetchStorefrontGuides();
+  return all.find((g) => g.slug === slug) ?? null;
+}
+
+export interface LiveProductReview {
+  id: string;
+  authorName: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  isVerifiedPurchase: boolean;
+  createdAt: string;
+}
+
+export async function fetchApprovedReviewsForProduct(
+  productId: string
+): Promise<LiveProductReview[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return [];
+
+  try {
+    const { data } = await supabase
+      .from("reviews")
+      .select(
+        "id, author_name, rating, title, body, is_verified_purchase, created_at"
+      )
+      .eq("product_id", productId)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(50);
+
+    return (data ?? []).map((r) => ({
+      id: r.id,
+      authorName: r.author_name,
+      rating: r.rating,
+      title: r.title,
+      body: r.body,
+      isVerifiedPurchase: r.is_verified_purchase,
+      createdAt: r.created_at,
+    }));
+  } catch {
+    return [];
   }
 }
 

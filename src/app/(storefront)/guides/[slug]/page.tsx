@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Clock } from "lucide-react";
-import { DEV_GUIDES, getGuideBySlug } from "@/lib/data/dev-content";
+import { DEV_GUIDES } from "@/lib/data/dev-content";
+import {
+  fetchStorefrontGuideBySlug,
+  fetchStorefrontGuides,
+} from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildArticleSchema,
@@ -23,7 +27,7 @@ export async function generateMetadata({
   params,
 }: GuidePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const guide = getGuideBySlug(slug);
+  const guide = await fetchStorefrontGuideBySlug(slug);
   if (!guide) {
     return buildPageMetadata({
       title: "Guide Not Found",
@@ -42,10 +46,13 @@ export async function generateMetadata({
 
 export default async function GuideDetailPage({ params }: GuidePageProps) {
   const { slug } = await params;
-  const guide = getGuideBySlug(slug);
+  const [guide, allGuides] = await Promise.all([
+    fetchStorefrontGuideBySlug(slug),
+    fetchStorefrontGuides(),
+  ]);
   if (!guide) notFound();
 
-  const relatedGuides = DEV_GUIDES.filter((g) => g.slug !== guide.slug).slice(
+  const relatedGuides = allGuides.filter((g) => g.slug !== guide.slug).slice(
     0,
     2
   );

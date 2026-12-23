@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, ChevronRight, Clock } from "lucide-react";
-import { DEV_GUIDES } from "@/lib/data/dev-content";
+import { fetchStorefrontGuides } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -13,7 +13,9 @@ export const metadata = buildPageMetadata({
   path: "/guides",
 });
 
-export default function GuidesIndexPage() {
+export default async function GuidesIndexPage() {
+  const guides = await fetchStorefrontGuides();
+
   return (
     <>
       <JsonLd
@@ -56,7 +58,7 @@ export default function GuidesIndexPage() {
       <section className="py-gutter-xl lg:py-section-sm">
         <SectionContainer>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
-            {DEV_GUIDES.map((guide) => (
+            {guides.map((guide) => (
               <article
                 key={guide.slug}
                 className="group bg-surface border border-outline-variant rounded-md overflow-hidden flex flex-col hover:border-primary transition-colors"
