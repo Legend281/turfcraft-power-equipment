@@ -6,6 +6,7 @@ import {
   requireAdminApi,
 } from "@/lib/admin/server";
 import { slugify } from "@/lib/utils";
+import type { Database } from "@/types/database";
 
 const brandSchema = z.object({
   kind: z.literal("brand"),
@@ -35,6 +36,13 @@ const categorySchema = z.object({
   sortOrder: z.number().int().default(0),
   seoTitle: z.string().trim().max(160).optional().nullable(),
   seoDescription: z.string().trim().max(320).optional().nullable(),
+});
+
+const quickToggleSchema = z.object({
+  kind: z.enum(["brand", "category"]),
+  id: z.string().uuid(),
+  isActive: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
 });
 
 const taxonomyWriteSchema = z.discriminatedUnion("kind", [
@@ -77,7 +85,12 @@ export async function POST(request: NextRequest) {
 
       if (error || !data) {
         return NextResponse.json(
-          { error: error?.message ?? "Failed to create brand." },
+          {
+            error:
+              error?.code === "23505"
+                ? "A brand with that name or URL slug already exists."
+                : error?.message ?? "Failed to create brand.",
+          },
           { status: error?.code === "23505" ? 409 : 400 }
         );
       }
@@ -112,7 +125,12 @@ export async function POST(request: NextRequest) {
 
     if (error || !data) {
       return NextResponse.json(
-        { error: error?.message ?? "Failed to create category." },
+        {
+          error:
+            error?.code === "23505"
+              ? "A category with that name or URL slug already exists."
+              : error?.message ?? "Failed to create category.",
+        },
         { status: error?.code === "23505" ? 409 : 400 }
       );
     }
@@ -134,34 +152,115 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const { session, db } = await requireAdminApi("taxonomy.write");
-    const parsed = taxonomyWriteSchema.safeParse(await request.json());
+    const rawBody = (await request.json()) as Record<string, unknown>;
 
+    // Lightweight 1-click toggle for isActive / isFeatured
+    if (!("name" in rawBody)) {
+      const quick = quickToggleSchema.safeParse(rawBody);
+      if (!quick.success) {
+        return NextResponse.json(
+          { error: "Valid kind, id, and toggle flag are required." },
+          { status: 400 }
+        );
+      }
+
+      const { kind, id, isActive, isFeatured } = quick.data;
+      const patch: { is_active?: boolean; is_featured?: boolean } = {};
+      if (isActive !== undefined) patch.is_active = isActive;
+      if (isFeatured !== undefined) patch.is_featured = isFeatured;
+
+      if (Object.keys(patch).length === 0) {
+        return NextResponse.json(
+          { error: "No toggle field provided." },
+          { status: 400 }
+        );
+      }
+
+      if (kind === "brand") {
+        const { data, error } = await db
+          .from("brands")
+          .update(patch)
+          .eq("id", id)
+          .select("*")
+          .single();
+
+        if (error || !data) {
+          return NextResponse.json(
+            { error: error?.message ?? "Failed to update brand." },
+            { status: 400 }
+          );
+        }
+
+        await recordAuditLog({
+          actorId: session.userId,
+          action: "brand.toggle",
+          entityType: "brand",
+          entityId: data.id,
+          metadata: patch,
+        });
+
+        return NextResponse.json({ item: data });
+      }
+
+      const { data, error } = await db
+        .from("categories")
+        .update(patch)
+        .eq("id", id)
+        .select("*")
+        .single();
+
+      if (error || !data) {
+        return NextResponse.json(
+          { error: error?.message ?? "Failed to update category." },
+          { status: 400 }
+        );
+      }
+
+      await recordAuditLog({
+        actorId: session.userId,
+        action: "category.toggle",
+        entityType: "category",
+        entityId: data.id,
+        metadata: patch,
+      });
+
+      return NextResponse.json({ item: data });
+    }
+
+    const parsed = taxonomyWriteSchema.safeParse(rawBody);
     if (!parsed.success || !parsed.data.id) {
       return NextResponse.json(
-        { error: "Valid id and fields are required for update." },
+        {
+          error: parsed.success
+            ? "Valid id is required for update."
+            : parsed.error.issues[0]?.message ?? "Invalid taxonomy data.",
+        },
         { status: 400 }
       );
     }
 
     const input = parsed.data;
+    const itemId = input.id;
     const resolvedSlug = input.slug ? slugify(input.slug) : slugify(input.name);
 
     if (input.kind === "brand") {
+      const brandUpdate: Database["public"]["Tables"]["brands"]["Update"] = {
+        name: input.name,
+        slug: resolvedSlug,
+        logo_url: input.logoUrl || null,
+        description: input.description || null,
+        website_url: input.websiteUrl || null,
+        is_featured: input.isFeatured,
+        is_active: input.isActive,
+        sort_order: input.sortOrder,
+        seo_title: input.seoTitle || null,
+        seo_description: input.seoDescription || null,
+      };
+
       const { data, error } = await db
         .from("brands")
-        .update({
-          name: input.name,
-          slug: resolvedSlug,
-          logo_url: input.logoUrl || null,
-          description: input.description || null,
-          website_url: input.websiteUrl || null,
-          is_featured: input.isFeatured,
-          is_active: input.isActive,
-          sort_order: input.sortOrder,
-          seo_title: input.seoTitle || null,
-          seo_description: input.seoDescription || null,
-        })
-        .eq("id", input.id!)
+        .update(brandUpdate)
+        .eq("id", itemId!)
         .select("*")
         .single();
 
@@ -183,21 +282,23 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ item: data });
     }
 
+    const catUpdate: Database["public"]["Tables"]["categories"]["Update"] = {
+      parent_id: input.parentId === itemId ? null : input.parentId || null,
+      name: input.name,
+      slug: resolvedSlug,
+      description: input.description || null,
+      image_url: input.imageUrl || null,
+      is_featured: input.isFeatured,
+      is_active: input.isActive,
+      sort_order: input.sortOrder,
+      seo_title: input.seoTitle || null,
+      seo_description: input.seoDescription || null,
+    };
+
     const { data, error } = await db
       .from("categories")
-      .update({
-        parent_id: input.parentId === input.id ? null : input.parentId || null,
-        name: input.name,
-        slug: resolvedSlug,
-        description: input.description || null,
-        image_url: input.imageUrl || null,
-        is_featured: input.isFeatured,
-        is_active: input.isActive,
-        sort_order: input.sortOrder,
-        seo_title: input.seoTitle || null,
-        seo_description: input.seoDescription || null,
-      })
-      .eq("id", input.id!)
+      .update(catUpdate)
+      .eq("id", itemId!)
       .select("*")
       .single();
 
