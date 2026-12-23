@@ -12,7 +12,12 @@ const adjustInventorySchema = z.object({
   movementType: z
     .enum(["manual_adjustment", "purchase_order", "order_cancel_restock"])
     .default("manual_adjustment"),
-  reason: z.string().trim().min(2, "Reason is required.").max(240),
+  reason: z
+    .string()
+    .trim()
+    .min(2, "Reason is required.")
+    .max(240)
+    .default("Quick stock adjustment"),
   reorderPoint: z.number().int().min(0).optional(),
   warehouseBin: z.string().trim().max(80).optional().nullable(),
 });
@@ -55,7 +60,7 @@ export async function POST(request: NextRequest) {
     } else {
       const { data: current, error: fetchError } = await db
         .from("inventory")
-        .select("quantity_on_hand")
+        .select("quantity_on_hand, reorder_point")
         .eq("product_id", productId)
         .maybeSingle();
 
@@ -68,7 +73,7 @@ export async function POST(request: NextRequest) {
       if (newQuantity < 0) {
         return NextResponse.json(
           {
-            error: `Insufficient stock: current quantity (${currentQty}) cannot drop below 0.`,
+            error: `Stock cannot drop below 0 (currently ${currentQty} on hand).`,
           },
           { status: 400 }
         );
@@ -121,6 +126,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       productId,
       quantityOnHand: newQuantity,
+      reorderPoint: reorderPoint ?? undefined,
+      movement:
+        delta !== 0
+          ? {
+              id: `live-${Date.now()}`,
+              delta,
+              quantityAfter: newQuantity,
+              movementType,
+              reason,
+              createdAt: new Date().toISOString(),
+            }
+          : null,
     });
   } catch (error) {
     return handleAdminApiError(error);
