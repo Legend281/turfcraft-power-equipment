@@ -17,7 +17,7 @@ export default async function AdminReviewsPage() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(100),
-    db.from("products").select("id, name, sku"),
+    db.from("products").select("id, name, sku, slug"),
   ]);
 
   const prodMap = new Map((productsRes.data ?? []).map((p) => [p.id, p]));
@@ -27,6 +27,7 @@ export default async function AdminReviewsPage() {
       id: r.id,
       productName: prod?.name ?? "Product",
       productSku: prod?.sku ?? "—",
+      productSlug: prod?.slug ?? null,
       authorName: r.author_name,
       rating: r.rating,
       title: r.title,

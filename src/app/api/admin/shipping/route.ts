@@ -125,7 +125,41 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const { session, db } = await requireAdminApi("shipping.write");
-    const parsed = shippingWriteSchema.safeParse(await request.json());
+    const rawBody = (await request.json()) as Record<string, unknown>;
+
+    // Lightweight 1-click Active / Disabled toggle for shipping methods
+    if (
+      rawBody.kind === "method" &&
+      typeof rawBody.id === "string" &&
+      typeof rawBody.isActive === "boolean" &&
+      !("name" in rawBody)
+    ) {
+      const { data, error } = await db
+        .from("shipping_methods")
+        .update({ is_active: rawBody.isActive })
+        .eq("id", rawBody.id)
+        .select("*")
+        .single();
+
+      if (error || !data) {
+        return NextResponse.json(
+          { error: error?.message ?? "Failed to toggle method status." },
+          { status: 400 }
+        );
+      }
+
+      await recordAuditLog({
+        actorId: session.userId,
+        action: "shipping_method.toggle",
+        entityType: "shipping_method",
+        entityId: data.id,
+        metadata: { isActive: data.is_active },
+      });
+
+      return NextResponse.json({ item: data });
+    }
+
+    const parsed = shippingWriteSchema.safeParse(rawBody);
 
     if (!parsed.success || !parsed.data.id) {
       return NextResponse.json(
