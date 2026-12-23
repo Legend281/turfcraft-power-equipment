@@ -6,6 +6,7 @@ import {
   requireAdminApi,
 } from "@/lib/admin/server";
 import { slugify } from "@/lib/utils";
+import type { Database } from "@/types/database";
 
 const junkyardUnitSchema = z.object({
   id: z.string().uuid().optional(),
@@ -18,7 +19,7 @@ const junkyardUnitSchema = z.object({
   deckSize: z.string().trim().min(1).max(60),
   engineInfo: z.string().trim().min(2).max(160),
   donorReason: z.string().trim().min(3).max(500),
-  yardRow: z.string().trim().max(80).default("Row A · Yard Intake"),
+  yardRow: z.string().trim().max(80).optional().default("Main Yard"),
   goodParts: z.array(z.string().trim().min(1)).default([]),
   wholeChassisPriceCents: z.number().int().min(0).nullable().optional(),
   imageUrl: z
@@ -26,6 +27,11 @@ const junkyardUnitSchema = z.object({
     .trim()
     .default("/images/banners/junkyard-hero-yard.jpg"),
   status: z.enum(["active", "sold", "archived"]).default("active"),
+});
+
+const quickStatusPatchSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["active", "sold", "archived"]),
 });
 
 export async function POST(request: NextRequest) {
@@ -61,7 +67,7 @@ export async function POST(request: NextRequest) {
         deck_size: d.deckSize,
         engine_info: d.engineInfo,
         donor_reason: d.donorReason,
-        yard_row: d.yardRow,
+        yard_row: d.yardRow?.trim() || "Main Yard",
         good_parts: d.goodParts,
         whole_chassis_price_cents: d.wholeChassisPriceCents ?? null,
         image_url: d.imageUrl || "/images/banners/junkyard-hero-yard.jpg",
@@ -99,16 +105,60 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const { session, db } = await requireAdminApi("products.write");
-    const parsed = junkyardUnitSchema.safeParse(await request.json());
+    const rawBody = (await request.json()) as Record<string, unknown>;
 
+    // Support lightweight 1-click status toggles ({ id, status })
+    if (Object.keys(rawBody).length === 2 && "id" in rawBody && "status" in rawBody) {
+      const quick = quickStatusPatchSchema.safeParse(rawBody);
+      if (!quick.success) {
+        return NextResponse.json(
+          { error: "Valid unit id and status are required." },
+          { status: 400 }
+        );
+      }
+      const { data, error } = await db
+        .from("junkyard_units")
+        .update({ status: quick.data.status })
+        .eq("id", quick.data.id)
+        .select("*")
+        .single();
+
+      if (error || !data) {
+        return NextResponse.json(
+          { error: error?.message ?? "Failed to update donor status." },
+          { status: 400 }
+        );
+      }
+
+      await recordAuditLog({
+        actorId: session.userId,
+        action: "junkyard_unit.status",
+        entityType: "junkyard_unit",
+        entityId: data.id,
+        metadata: {
+          yardStockNumber: data.yard_stock_number,
+          status: data.status,
+        },
+      });
+
+      return NextResponse.json({ unit: data });
+    }
+
+    const parsed = junkyardUnitSchema.safeParse(rawBody);
     if (!parsed.success || !parsed.data.id) {
       return NextResponse.json(
-        { error: "Valid unit id and fields are required." },
+        {
+          error:
+            parsed.success
+              ? "Valid unit id is required."
+              : parsed.error.issues[0]?.message ?? "Invalid donor unit data.",
+        },
         { status: 400 }
       );
     }
 
     const d = parsed.data;
+    const unitId = d.id;
     const brandSlug = d.brandSlug ? slugify(d.brandSlug) : slugify(d.brandName);
     const { data: brandRow } = await db
       .from("brands")
@@ -116,26 +166,28 @@ export async function PATCH(request: NextRequest) {
       .eq("slug", brandSlug)
       .maybeSingle();
 
+    const updatePayload: Database["public"]["Tables"]["junkyard_units"]["Update"] = {
+      yard_stock_number: d.yardStockNumber.toUpperCase(),
+      year: d.year,
+      brand_id: brandRow?.id ?? null,
+      brand_name_snapshot: d.brandName,
+      brand_slug_snapshot: brandSlug,
+      model: d.model,
+      equipment_type: d.equipmentType,
+      deck_size: d.deckSize,
+      engine_info: d.engineInfo,
+      donor_reason: d.donorReason,
+      yard_row: d.yardRow?.trim() || "Main Yard",
+      good_parts: d.goodParts,
+      whole_chassis_price_cents: d.wholeChassisPriceCents ?? null,
+      image_url: d.imageUrl || "/images/banners/junkyard-hero-yard.jpg",
+      status: d.status,
+    };
+
     const { data, error } = await db
       .from("junkyard_units")
-      .update({
-        yard_stock_number: d.yardStockNumber.toUpperCase(),
-        year: d.year,
-        brand_id: brandRow?.id ?? null,
-        brand_name_snapshot: d.brandName,
-        brand_slug_snapshot: brandSlug,
-        model: d.model,
-        equipment_type: d.equipmentType,
-        deck_size: d.deckSize,
-        engine_info: d.engineInfo,
-        donor_reason: d.donorReason,
-        yard_row: d.yardRow,
-        good_parts: d.goodParts,
-        whole_chassis_price_cents: d.wholeChassisPriceCents ?? null,
-        image_url: d.imageUrl || "/images/banners/junkyard-hero-yard.jpg",
-        status: d.status,
-      })
-      .eq("id", d.id!)
+      .update(updatePayload)
+      .eq("id", unitId!)
       .select("*")
       .single();
 
