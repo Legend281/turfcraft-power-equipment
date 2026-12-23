@@ -65,7 +65,7 @@ interface OverviewDashboardClientProps {
   activeBrandsCount: number;
   publishedProductsCount: number;
   totalProductsCount: number;
-  retailStockValueCents: number;
+  totalUnitsInStock: number;
   customersCount: number;
   departments: OverviewDepartmentMetric[];
   orders: OverviewOrderItem[];
@@ -79,7 +79,7 @@ export function OverviewDashboardClient({
   activeBrandsCount,
   publishedProductsCount,
   totalProductsCount,
-  retailStockValueCents,
+  totalUnitsInStock,
   customersCount,
   departments,
   orders,
@@ -285,15 +285,20 @@ export function OverviewDashboardClient({
         >
           <div className="flex items-center justify-between">
             <span className="font-body text-[12.5px] font-medium text-on-surface-variant">
-              Inventory Value (Retail)
+              Products in Inventory
             </span>
             <Package className="h-4 w-4 text-primary/70" />
           </div>
-          <div className="font-headline text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface">
-            {formatMoney(retailStockValueCents)}
+          <div className="flex items-baseline gap-2.5">
+            <span className="font-headline text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-on-surface">
+              {totalProductsCount}
+            </span>
+            <span className="font-mono text-[12px] text-on-surface-variant tabular-nums">
+              ({totalUnitsInStock} units)
+            </span>
           </div>
           <span className="font-body text-[12px] text-on-surface-variant">
-            {publishedProductsCount}/{totalProductsCount} published ·{" "}
+            {publishedProductsCount} published ·{" "}
             <span
               className={
                 lowStockItems.length > 0

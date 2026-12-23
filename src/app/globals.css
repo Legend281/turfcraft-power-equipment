@@ -116,4 +116,27 @@
       box-shadow: 0 10px 26px rgba(23, 63, 43, 0.09);
     }
   }
+
+  /* Sleek ultra-slim scrollbar for dark Admin Console sidebar */
+  .admin-sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(165, 199, 106, 0.25) transparent;
+  }
+
+  .admin-sidebar-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .admin-sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .admin-sidebar-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-radius: 9999px;
+  }
+
+  .admin-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(165, 199, 106, 0.42);
+  }
 }

@@ -129,12 +129,11 @@ export default async function AdminOverviewPage() {
     usedParts: { count: 0, stock: 0 },
   };
 
-  let retailStockValueCents = 0;
+  let totalUnitsInStock = 0;
 
   for (const p of products) {
     const qty = invByProductId.get(p.id)?.quantity_on_hand ?? 0;
-    const effPrice = p.sale_price_cents ?? p.price_cents;
-    retailStockValueCents += qty * effPrice;
+    totalUnitsInStock += qty;
 
     if (p.status !== "published") continue;
 
@@ -272,7 +271,7 @@ export default async function AdminOverviewPage() {
       activeBrandsCount={brandsRes.count ?? 0}
       publishedProductsCount={publishedProducts.length}
       totalProductsCount={products.length}
-      retailStockValueCents={retailStockValueCents}
+      totalUnitsInStock={totalUnitsInStock}
       customersCount={customersRes.count ?? 0}
       departments={departments}
       orders={orders}

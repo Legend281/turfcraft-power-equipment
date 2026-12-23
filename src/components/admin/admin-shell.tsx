@@ -282,23 +282,20 @@ export function AdminShell({
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[#111714] text-on-charcoal">
-      <div className="flex flex-col overflow-y-auto">
+      <div className="admin-sidebar-scroll flex flex-col overflow-y-auto">
         {/* Official TurfCraft Logo Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-4">
           <Link
             href="/admin"
-            className="flex items-center gap-3"
+            className="flex flex-1 items-center justify-center lg:justify-start"
             onClick={() => setMobileOpen(false)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/turfcraft-logo.png"
               alt="TurfCraft Power Equipment"
-              className="h-10 w-auto object-contain"
+              className="h-14 w-auto object-contain drop-shadow-[0_2px_12px_rgba(255,255,255,0.12)]"
             />
-            <span className="rounded bg-primary/80 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-              Admin
-            </span>
           </Link>
           <button
             type="button"
