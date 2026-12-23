@@ -201,7 +201,7 @@ export function AdminShell({
       heading: "Store & System",
       items: [
         {
-          label: "Guides, Pages & FAQs",
+          label: "Guides",
           href: "/admin/content",
           icon: FileText,
           permission: "content.read",

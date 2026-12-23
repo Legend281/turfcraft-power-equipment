@@ -25,6 +25,11 @@ const couponWriteSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+const quickToggleSchema = z.object({
+  id: z.string().uuid(),
+  isActive: z.boolean(),
+});
+
 export async function POST(request: NextRequest) {
   try {
     const { session, db } = await requireAdminApi("coupons.write");
@@ -91,16 +96,57 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const { session, db } = await requireAdminApi("coupons.write");
-    const parsed = couponWriteSchema.safeParse(await request.json());
+    const rawBody = (await request.json()) as Record<string, unknown>;
 
+    // Lightweight 1-click Active / Paused toggle
+    if (!("code" in rawBody)) {
+      const quick = quickToggleSchema.safeParse(rawBody);
+      if (!quick.success) {
+        return NextResponse.json(
+          { error: "Valid coupon id and active flag are required." },
+          { status: 400 }
+        );
+      }
+
+      const { data, error } = await db
+        .from("coupons")
+        .update({ is_active: quick.data.isActive })
+        .eq("id", quick.data.id)
+        .select("*")
+        .single();
+
+      if (error || !data) {
+        return NextResponse.json(
+          { error: error?.message ?? "Failed to update coupon status." },
+          { status: 400 }
+        );
+      }
+
+      await recordAuditLog({
+        actorId: session.userId,
+        action: "coupon.toggle",
+        entityType: "coupon",
+        entityId: data.id,
+        metadata: { code: data.code, isActive: data.is_active },
+      });
+
+      return NextResponse.json({ coupon: data });
+    }
+
+    const parsed = couponWriteSchema.safeParse(rawBody);
     if (!parsed.success || !parsed.data.id) {
       return NextResponse.json(
-        { error: "Valid coupon id and fields are required." },
+        {
+          error: parsed.success
+            ? "Valid coupon id is required."
+            : parsed.error.issues[0]?.message ?? "Invalid coupon data.",
+        },
         { status: 400 }
       );
     }
 
     const d = parsed.data;
+    const couponId = d.id;
     if (d.discountType === "percentage" && d.discountValue > 100) {
       return NextResponse.json(
         { error: "Percentage discount cannot exceed 100%." },
@@ -122,7 +168,7 @@ export async function PATCH(request: NextRequest) {
         expires_at: d.expiresAt ? new Date(d.expiresAt).toISOString() : null,
         is_active: d.isActive,
       })
-      .eq("id", d.id!)
+      .eq("id", couponId!)
       .select("*")
       .single();
 

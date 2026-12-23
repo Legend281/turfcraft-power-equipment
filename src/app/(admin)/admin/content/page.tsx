@@ -8,17 +8,10 @@ export default async function AdminContentPage() {
   const { db } = await getAdminDb();
   if (!db) return null;
 
-  const [postsRes, pagesRes, faqsRes] = await Promise.all([
-    db.from("blog_posts").select("*").order("created_at", { ascending: false }),
-    db.from("pages").select("*").order("title", { ascending: true }),
-    db.from("faqs").select("*").order("sort_order", { ascending: true }),
-  ]);
+  const { data: posts } = await db
+    .from("blog_posts")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-  return (
-    <ContentManagerClient
-      initialPosts={postsRes.data ?? []}
-      initialPages={pagesRes.data ?? []}
-      initialFaqs={faqsRes.data ?? []}
-    />
-  );
+  return <ContentManagerClient initialPosts={posts ?? []} />;
 }

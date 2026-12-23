@@ -179,7 +179,48 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const { session, db } = await requireAdminApi("content.write");
-    const parsed = contentWriteSchema.safeParse(await request.json());
+    const rawBody = (await request.json()) as Record<string, unknown>;
+
+    // Lightweight 1-click Publish / Draft status toggle for guides
+    if (
+      rawBody.kind === "blog_post" &&
+      typeof rawBody.id === "string" &&
+      !("title" in rawBody) &&
+      (rawBody.status === "published" ||
+        rawBody.status === "draft" ||
+        rawBody.status === "archived")
+    ) {
+      const nextStatus = rawBody.status;
+      const { data, error } = await db
+        .from("blog_posts")
+        .update({
+          status: nextStatus,
+          published_at:
+            nextStatus === "published" ? new Date().toISOString() : undefined,
+        })
+        .eq("id", rawBody.id)
+        .select("*")
+        .single();
+
+      if (error || !data) {
+        return NextResponse.json(
+          { error: error?.message ?? "Failed to update guide status." },
+          { status: 400 }
+        );
+      }
+
+      await recordAuditLog({
+        actorId: session.userId,
+        action: "blog_post.status",
+        entityType: "blog_post",
+        entityId: data.id,
+        metadata: { status: data.status },
+      });
+
+      return NextResponse.json({ item: data });
+    }
+
+    const parsed = contentWriteSchema.safeParse(rawBody);
 
     if (!parsed.success || !parsed.data.id) {
       return NextResponse.json(
