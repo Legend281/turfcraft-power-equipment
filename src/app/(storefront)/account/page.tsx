@@ -33,7 +33,7 @@ export default async function CustomerAccountPage() {
       redirect("/login?redirect=/account");
     }
 
-    const [{ data: profile }, { data: orders }, { data: addresses }] =
+    const [{ data: profile }, { data: orders }, { data: addresses }, { data: roleRows }] =
       await Promise.all([
         supabase
           .from("profiles")
@@ -54,7 +54,14 @@ export default async function CustomerAccountPage() {
           .eq("user_id", user.id)
           .order("is_default_shipping", { ascending: false })
           .order("created_at", { ascending: false }),
+        supabase
+          .from("user_roles")
+          .select("role_id")
+          .eq("user_id", user.id)
+          .limit(1),
       ]);
+
+    const isAdmin = (roleRows?.length ?? 0) > 0;
 
     const initialProfile: AccountProfileData = {
       id: user.id,
@@ -102,6 +109,7 @@ export default async function CustomerAccountPage() {
     return (
       <AccountPortalClient
         isLiveSupabase
+        isAdmin={isAdmin}
         initialProfile={initialProfile}
         initialOrders={initialOrders}
         initialAddresses={initialAddresses}

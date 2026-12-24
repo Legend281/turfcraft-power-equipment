@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
   Heart,
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   MapPin,
   Phone,
   Plus,
+  ShieldCheck,
   Trash2,
   Truck,
   User,
@@ -63,6 +65,7 @@ export interface AccountAddressRecord {
 
 interface AccountPortalClientProps {
   isLiveSupabase: boolean;
+  isAdmin?: boolean;
   initialProfile: AccountProfileData;
   initialOrders: AccountOrderSummary[];
   initialAddresses: AccountAddressRecord[];
@@ -71,6 +74,7 @@ interface AccountPortalClientProps {
 
 export function AccountPortalClient({
   isLiveSupabase,
+  isAdmin = false,
   initialProfile,
   initialOrders,
   initialAddresses,
@@ -122,7 +126,7 @@ export function AccountPortalClient({
     setProfileFeedback(null);
     if (!isLiveSupabase) {
       setProfileFeedback(
-        "Profile updated locally in preview mode. Connect Supabase credentials to save permanently."
+        "Profile updated locally. Please sign in to save permanently."
       );
       return;
     }
@@ -240,7 +244,7 @@ export function AccountPortalClient({
                 <span className="font-label text-label-sm text-accent uppercase">
                   {isLiveSupabase
                     ? `${initialProfile.segment.replace("_", " ")} Account`
-                    : "Customer Portal Preview (Connect Supabase for Live Auth)"}
+                    : "Customer Account Preview"}
                 </span>
               </div>
               <h1 className="font-headline text-headline-lg text-surface mt-0.5">
@@ -253,6 +257,16 @@ export function AccountPortalClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-gutter-sm">
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-primary text-on-primary border border-accent/40 rounded font-label text-label-md hover:bg-secondary active:scale-[0.97] transition-[transform,background-color]"
+              >
+                <ShieldCheck className="w-4 h-4 text-accent" aria-hidden="true" />
+                <span>Admin Dashboard</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            )}
             <Link
               href="/new-parts"
               className="inline-flex items-center gap-gutter-xs px-gutter-md py-2 bg-accent text-on-accent rounded font-label text-label-md hover:bg-accent-container active:scale-[0.97] transition-[transform,background-color]"
@@ -280,6 +294,29 @@ export function AccountPortalClient({
           </div>
         </SectionContainer>
       </section>
+
+      {/* Store Owner Notice Banner */}
+      {isAdmin && (
+        <div className="bg-primary-container/60 border-b border-primary/20">
+          <SectionContainer className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-2 font-body text-body-sm text-on-surface">
+              <ShieldCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+              <span>
+                You are browsing the storefront while signed into your{" "}
+                <strong className="font-semibold">Store Owner Admin</strong>{" "}
+                session. Regular shoppers never see this account.
+              </span>
+            </p>
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline shrink-0"
+            >
+              <span>Return to Admin Console</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </SectionContainer>
+        </div>
+      )}
 
       {/* Account Content */}
       <section className="py-gutter-xl lg:py-section-sm">

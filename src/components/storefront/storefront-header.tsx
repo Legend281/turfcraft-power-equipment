@@ -8,6 +8,7 @@ import {
   Menu,
   Phone,
   Search,
+  ShieldCheck,
   ShoppingCart,
   User,
   X,
@@ -258,35 +259,47 @@ export function StorefrontHeader({
                 <span className="hidden xl:inline">Search</span>
               </button>
 
-              <Link
-                href={currentUser ? "/account" : "/login"}
-                aria-label={
-                  currentUser
-                    ? `Account (${currentUser.fullName ?? currentUser.email})`
-                    : "Sign In / Account"
-                }
-                title={
-                  currentUser
-                    ? `Signed in as ${currentUser.fullName ?? currentUser.email}`
-                    : "Sign In / Account"
-                }
-                className={cn(
-                  "hidden sm:inline-flex items-center justify-center w-10 h-10 rounded border transition-colors duration-state-change",
-                  currentUser
-                    ? "bg-primary-container border-primary text-primary font-label text-xs font-bold"
-                    : "text-on-surface border-outline-variant hover:border-primary hover:text-primary"
-                )}
-              >
-                {currentUser ? (
-                  <span>
-                    {(currentUser.fullName ?? currentUser.email)
-                      .slice(0, 2)
-                      .toUpperCase()}
-                  </span>
-                ) : (
-                  <User className="w-4 h-4" aria-hidden="true" />
-                )}
-              </Link>
+              {currentUser?.isAdmin ? (
+                <Link
+                  href="/admin"
+                  aria-label="Open Store Admin Dashboard"
+                  title="Signed in as Store Owner — Open Admin Dashboard"
+                  className="hidden sm:inline-flex items-center gap-1.5 h-10 px-3 rounded border border-primary/40 bg-primary-container text-primary font-label text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors duration-state-change"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Admin</span>
+                </Link>
+              ) : (
+                <Link
+                  href={currentUser ? "/account" : "/login"}
+                  aria-label={
+                    currentUser
+                      ? `Account (${currentUser.fullName ?? currentUser.email})`
+                      : "Sign In / Account"
+                  }
+                  title={
+                    currentUser
+                      ? `Signed in as ${currentUser.fullName ?? currentUser.email}`
+                      : "Sign In / Account"
+                  }
+                  className={cn(
+                    "hidden sm:inline-flex items-center justify-center w-10 h-10 rounded border transition-colors duration-state-change",
+                    currentUser
+                      ? "bg-primary-container border-primary text-primary font-label text-xs font-bold"
+                      : "text-on-surface border-outline-variant hover:border-primary hover:text-primary"
+                  )}
+                >
+                  {currentUser ? (
+                    <span>
+                      {(currentUser.fullName ?? currentUser.email)
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </span>
+                  ) : (
+                    <User className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </Link>
+              )}
 
               <Link
                 href="/account#wishlist"
@@ -415,6 +428,30 @@ export function StorefrontHeader({
                   <Link href="/contact" className="block py-1.5">
                     Contact Us
                   </Link>
+                </li>
+                <li>
+                  <Link href="/order-tracking" className="block py-1.5">
+                    Track Order
+                  </Link>
+                </li>
+                <li>
+                  {currentUser?.isAdmin ? (
+                    <Link
+                      href="/admin"
+                      className="inline-flex items-center gap-1.5 py-1.5 text-primary font-semibold"
+                    >
+                      <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                      <span>Admin Dashboard</span>
+                    </Link>
+                  ) : (
+                    <Link
+                      href={currentUser ? "/account" : "/login"}
+                      className="inline-flex items-center gap-1.5 py-1.5 text-primary font-semibold"
+                    >
+                      <User className="w-4 h-4" aria-hidden="true" />
+                      <span>{currentUser ? "My Account" : "Sign In / Register"}</span>
+                    </Link>
+                  )}
                 </li>
               </ul>
             </div>

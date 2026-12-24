@@ -54,7 +54,7 @@ export function AuthFormsClient({ mode }: { mode: AuthMode }) {
 
     if (!isConfigured) {
       setNotice(
-        "Supabase credentials are not set in this environment yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to activate live sign-in, registration, and password recovery."
+        "Customer sign-in is temporarily unavailable. You can still place orders via guest checkout or contact our parts desk for help."
       );
       return;
     }
@@ -360,7 +360,7 @@ export function AuthFormsClient({ mode }: { mode: AuthMode }) {
         )}
         <p className="inline-flex items-center justify-center gap-1.5 text-xs text-on-surface-variant">
           <ShieldCheck className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-          <span>Protected by Supabase Auth &amp; Row Level Security</span>
+          <span>Encrypted sign-in · Your account &amp; order history stay private</span>
         </p>
       </div>
     </div>

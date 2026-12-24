@@ -37,6 +37,7 @@ export interface StorefrontAuthUser {
   fullName: string | null;
   companyName: string | null;
   phone: string | null;
+  isAdmin?: boolean;
 }
 
 interface StorefrontContextValue {
