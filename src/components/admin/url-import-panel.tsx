@@ -136,6 +136,7 @@ function resolveCategoryForDepartment(
 interface UrlImportPanelProps {
   brands: Array<{ name: string; slug: string }>;
   categories: Array<{ name: string; slug: string }>;
+  onSwitchToSmartPaste?: () => void;
 }
 
 function extractUrlsFromText(input: string): string[] {
@@ -146,7 +147,11 @@ function extractUrlsFromText(input: string): string[] {
   return Array.from(new Set(cleaned));
 }
 
-export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
+export function UrlImportPanel({
+  brands,
+  categories,
+  onSwitchToSmartPaste,
+}: UrlImportPanelProps) {
   const router = useRouter();
   const [urlText, setUrlText] = useState("");
   const [defaultDepartment, setDefaultDepartment] =
@@ -795,6 +800,16 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
                         </p>
                       </div>
                     </div>
+                    {onSwitchToSmartPaste && (
+                      <button
+                        type="button"
+                        onClick={onSwitchToSmartPaste}
+                        className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-primary/35 bg-surface px-3 py-1.5 font-body text-[12px] font-semibold text-primary hover:bg-primary hover:text-white sm:self-center"
+                      >
+                        <span>Use Smart Paste</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 );
               }

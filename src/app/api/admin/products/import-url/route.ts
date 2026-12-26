@@ -10,6 +10,7 @@ import {
   mirrorRemoteImageToSupabase,
   type ExtractedProductDraft,
 } from "@/lib/admin/product-url-extractor";
+import { parseRawPastedProductText } from "@/lib/admin/raw-product-parser";
 import { slugify } from "@/lib/utils";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 
@@ -37,6 +38,31 @@ const previewRequestSchema = z.object({
     }),
 });
 
+const parseTextRequestSchema = z.object({
+  action: z.literal("parse-text"),
+  rawText: z.string().trim().min(15, "Paste product text (at least 15 characters).").max(40_000),
+  imageUrls: z.array(z.string().trim().max(2000)).max(6).optional().default([]),
+  defaults: z
+    .object({
+      department: z
+        .enum(["auto", "new-mowers", "used-mowers", "new-parts", "used-parts"])
+        .default("auto"),
+      brandSlug: z.string().trim().max(120).optional().default("auto"),
+      condition: z.enum(["new", "used", "refurbished"]).default("new"),
+      status: z.enum(["draft", "published"]).default("draft"),
+      priceAdjustPercent: z.number().min(-90).max(500).default(0),
+      defaultStock: z.number().int().min(0).max(9999).default(5),
+    })
+    .default({
+      department: "auto",
+      brandSlug: "auto",
+      condition: "new",
+      status: "draft",
+      priceAdjustPercent: 0,
+      defaultStock: 5,
+    }),
+});
+
 const commitItemSchema = z.object({
   sourceUrl: z.string().trim().max(2000).optional(),
   name: z.string().trim().min(3, "Product name must be at least 3 characters").max(220),
@@ -55,7 +81,7 @@ const commitItemSchema = z.object({
   shortDescription: z.string().trim().max(500).optional().default(""),
   description: z.string().trim().max(8000).optional().default(""),
   specifications: z.record(z.string(), z.string()).optional().default({}),
-  imageUrls: z.array(z.string().trim().url()).max(6).optional().default([]),
+  imageUrls: z.array(z.string().trim().min(1).max(2000)).max(6).optional().default([]),
 });
 
 const commitRequestSchema = z.object({
@@ -152,6 +178,45 @@ export async function POST(request: NextRequest) {
         failedCount,
         items: drafts,
       });
+    }
+
+    // ACTION 1B: Smart Paste — parse & organize raw copy-pasted text from any site
+    if (body.action === "parse-text") {
+      const parsed = parseTextRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          {
+            error:
+              parsed.error.issues[0]?.message ??
+              "Paste product details to analyze.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const [brandsRes, catsRes] = await Promise.all([
+        db.from("brands").select("id, name, slug").eq("is_active", true),
+        db.from("categories").select("id, name, slug").eq("is_active", true),
+      ]);
+
+      const d = parsed.data.defaults;
+      const draft = parseRawPastedProductText({
+        rawText: parsed.data.rawText,
+        imageUrls: parsed.data.imageUrls,
+        brands: brandsRes.data ?? [],
+        categories: catsRes.data ?? [],
+        departmentTarget: d.department,
+        defaultCondition: d.condition,
+        defaultStatus: d.status,
+        priceAdjustPercent: d.priceAdjustPercent,
+        defaultStock: d.defaultStock,
+      });
+
+      if (d.brandSlug && d.brandSlug !== "auto") {
+        draft.brandSlug = d.brandSlug;
+      }
+
+      return NextResponse.json({ item: draft });
     }
 
     // ACTION 2: Commit selected previewed products + mirror photos to Supabase Storage
@@ -324,7 +389,10 @@ export async function POST(request: NextRequest) {
 
           for (let idx = 0; idx < imagesToProcess.length; idx++) {
             const remoteUrl = imagesToProcess[idx]!;
-            if (parsed.data.mirrorImages) {
+            const isAlreadyLocalOrSupabase =
+              remoteUrl.startsWith("/") ||
+              remoteUrl.includes(".supabase.co/storage/");
+            if (parsed.data.mirrorImages && !isAlreadyLocalOrSupabase) {
               const mirrored = await mirrorRemoteImageToSupabase({
                 imageUrl: remoteUrl,
                 productSlug: resolvedSlug,

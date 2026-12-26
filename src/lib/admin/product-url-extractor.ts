@@ -542,7 +542,7 @@ function htmlToStructuredDescription(
   return output.join("").trim();
 }
 
-function buildCleanShortDescription(structuredDesc: string): string {
+export function buildCleanShortDescription(structuredDesc: string): string {
   const paragraphs = structuredDesc
     .split(/\n{2,}/)
     .map((p) => p.trim())
@@ -554,7 +554,7 @@ function buildCleanShortDescription(structuredDesc: string): string {
   return `${lastSpace > 120 ? cut.slice(0, lastSpace) : cut}...`;
 }
 
-function matchBrandSlug(
+export function matchBrandSlug(
   detectedBrand: string | null,
   title: string,
   brands: CatalogBrandRef[]
@@ -591,7 +591,7 @@ function matchBrandSlug(
   return "";
 }
 
-function inferCategoryAndShipping(
+export function inferCategoryAndShipping(
   title: string,
   description: string,
   condition: ProductCondition,
@@ -695,7 +695,7 @@ function applyPriceAdjustment(price: number, adjustPercent: number): number {
   return Number(Math.max(0, price * (1 + adjustPercent / 100)).toFixed(2));
 }
 
-function generateFallbackSku(brandSlug: string, name: string, sourceUrl: string): string {
+export function generateFallbackSku(brandSlug: string, name: string, sourceUrl: string): string {
   const brandCode = (brandSlug || "TC")
     .replace(/[^a-z0-9]/gi, "")
     .slice(0, 3)
@@ -785,7 +785,7 @@ async function tryShopifyJson(
   }
 }
 
-function applyDepartmentOverride(
+export function applyDepartmentOverride(
   inferred: { categorySlug: string; shippingClass: ShippingClass },
   target: ImportDepartmentTarget,
   categories: CatalogCategoryRef[],

@@ -23,8 +23,10 @@ import {
   RefreshCw,
   ArrowRight,
   Link2,
+  ClipboardPaste,
 } from "lucide-react";
 import { UrlImportPanel } from "./url-import-panel";
+import { SmartPastePanel } from "./smart-paste-panel";
 
 interface PreviewRow {
   rowNumber: number;
@@ -130,7 +132,7 @@ export function CsvImportClient({
   categories,
 }: CsvImportClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"url" | "csv">("url");
+  const [activeTab, setActiveTab] = useState<"url" | "paste" | "csv">("url");
   const [exportDept, setExportDept] = useState<string>("all");
   const [dragActive, setDragActive] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -318,11 +320,11 @@ export function CsvImportClient({
           </p>
         </div>
 
-        {/* Clean Two-Mode Switcher */}
+        {/* Clean Three-Mode Switcher */}
         <div
           role="tablist"
           aria-label="Import mode"
-          className="inline-flex self-start rounded-lg border border-outline-variant bg-surface p-1 shadow-xs sm:self-auto"
+          className="inline-flex flex-wrap self-start rounded-lg border border-outline-variant bg-surface p-1 shadow-xs sm:self-auto"
         >
           <button
             type="button"
@@ -336,7 +338,21 @@ export function CsvImportClient({
             }`}
           >
             <Link2 className="h-3.5 w-3.5" />
-            <span>Partner URL Importer</span>
+            <span>Partner URLs</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "paste"}
+            onClick={() => setActiveTab("paste")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 font-body text-[13px] font-semibold transition-colors ${
+              activeTab === "paste"
+                ? "bg-primary text-white shadow-xs"
+                : "text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            <ClipboardPaste className="h-3.5 w-3.5" />
+            <span>Smart Paste</span>
           </button>
           <button
             type="button"
@@ -356,7 +372,13 @@ export function CsvImportClient({
       </div>
 
       {activeTab === "url" ? (
-        <UrlImportPanel brands={brands} categories={categories} />
+        <UrlImportPanel
+          brands={brands}
+          categories={categories}
+          onSwitchToSmartPaste={() => setActiveTab("paste")}
+        />
+      ) : activeTab === "paste" ? (
+        <SmartPastePanel brands={brands} categories={categories} />
       ) : (
         <>
 
