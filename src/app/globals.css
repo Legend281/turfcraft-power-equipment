@@ -3,6 +3,9 @@
 @tailwind utilities;
 
 :root {
+  --font-manrope: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-instrument-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-spline-sans-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
   --ease-ui-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }

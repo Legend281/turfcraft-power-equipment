@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Instrument_Sans, Manrope, Spline_Sans_Mono } from "next/font/google";
 import {
   fetchStorefrontProducts,
   fetchStoreSettings,
@@ -11,26 +10,8 @@ import { getSiteUrl } from "@/lib/seo/metadata";
 import { buildOrganizationSchema } from "@/lib/seo/structured-data";
 import "./globals.css";
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-manrope",
-  display: "swap",
-});
-
-const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-instrument-sans",
-  display: "swap",
-});
-
-const splineSansMono = Spline_Sans_Mono({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-spline-sans-mono",
-  display: "swap",
-});
+const GOOGLE_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Spline+Sans+Mono:wght@500;600&display=swap";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -80,10 +61,17 @@ export default async function RootLayout({
   ]);
 
   return (
-    <html
-      lang="en"
-      className={`${manrope.variable} ${instrumentSans.variable} ${splineSansMono.variable}`}
-    >
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      </head>
       <body className="min-h-screen bg-background text-on-background font-body antialiased">
         <JsonLd data={buildOrganizationSchema()} />
         <StorefrontProvider
