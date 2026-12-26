@@ -148,7 +148,7 @@ export function AdminShell({
           permission: "taxonomy.read",
         },
         {
-          label: "CSV Import / Export",
+          label: "Bulk Import / Export",
           href: "/admin/products/import",
           icon: Upload,
           permission: "products.write",

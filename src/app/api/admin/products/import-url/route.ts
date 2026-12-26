@@ -1,0 +1,389 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  handleAdminApiError,
+  recordAuditLog,
+  requireAdminApi,
+} from "@/lib/admin/server";
+import {
+  extractProductFromUrl,
+  mirrorRemoteImageToSupabase,
+  type ExtractedProductDraft,
+} from "@/lib/admin/product-url-extractor";
+import { slugify } from "@/lib/utils";
+import { pingIndexNow } from "@/lib/seo/indexnow";
+
+export const maxDuration = 60;
+
+const previewRequestSchema = z.object({
+  action: z.literal("preview"),
+  urls: z.array(z.string().trim().min(5).max(2000)).min(1).max(50),
+  defaults: z
+    .object({
+      condition: z.enum(["new", "used", "refurbished"]).default("new"),
+      status: z.enum(["draft", "published"]).default("draft"),
+      priceAdjustPercent: z.number().min(-90).max(500).default(0),
+      defaultStock: z.number().int().min(0).max(9999).default(5),
+    })
+    .default({
+      condition: "new",
+      status: "draft",
+      priceAdjustPercent: 0,
+      defaultStock: 5,
+    }),
+});
+
+const commitItemSchema = z.object({
+  sourceUrl: z.string().trim().max(2000).optional(),
+  name: z.string().trim().min(3, "Product name must be at least 3 characters").max(220),
+  sku: z.string().trim().min(2, "SKU must be at least 2 characters").max(64),
+  mpn: z.string().trim().max(64).optional().default(""),
+  brandSlug: z.string().trim().max(120).optional().default(""),
+  categorySlug: z.string().trim().max(120).optional().default(""),
+  condition: z.enum(["new", "used", "refurbished"]).default("new"),
+  status: z.enum(["draft", "published"]).default("draft"),
+  priceDollars: z.number().min(0).max(1_000_000),
+  salePriceDollars: z.number().min(0).max(1_000_000).nullable().optional(),
+  shippingClass: z
+    .enum(["parcel", "freight_ltl", "local_pickup_only"])
+    .default("parcel"),
+  quantityOnHand: z.number().int().min(0).max(99999).default(5),
+  shortDescription: z.string().trim().max(500).optional().default(""),
+  description: z.string().trim().max(8000).optional().default(""),
+  specifications: z.record(z.string(), z.string()).optional().default({}),
+  imageUrls: z.array(z.string().trim().url()).max(6).optional().default([]),
+});
+
+const commitRequestSchema = z.object({
+  action: z.literal("commit"),
+  mirrorImages: z.boolean().default(true),
+  items: z.array(commitItemSchema).min(1).max(50),
+});
+
+async function runWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIdx = 0;
+
+  async function next() {
+    while (nextIdx < items.length) {
+      const i = nextIdx++;
+      results[i] = await worker(items[i]!, i);
+    }
+  }
+
+  const runners = Array.from({ length: Math.min(limit, items.length) }, () =>
+    next()
+  );
+  await Promise.all(runners);
+  return results;
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const { session, db } = await requireAdminApi("products.write");
+    const body = await request.json().catch(() => null);
+
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { error: "Invalid request payload." },
+        { status: 400 }
+      );
+    }
+
+    // ACTION 1: Fetch & preview 1..50 partner product URLs
+    if (body.action === "preview") {
+      const parsed = previewRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          {
+            error:
+              parsed.error.issues[0]?.message ??
+              "Provide between 1 and 50 valid product URLs.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const uniqueUrls = Array.from(
+        new Set(parsed.data.urls.map((u) => u.trim()).filter(Boolean))
+      ).slice(0, 50);
+
+      const [brandsRes, catsRes] = await Promise.all([
+        db.from("brands").select("id, name, slug").eq("is_active", true),
+        db.from("categories").select("id, name, slug").eq("is_active", true),
+      ]);
+
+      const brands = brandsRes.data ?? [];
+      const categories = catsRes.data ?? [];
+      const { condition, status, priceAdjustPercent, defaultStock } =
+        parsed.data.defaults;
+
+      const drafts: ExtractedProductDraft[] = await runWithConcurrency(
+        uniqueUrls,
+        5,
+        async (url) =>
+          extractProductFromUrl(url, {
+            brands,
+            categories,
+            defaultCondition: condition,
+            defaultStatus: status,
+            priceAdjustPercent,
+            defaultStock,
+          })
+      );
+
+      const readyCount = drafts.filter((d) => d.ok).length;
+      const blockedCount = drafts.filter((d) => !d.ok && d.blocked).length;
+      const failedCount = drafts.filter((d) => !d.ok && !d.blocked).length;
+
+      return NextResponse.json({
+        total: drafts.length,
+        readyCount,
+        blockedCount,
+        failedCount,
+        items: drafts,
+      });
+    }
+
+    // ACTION 2: Commit selected previewed products + mirror photos to Supabase Storage
+    if (body.action === "commit") {
+      const parsed = commitRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          {
+            error:
+              parsed.error.issues[0]?.message ??
+              "Review your selected product fields before importing.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const [brandsRes, catsRes, existingRes, invRes] = await Promise.all([
+        db.from("brands").select("id, slug"),
+        db.from("categories").select("id, slug"),
+        db.from("products").select("id, sku, slug"),
+        db.from("inventory").select("product_id, quantity_on_hand"),
+      ]);
+
+      const brandIdBySlug = new Map(
+        (brandsRes.data ?? []).map((b) => [b.slug.toLowerCase(), b.id])
+      );
+      const catIdBySlug = new Map(
+        (catsRes.data ?? []).map((c) => [c.slug.toLowerCase(), c.id])
+      );
+      const existingBySku = new Map(
+        (existingRes.data ?? []).map((p) => [p.sku.toUpperCase(), p])
+      );
+      const existingQtyById = new Map(
+        (invRes.data ?? []).map((i) => [i.product_id, i.quantity_on_hand])
+      );
+      const usedSlugs = new Set(
+        (existingRes.data ?? []).map((p) => p.slug.toLowerCase())
+      );
+
+      let createdCount = 0;
+      let updatedCount = 0;
+      let mirroredImageCount = 0;
+      const publishedPaths: string[] = [];
+      const errors: Array<{ sku: string; name: string; error: string }> = [];
+
+      for (const item of parsed.data.items) {
+        const upperSku = item.sku.trim().toUpperCase();
+        const existing = existingBySku.get(upperSku);
+        let resolvedSlug = existing ? existing.slug : slugify(item.name);
+
+        if (!existing) {
+          if (!resolvedSlug) resolvedSlug = slugify(upperSku);
+          if (usedSlugs.has(resolvedSlug.toLowerCase())) {
+            resolvedSlug = `${resolvedSlug}-${slugify(upperSku)}`;
+          }
+          let suffix = 2;
+          while (usedSlugs.has(resolvedSlug.toLowerCase())) {
+            resolvedSlug = `${slugify(item.name)}-${suffix++}`;
+          }
+          usedSlugs.add(resolvedSlug.toLowerCase());
+        }
+
+        const priceCents = Math.round(item.priceDollars * 100);
+        const salePriceCents =
+          item.salePriceDollars != null &&
+          item.salePriceDollars < item.priceDollars
+            ? Math.round(item.salePriceDollars * 100)
+            : null;
+
+        const payload = {
+          sku: upperSku,
+          mpn: item.mpn.trim() || upperSku,
+          name: item.name,
+          slug: resolvedSlug,
+          brand_id: item.brandSlug
+            ? brandIdBySlug.get(item.brandSlug.toLowerCase()) ?? null
+            : null,
+          category_id: item.categorySlug
+            ? catIdBySlug.get(item.categorySlug.toLowerCase()) ?? null
+            : null,
+          condition: item.condition,
+          status: item.status,
+          price_cents: priceCents,
+          sale_price_cents: salePriceCents,
+          shipping_class: item.shippingClass,
+          short_description:
+            item.shortDescription || item.description.slice(0, 260) || null,
+          description: item.description || item.shortDescription || null,
+          specifications: item.specifications,
+          published_at:
+            item.status === "published" ? new Date().toISOString() : null,
+        };
+
+        let productId = existing?.id ?? null;
+        const isNew = !productId;
+
+        if (productId) {
+          const { error: updErr } = await db
+            .from("products")
+            .update(payload)
+            .eq("id", productId);
+          if (updErr) {
+            errors.push({ sku: upperSku, name: item.name, error: updErr.message });
+            continue;
+          }
+          updatedCount += 1;
+        } else {
+          const { data: inserted, error: insErr } = await db
+            .from("products")
+            .insert(payload)
+            .select("id")
+            .single();
+          if (insErr || !inserted) {
+            errors.push({
+              sku: upperSku,
+              name: item.name,
+              error: insErr?.message ?? "Insert failed",
+            });
+            continue;
+          }
+          productId = inserted.id;
+          existingBySku.set(upperSku, {
+            id: productId,
+            sku: upperSku,
+            slug: resolvedSlug,
+          });
+          createdCount += 1;
+        }
+
+        if (item.status === "published") {
+          publishedPaths.push(`/products/${resolvedSlug}`);
+        }
+
+        const prevQty = existingQtyById.get(productId) ?? 0;
+        const nextQty = item.quantityOnHand;
+        const delta = nextQty - prevQty;
+
+        await db.from("inventory").upsert({
+          product_id: productId,
+          quantity_on_hand: nextQty,
+          reorder_point: item.shippingClass === "freight_ltl" ? 1 : 5,
+          track_inventory: true,
+        });
+
+        if (isNew || delta !== 0) {
+          await db.from("inventory_movements").insert({
+            product_id: productId,
+            delta: isNew ? nextQty : delta,
+            quantity_after: nextQty,
+            movement_type: "csv_import",
+            reason: isNew
+              ? "Initial stock from Partner URL import"
+              : "Stock updated via Partner URL import",
+            actor_id: session.userId,
+          });
+        }
+
+        // Mirror up to 4 product images into Supabase Storage
+        if (item.imageUrls.length > 0) {
+          const { data: existingImgs } = await db
+            .from("product_images")
+            .select("id, url")
+            .eq("product_id", productId);
+          const existingSet = new Set((existingImgs ?? []).map((i) => i.url));
+          const hadAnyImages = existingSet.size > 0;
+          const sortIdx = existingSet.size;
+
+          const imagesToProcess = item.imageUrls.slice(0, 4);
+          const finalUrls: string[] = [];
+
+          for (let idx = 0; idx < imagesToProcess.length; idx++) {
+            const remoteUrl = imagesToProcess[idx]!;
+            if (parsed.data.mirrorImages) {
+              const mirrored = await mirrorRemoteImageToSupabase({
+                imageUrl: remoteUrl,
+                productSlug: resolvedSlug,
+                index: idx,
+                altText: item.name,
+                db,
+                actorId: session.userId,
+              });
+              if (mirrored) {
+                mirroredImageCount += 1;
+                finalUrls.push(mirrored);
+              } else {
+                finalUrls.push(remoteUrl);
+              }
+            } else {
+              finalUrls.push(remoteUrl);
+            }
+          }
+
+          const toInsert = finalUrls
+            .filter((u) => !existingSet.has(u))
+            .map((url, idx) => ({
+              product_id: productId!,
+              url,
+              alt_text: item.name,
+              sort_order: sortIdx + idx,
+              is_primary: !hadAnyImages && idx === 0,
+            }));
+
+          if (toInsert.length > 0) {
+            await db.from("product_images").insert(toInsert);
+          }
+        }
+      }
+
+      await recordAuditLog({
+        actorId: session.userId,
+        action: "product.url_import",
+        entityType: "product",
+        metadata: {
+          createdCount,
+          updatedCount,
+          mirroredImageCount,
+          failedCount: errors.length,
+        },
+      });
+
+      if (publishedPaths.length > 0) {
+        void pingIndexNow(publishedPaths);
+      }
+
+      return NextResponse.json({
+        createdCount,
+        updatedCount,
+        mirroredImageCount,
+        errors,
+      });
+    }
+
+    return NextResponse.json(
+      { error: "Unsupported import action." },
+      { status: 400 }
+    );
+  } catch (error) {
+    return handleAdminApiError(error);
+  }
+}

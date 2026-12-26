@@ -22,7 +22,9 @@ import {
   X,
   RefreshCw,
   ArrowRight,
+  Link2,
 } from "lucide-react";
+import { UrlImportPanel } from "./url-import-panel";
 
 interface PreviewRow {
   rowNumber: number;
@@ -128,6 +130,7 @@ export function CsvImportClient({
   categories,
 }: CsvImportClientProps) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"url" | "csv">("url");
   const [exportDept, setExportDept] = useState<string>("all");
   const [dragActive, setDragActive] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -308,13 +311,54 @@ export function CsvImportClient({
             Products
           </Link>
           <h1 className="mt-1 font-headline text-[24px] font-bold tracking-[-0.02em] text-on-surface sm:text-[28px]">
-            CSV Import &amp; Export
+            Bulk Product Import &amp; Export
           </h1>
           <p className="mt-1 font-body text-[13.5px] text-on-surface-variant">
-            Bulk-upload up to 1,000 mowers or OEM parts at once, or export your live catalog ({totalCatalogProducts} products) to Excel / Google Sheets.
+            Capture up to 50 products straight from partner URLs, bulk-upload TurfCraft/Shopify/WooCommerce CSVs, or export your live catalog ({totalCatalogProducts} products).
           </p>
         </div>
+
+        {/* Clean Two-Mode Switcher */}
+        <div
+          role="tablist"
+          aria-label="Import mode"
+          className="inline-flex self-start rounded-lg border border-outline-variant bg-surface p-1 shadow-xs sm:self-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "url"}
+            onClick={() => setActiveTab("url")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 font-body text-[13px] font-semibold transition-colors ${
+              activeTab === "url"
+                ? "bg-primary text-white shadow-xs"
+                : "text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            <span>Partner URL Importer</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "csv"}
+            onClick={() => setActiveTab("csv")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 font-body text-[13px] font-semibold transition-colors ${
+              activeTab === "csv"
+                ? "bg-primary text-white shadow-xs"
+                : "text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            <span>CSV Import / Export</span>
+          </button>
+        </div>
       </div>
+
+      {activeTab === "url" ? (
+        <UrlImportPanel brands={brands} categories={categories} />
+      ) : (
+        <>
 
       {/* Band 1: Two-Card Action Strip (Template & Export) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -795,6 +839,8 @@ export function CsvImportClient({
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }

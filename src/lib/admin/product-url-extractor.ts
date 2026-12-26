@@ -1,0 +1,1018 @@
+import "server-only";
+import dns from "node:dns/promises";
+import net from "node:net";
+import { slugify } from "@/lib/utils";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, ProductCondition, ShippingClass } from "@/types/database";
+
+export interface CatalogBrandRef {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface CatalogCategoryRef {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface ExtractedProductDraft {
+  sourceUrl: string;
+  sourceHost: string;
+  ok: boolean;
+  blocked?: boolean;
+  error?: string;
+  extractionMethod?: "shopify-json" | "json-ld" | "open-graph";
+  name: string;
+  sku: string;
+  mpn: string;
+  brandSlug: string;
+  brandNameDetected: string | null;
+  categorySlug: string;
+  condition: ProductCondition;
+  status: "draft" | "published";
+  priceDollars: number;
+  salePriceDollars: number | null;
+  shippingClass: ShippingClass;
+  quantityOnHand: number;
+  shortDescription: string;
+  description: string;
+  specifications: Record<string, string>;
+  imageUrls: string[];
+}
+
+const FETCH_TIMEOUT_MS = 12_000;
+const MAX_HTML_BYTES = 4 * 1024 * 1024; // 4 MB
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+const BROWSER_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+const ALLOWED_IMAGE_MIME = new Map<string, string>([
+  ["image/jpeg", "jpg"],
+  ["image/jpg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+  ["image/avif", "avif"],
+]);
+
+function isPrivateIpv4(ip: string): boolean {
+  const parts = ip.split(".").map((n) => Number(n));
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
+    return true;
+  }
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b !== undefined && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b !== undefined && b >= 64 && b <= 127) return true; // CGNAT
+  if (a !== undefined && a >= 224) return true; // Multicast / reserved
+  return false;
+}
+
+function isPrivateIpv6(ip: string): boolean {
+  const normalized = ip.toLowerCase();
+  if (normalized === "::1" || normalized === "::") return true;
+  if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
+  if (normalized.startsWith("fe80")) return true;
+  if (normalized.startsWith("::ffff:")) {
+    const v4 = normalized.slice("::ffff:".length);
+    if (net.isIPv4(v4)) return isPrivateIpv4(v4);
+  }
+  return false;
+}
+
+function isBlockedIp(ip: string): boolean {
+  if (net.isIPv4(ip)) return isPrivateIpv4(ip);
+  if (net.isIPv6(ip)) return isPrivateIpv6(ip);
+  return true;
+}
+
+/**
+ * Validates that a remote URL is a safe public HTTP(S) target (blocks SSRF to
+ * localhost, internal networks, and cloud metadata IPs).
+ */
+export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error("Invalid URL format.");
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Only http:// and https:// URLs are supported.");
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (
+    !host ||
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    throw new Error("Private or local network URLs are not allowed.");
+  }
+
+  if (net.isIP(host)) {
+    if (isBlockedIp(host)) {
+      throw new Error("Private IP addresses are not allowed.");
+    }
+    return parsed;
+  }
+
+  const records = await dns.lookup(host, { all: true }).catch(() => []);
+  if (records.length === 0) {
+    throw new Error("Could not resolve domain name.");
+  }
+  for (const rec of records) {
+    if (isBlockedIp(rec.address)) {
+      throw new Error("URL resolves to a restricted private network address.");
+    }
+  }
+
+  return parsed;
+}
+
+async function fetchTextSafe(
+  url: string,
+  accept: string
+): Promise<{ status: number; finalUrl: string; text: string; contentType: string }> {
+  await assertSafePublicUrl(url);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      signal: controller.signal,
+      headers: {
+        "User-Agent": BROWSER_USER_AGENT,
+        Accept: accept,
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+    });
+
+    if (res.url && res.url !== url) {
+      await assertSafePublicUrl(res.url);
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) {
+      return {
+        status: res.status,
+        finalUrl: res.url || url,
+        text: "",
+        contentType: res.headers.get("content-type") ?? "",
+      };
+    }
+
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > MAX_HTML_BYTES) {
+        reader.cancel().catch(() => {});
+        break;
+      }
+      chunks.push(value);
+    }
+
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    return {
+      status: res.status,
+      finalUrl: res.url || url,
+      text: new TextDecoder("utf-8", { fatal: false }).decode(merged),
+      contentType: res.headers.get("content-type") ?? "",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&#(\d+);/g, (_, num) => {
+      const code = Number(num);
+      return Number.isFinite(code) ? String.fromCharCode(code) : "";
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCharCode(code) : "";
+    });
+}
+
+function stripHtmlToText(html: string): string {
+  return decodeHtmlEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+  )
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+function resolveUrl(candidate: string, base: string): string | null {
+  const cleaned = candidate.trim();
+  if (!cleaned || cleaned.startsWith("data:")) return null;
+  try {
+    const u = new URL(cleaned, base);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+function dedupeImageUrls(urls: Array<string | null | undefined>, base: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of urls) {
+    if (!raw) continue;
+    const resolved = resolveUrl(raw, base);
+    if (!resolved) continue;
+    if (/sprite|favicon|logo-small|pixel|tracking|1x1|\.svg(\?|$)/i.test(resolved)) {
+      continue;
+    }
+    if (!seen.has(resolved)) {
+      seen.add(resolved);
+      out.push(resolved);
+      if (out.length >= 6) break;
+    }
+  }
+  return out;
+}
+
+function isBotChallengePage(status: number, html: string): boolean {
+  const sample = html.slice(0, 12_000).toLowerCase();
+  if (
+    sample.includes("cf-browser-verification") ||
+    sample.includes("attention required! | cloudflare") ||
+    sample.includes("just a moment...") ||
+    sample.includes("verify you are human") ||
+    sample.includes("px-captcha") ||
+    sample.includes("datadome") ||
+    sample.includes("robot check") ||
+    sample.includes("access denied")
+  ) {
+    return true;
+  }
+  return status === 403 || status === 429 || status === 503;
+}
+
+function parsePriceValue(raw: unknown): number | null {
+  if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) {
+    return Number(raw.toFixed(2));
+  }
+  if (typeof raw !== "string") return null;
+  const match = raw.replace(/,/g, "").match(/(\d+(?:\.\d{1,2})?)/);
+  if (!match) return null;
+  const val = Number(match[1]);
+  return Number.isFinite(val) && val >= 0 ? Number(val.toFixed(2)) : null;
+}
+
+function collectJsonLdProducts(node: unknown, acc: Record<string, unknown>[]) {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const item of node) collectJsonLdProducts(item, acc);
+    return;
+  }
+  const obj = node as Record<string, unknown>;
+  const rawType = obj["@type"];
+  const types = Array.isArray(rawType)
+    ? rawType.map(String)
+    : rawType
+      ? [String(rawType)]
+      : [];
+  if (
+    types.some(
+      (t) =>
+        t.toLowerCase() === "product" ||
+        t.toLowerCase() === "productgroup" ||
+        t.toLowerCase().endsWith("/product")
+    )
+  ) {
+    acc.push(obj);
+  }
+  if (obj["@graph"]) collectJsonLdProducts(obj["@graph"], acc);
+  if (obj.mainEntity) collectJsonLdProducts(obj.mainEntity, acc);
+}
+
+function extractImagesFromJsonLd(raw: unknown): string[] {
+  if (!raw) return [];
+  if (typeof raw === "string") return [raw];
+  if (Array.isArray(raw)) {
+    return raw.flatMap((item) => extractImagesFromJsonLd(item));
+  }
+  if (typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    const candidate = o.url ?? o.contentUrl;
+    return typeof candidate === "string" ? [candidate] : [];
+  }
+  return [];
+}
+
+function extractMetaContent(html: string, attrName: string, attrValue: string): string | null {
+  const escaped = attrValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = [
+    new RegExp(
+      `<meta[^>]+${attrName}=["']${escaped}["'][^>]+content=["']([^"']+)["']`,
+      "i"
+    ),
+    new RegExp(
+      `<meta[^>]+content=["']([^"']+)["'][^>]+${attrName}=["']${escaped}["']`,
+      "i"
+    ),
+  ];
+  for (const re of patterns) {
+    const m = html.match(re);
+    if (m?.[1]) return decodeHtmlEntities(m[1]).trim();
+  }
+  return null;
+}
+
+function extractSpecPairsFromHtml(html: string): Record<string, string> {
+  const specs: Record<string, string> = {};
+  const rowRegex =
+    /<tr[^>]*>\s*<t[hd][^>]*>([\s\S]*?)<\/t[hd]>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<\/tr>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = rowRegex.exec(html)) !== null) {
+    const key = stripHtmlToText(m[1] ?? "").replace(/:$/, "").trim();
+    const val = stripHtmlToText(m[2] ?? "").trim();
+    if (
+      key.length >= 2 &&
+      key.length <= 48 &&
+      val.length >= 1 &&
+      val.length <= 120 &&
+      !specs[key]
+    ) {
+      specs[key] = val;
+      if (Object.keys(specs).length >= 10) break;
+    }
+  }
+  return specs;
+}
+
+function matchBrandSlug(
+  detectedBrand: string | null,
+  title: string,
+  brands: CatalogBrandRef[]
+): string {
+  const normDetected = (detectedBrand ?? "").trim().toLowerCase();
+  const titleLower = title.toLowerCase();
+
+  if (normDetected) {
+    const exact = brands.find(
+      (b) =>
+        b.name.toLowerCase() === normDetected ||
+        b.slug.toLowerCase() === normDetected ||
+        slugify(b.name) === slugify(normDetected)
+    );
+    if (exact) return exact.slug;
+
+    const partial = brands.find(
+      (b) =>
+        normDetected.includes(b.name.toLowerCase()) ||
+        b.name.toLowerCase().includes(normDetected)
+    );
+    if (partial) return partial.slug;
+  }
+
+  // Scan product title for longest brand name match
+  const sorted = [...brands].sort((a, b) => b.name.length - a.name.length);
+  for (const b of sorted) {
+    const escaped = b.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`\\b${escaped}\\b`, "i").test(titleLower)) {
+      return b.slug;
+    }
+  }
+
+  return "";
+}
+
+function inferCategoryAndShipping(
+  title: string,
+  description: string,
+  condition: ProductCondition,
+  categories: CatalogCategoryRef[]
+): { categorySlug: string; shippingClass: ShippingClass } {
+  const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
+  const hasCat = (slug: string) => categories.some((c) => c.slug === slug);
+
+  const isPartKeyword =
+    /\b(blade|spindle|belt|pulley|filter|tune-up|spark plug|carburetor|clutch|pto|transaxle|hydro|tire|wheel|caster|battery|charger|mulch kit|bagger|deck kit|rebuild kit|starter|solenoid|gasket|cable|seat|muffler|seal)\b/.test(
+      text
+    );
+
+  const isCrateEngine =
+    /\b(crate engine|replacement engine|vertical shaft engine|horizontal shaft engine|v-twin engine|command pro.*engine|7000 series.*engine|vanguard.*engine)\b/.test(
+      text
+    );
+
+  if (isCrateEngine) {
+    return {
+      categorySlug: hasCat("replacement-engines")
+        ? "replacement-engines"
+        : categories[0]?.slug ?? "",
+      shippingClass: "freight_ltl",
+    };
+  }
+
+  if (!isPartKeyword) {
+    if (/\b(zero[- ]?turn|z[- ]?trak|lazer z|timecutter|ultima zt|isx|raptor|pro-turn|maverick)\b/.test(text)) {
+      if (condition !== "new" && hasCat("used-equipment")) {
+        return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
+      }
+      return {
+        categorySlug: hasCat("zero-turn-mowers")
+          ? "zero-turn-mowers"
+          : hasCat("lawn-mowers")
+            ? "lawn-mowers"
+            : categories[0]?.slug ?? "",
+        shippingClass: "freight_ltl",
+      };
+    }
+    if (/\b(riding mower|lawn tractor|garden tractor|select series)\b/.test(text)) {
+      if (condition !== "new" && hasCat("used-equipment")) {
+        return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
+      }
+      return {
+        categorySlug: hasCat("riding-mowers")
+          ? "riding-mowers"
+          : categories[0]?.slug ?? "",
+        shippingClass: "freight_ltl",
+      };
+    }
+    if (/\b(walk[- ]?behind|push mower|timemaster|self[- ]?propelled mower)\b/.test(text)) {
+      if (condition !== "new" && hasCat("used-equipment")) {
+        return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
+      }
+      return {
+        categorySlug: hasCat("walk-behind-mowers")
+          ? "walk-behind-mowers"
+          : categories[0]?.slug ?? "",
+        shippingClass: "freight_ltl",
+      };
+    }
+  }
+
+  if (/\b(blade|spindle|deck kit|deck rebuild)\b/.test(text) && hasCat("blades-spindles")) {
+    return { categorySlug: "blades-spindles", shippingClass: "parcel" };
+  }
+  if (/\b(belt|pulley|idler|clutch|pto)\b/.test(text) && hasCat("belts-pulleys")) {
+    return { categorySlug: "belts-pulleys", shippingClass: "parcel" };
+  }
+  if (/\b(filter|tune[- ]?up|spark plug|oil kit|air filter|fuel filter)\b/.test(text) && hasCat("filters-tune-up")) {
+    return { categorySlug: "filters-tune-up", shippingClass: "parcel" };
+  }
+  if (/\b(hydro|transaxle|hydraulic|drive pump|axle)\b/.test(text) && hasCat("drivetrain-transaxles")) {
+    return { categorySlug: "drivetrain-transaxles", shippingClass: "parcel" };
+  }
+  if (/\b(tire|wheel|caster|rim)\b/.test(text) && hasCat("tires-wheels")) {
+    return { categorySlug: "tires-wheels", shippingClass: "parcel" };
+  }
+  if (/\b(battery|charger|lithium|56v|agm)\b/.test(text) && hasCat("batteries")) {
+    return { categorySlug: "batteries", shippingClass: "parcel" };
+  }
+  if (/\b(mulch|bagger|attachment|striping|baffle|hitch)\b/.test(text) && hasCat("attachments")) {
+    return { categorySlug: "attachments", shippingClass: "parcel" };
+  }
+
+  return {
+    categorySlug: hasCat("mower-engine-parts")
+      ? "mower-engine-parts"
+      : categories[0]?.slug ?? "",
+    shippingClass: "parcel",
+  };
+}
+
+function applyPriceAdjustment(price: number, adjustPercent: number): number {
+  if (!Number.isFinite(price) || price <= 0) return 0;
+  if (!Number.isFinite(adjustPercent) || adjustPercent === 0) {
+    return Number(price.toFixed(2));
+  }
+  return Number(Math.max(0, price * (1 + adjustPercent / 100)).toFixed(2));
+}
+
+function generateFallbackSku(brandSlug: string, name: string, sourceUrl: string): string {
+  const brandCode = (brandSlug || "TC")
+    .replace(/[^a-z0-9]/gi, "")
+    .slice(0, 3)
+    .toUpperCase();
+  const titleCode = slugify(name)
+    .replace(/-/g, "")
+    .slice(0, 5)
+    .toUpperCase();
+  let hash = 0;
+  for (let i = 0; i < sourceUrl.length; i++) {
+    hash = (hash * 31 + sourceUrl.charCodeAt(i)) >>> 0;
+  }
+  const suffix = (hash % 9000 + 1000).toString();
+  return `TC-${brandCode || "IMP"}-${titleCode || "ITEM"}-${suffix}`;
+}
+
+async function tryShopifyJson(
+  parsedUrl: URL
+): Promise<{
+  name: string;
+  sku: string;
+  mpn: string;
+  brand: string | null;
+  price: number;
+  compareAtPrice: number | null;
+  description: string;
+  images: string[];
+} | null> {
+  const match = parsedUrl.pathname.match(/\/products\/([^/?#]+?)(?:\.json)?\/?$/i);
+  if (!match?.[1]) return null;
+
+  const jsonUrl = `${parsedUrl.origin}/products/${match[1]}.json`;
+  try {
+    const res = await fetchTextSafe(jsonUrl, "application/json");
+    if (res.status !== 200 || !res.contentType.includes("json")) return null;
+    const data = JSON.parse(res.text) as {
+      product?: {
+        title?: string;
+        vendor?: string;
+        body_html?: string;
+        variants?: Array<{
+          sku?: string;
+          price?: string | number;
+          compare_at_price?: string | number | null;
+        }>;
+        images?: Array<{ src?: string }>;
+        image?: { src?: string };
+      };
+    };
+    const p = data.product;
+    if (!p?.title) return null;
+
+    const firstVariant = p.variants?.[0];
+    const basePrice = parsePriceValue(firstVariant?.price) ?? 0;
+    const compareAt = parsePriceValue(firstVariant?.compare_at_price);
+    const hasSale = compareAt != null && compareAt > basePrice && basePrice > 0;
+
+    const rawImages = [
+      ...(p.images ?? []).map((img) => img.src),
+      p.image?.src,
+    ];
+
+    return {
+      name: p.title.trim(),
+      sku: (firstVariant?.sku ?? "").trim(),
+      mpn: (firstVariant?.sku ?? "").trim(),
+      brand: p.vendor?.trim() || null,
+      price: hasSale ? compareAt : basePrice,
+      compareAtPrice: hasSale ? basePrice : null,
+      description: stripHtmlToText(p.body_html ?? ""),
+      images: dedupeImageUrls(rawImages, parsedUrl.origin),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function extractProductFromUrl(
+  rawUrl: string,
+  options: {
+    brands: CatalogBrandRef[];
+    categories: CatalogCategoryRef[];
+    defaultCondition: ProductCondition;
+    defaultStatus: "draft" | "published";
+    priceAdjustPercent: number;
+    defaultStock: number;
+  }
+): Promise<ExtractedProductDraft> {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = await assertSafePublicUrl(rawUrl);
+  } catch (err) {
+    return {
+      sourceUrl: rawUrl,
+      sourceHost: rawUrl,
+      ok: false,
+      error: err instanceof Error ? err.message : "Invalid URL.",
+      name: "",
+      sku: "",
+      mpn: "",
+      brandSlug: "",
+      brandNameDetected: null,
+      categorySlug: "",
+      condition: options.defaultCondition,
+      status: options.defaultStatus,
+      priceDollars: 0,
+      salePriceDollars: null,
+      shippingClass: "parcel",
+      quantityOnHand: options.defaultStock,
+      shortDescription: "",
+      description: "",
+      specifications: {},
+      imageUrls: [],
+    };
+  }
+
+  const sourceHost = parsedUrl.hostname.replace(/^www\./, "");
+
+  try {
+    // Strategy 1: Native Shopify JSON endpoint (fastest & cleanest for Shopify partners)
+    const shopify = await tryShopifyJson(parsedUrl);
+    if (shopify) {
+      const brandSlug = matchBrandSlug(shopify.brand, shopify.name, options.brands);
+      const { categorySlug, shippingClass } = inferCategoryAndShipping(
+        shopify.name,
+        shopify.description,
+        options.defaultCondition,
+        options.categories
+      );
+      const adjustedPrice = applyPriceAdjustment(
+        shopify.price,
+        options.priceAdjustPercent
+      );
+      const adjustedSale =
+        shopify.compareAtPrice != null
+          ? applyPriceAdjustment(shopify.compareAtPrice, options.priceAdjustPercent)
+          : null;
+      const sku =
+        shopify.sku || generateFallbackSku(brandSlug, shopify.name, parsedUrl.toString());
+
+      return {
+        sourceUrl: parsedUrl.toString(),
+        sourceHost,
+        ok: true,
+        extractionMethod: "shopify-json",
+        name: shopify.name,
+        sku: sku.toUpperCase(),
+        mpn: (shopify.mpn || sku).toUpperCase(),
+        brandSlug,
+        brandNameDetected: shopify.brand,
+        categorySlug,
+        condition: options.defaultCondition,
+        status: options.defaultStatus,
+        priceDollars: adjustedPrice,
+        salePriceDollars:
+          adjustedSale != null && adjustedSale < adjustedPrice
+            ? adjustedSale
+            : null,
+        shippingClass,
+        quantityOnHand: options.defaultStock,
+        shortDescription: shopify.description.slice(0, 260),
+        description: shopify.description.slice(0, 4000),
+        specifications: {},
+        imageUrls: shopify.images,
+      };
+    }
+
+    // Strategy 2 & 3: Fetch HTML and parse JSON-LD Product schema + Open Graph
+    const res = await fetchTextSafe(
+      parsedUrl.toString(),
+      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+    );
+
+    if (isBotChallengePage(res.status, res.text)) {
+      return {
+        sourceUrl: parsedUrl.toString(),
+        sourceHost,
+        ok: false,
+        blocked: true,
+        error:
+          "Blocked by site anti-bot / CAPTCHA protection. Use a partner CSV export or add this product manually.",
+        name: "",
+        sku: "",
+        mpn: "",
+        brandSlug: "",
+        brandNameDetected: null,
+        categorySlug: "",
+        condition: options.defaultCondition,
+        status: options.defaultStatus,
+        priceDollars: 0,
+        salePriceDollars: null,
+        shippingClass: "parcel",
+        quantityOnHand: options.defaultStock,
+        shortDescription: "",
+        description: "",
+        specifications: {},
+        imageUrls: [],
+      };
+    }
+
+    if (res.status >= 400 || !res.text) {
+      return {
+        sourceUrl: parsedUrl.toString(),
+        sourceHost,
+        ok: false,
+        error: `Partner page returned HTTP ${res.status}.`,
+        name: "",
+        sku: "",
+        mpn: "",
+        brandSlug: "",
+        brandNameDetected: null,
+        categorySlug: "",
+        condition: options.defaultCondition,
+        status: options.defaultStatus,
+        priceDollars: 0,
+        salePriceDollars: null,
+        shippingClass: "parcel",
+        quantityOnHand: options.defaultStock,
+        shortDescription: "",
+        description: "",
+        specifications: {},
+        imageUrls: [],
+      };
+    }
+
+    const html = res.text;
+    const jsonLdProducts: Record<string, unknown>[] = [];
+    const scriptRe =
+      /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+    let scriptMatch: RegExpExecArray | null;
+    while ((scriptMatch = scriptRe.exec(html)) !== null) {
+      const rawJson = (scriptMatch[1] ?? "").trim();
+      if (!rawJson) continue;
+      try {
+        const parsed = JSON.parse(rawJson);
+        collectJsonLdProducts(parsed, jsonLdProducts);
+      } catch {
+        // Ignore malformed script blocks
+      }
+    }
+
+    const ld = jsonLdProducts[0];
+    let name = "";
+    let description = "";
+    let sku = "";
+    let mpn = "";
+    let detectedBrand: string | null = null;
+    let price = 0;
+    const rawImages: string[] = [];
+
+    if (ld) {
+      if (typeof ld.name === "string") name = decodeHtmlEntities(ld.name).trim();
+      if (typeof ld.description === "string") {
+        description = stripHtmlToText(ld.description);
+      }
+      if (typeof ld.sku === "string") sku = ld.sku.trim();
+      if (typeof ld.mpn === "string") mpn = ld.mpn.trim();
+      if (typeof ld.brand === "string") {
+        detectedBrand = ld.brand.trim();
+      } else if (ld.brand && typeof ld.brand === "object") {
+        const bObj = ld.brand as Record<string, unknown>;
+        if (typeof bObj.name === "string") detectedBrand = bObj.name.trim();
+      }
+
+      rawImages.push(...extractImagesFromJsonLd(ld.image));
+
+      const rawOffers = ld.offers;
+      const offerList = Array.isArray(rawOffers)
+        ? rawOffers
+        : rawOffers && typeof rawOffers === "object"
+          ? [rawOffers]
+          : [];
+      for (const o of offerList) {
+        if (!o || typeof o !== "object") continue;
+        const offer = o as Record<string, unknown>;
+        const candidate =
+          parsePriceValue(offer.price) ??
+          parsePriceValue(offer.lowPrice) ??
+          parsePriceValue(
+            (offer.priceSpecification as Record<string, unknown> | undefined)
+              ?.price
+          );
+        if (candidate != null && candidate > 0) {
+          price = candidate;
+          break;
+        }
+      }
+    }
+
+    // Open Graph & HTML fallbacks to enrich missing fields
+    const ogTitle = extractMetaContent(html, "property", "og:title");
+    const ogDesc =
+      extractMetaContent(html, "property", "og:description") ??
+      extractMetaContent(html, "name", "description");
+    const ogImage =
+      extractMetaContent(html, "property", "og:image") ??
+      extractMetaContent(html, "property", "og:image:secure_url") ??
+      extractMetaContent(html, "name", "twitter:image");
+    const ogPrice =
+      extractMetaContent(html, "property", "product:price:amount") ??
+      extractMetaContent(html, "property", "og:price:amount") ??
+      extractMetaContent(html, "itemprop", "price");
+    const ogBrand = extractMetaContent(html, "property", "product:brand");
+
+    if (!name) {
+      const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+      const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      name =
+        ogTitle ||
+        (h1Match?.[1] ? stripHtmlToText(h1Match[1]) : "") ||
+        (titleMatch?.[1] ? stripHtmlToText(titleMatch[1]) : "");
+    }
+    if (!description && ogDesc) description = stripHtmlToText(ogDesc);
+    if (!detectedBrand && ogBrand) detectedBrand = ogBrand;
+    if (ogImage) rawImages.push(ogImage);
+
+    if (price === 0 && ogPrice) {
+      price = parsePriceValue(ogPrice) ?? 0;
+    }
+
+    if (!name || name.length < 3) {
+      return {
+        sourceUrl: parsedUrl.toString(),
+        sourceHost,
+        ok: false,
+        error:
+          "Could not detect product details on this page. Make sure the link points directly to a single product page.",
+        name: "",
+        sku: "",
+        mpn: "",
+        brandSlug: "",
+        brandNameDetected: null,
+        categorySlug: "",
+        condition: options.defaultCondition,
+        status: options.defaultStatus,
+        priceDollars: 0,
+        salePriceDollars: null,
+        shippingClass: "parcel",
+        quantityOnHand: options.defaultStock,
+        shortDescription: "",
+        description: "",
+        specifications: {},
+        imageUrls: [],
+      };
+    }
+
+    const specs = extractSpecPairsFromHtml(html);
+    const brandSlug = matchBrandSlug(detectedBrand, name, options.brands);
+    const { categorySlug, shippingClass } = inferCategoryAndShipping(
+      name,
+      description,
+      options.defaultCondition,
+      options.categories
+    );
+    const finalSku = (
+      sku ||
+      mpn ||
+      generateFallbackSku(brandSlug, name, parsedUrl.toString())
+    ).toUpperCase();
+    const adjustedPrice = applyPriceAdjustment(price, options.priceAdjustPercent);
+    const imageUrls = dedupeImageUrls(rawImages, res.finalUrl);
+
+    return {
+      sourceUrl: parsedUrl.toString(),
+      sourceHost,
+      ok: true,
+      extractionMethod: ld ? "json-ld" : "open-graph",
+      name: name.slice(0, 220),
+      sku: finalSku.slice(0, 64),
+      mpn: (mpn || sku || finalSku).toUpperCase().slice(0, 64),
+      brandSlug,
+      brandNameDetected: detectedBrand,
+      categorySlug,
+      condition: options.defaultCondition,
+      status: options.defaultStatus,
+      priceDollars: adjustedPrice,
+      salePriceDollars: null,
+      shippingClass,
+      quantityOnHand: options.defaultStock,
+      shortDescription: description.slice(0, 260),
+      description: description.slice(0, 4000),
+      specifications: specs,
+      imageUrls,
+    };
+  } catch (err) {
+    const isAbort =
+      err instanceof Error &&
+      (err.name === "AbortError" || err.message.includes("aborted"));
+    return {
+      sourceUrl: parsedUrl.toString(),
+      sourceHost,
+      ok: false,
+      error: isAbort
+        ? "Timed out waiting for partner site to respond."
+        : err instanceof Error
+          ? err.message
+          : "Failed to fetch product page.",
+      name: "",
+      sku: "",
+      mpn: "",
+      brandSlug: "",
+      brandNameDetected: null,
+      categorySlug: "",
+      condition: options.defaultCondition,
+      status: options.defaultStatus,
+      priceDollars: 0,
+      salePriceDollars: null,
+      shippingClass: "parcel",
+      quantityOnHand: options.defaultStock,
+      shortDescription: "",
+      description: "",
+      specifications: {},
+      imageUrls: [],
+    };
+  }
+}
+
+/**
+ * Downloads a remote partner image safely and uploads it into Supabase Storage
+ * (`product-media` bucket) so storefront images are fast, reliable, and never break.
+ */
+export async function mirrorRemoteImageToSupabase(params: {
+  imageUrl: string;
+  productSlug: string;
+  index: number;
+  altText: string;
+  db: SupabaseClient<Database>;
+  actorId: string;
+}): Promise<string | null> {
+  try {
+    await assertSafePublicUrl(params.imageUrl);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(params.imageUrl, {
+        method: "GET",
+        redirect: "follow",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": BROWSER_USER_AGENT,
+          Accept: "image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8",
+        },
+      });
+      if (!res.ok) return null;
+      if (res.url && res.url !== params.imageUrl) {
+        await assertSafePublicUrl(res.url);
+      }
+
+      const rawMime = (res.headers.get("content-type") ?? "")
+        .split(";")[0]
+        ?.trim()
+        .toLowerCase();
+      const ext = rawMime ? ALLOWED_IMAGE_MIME.get(rawMime) : undefined;
+      if (!ext || !rawMime) return null;
+
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength <= 0 || buf.byteLength > MAX_IMAGE_BYTES) return null;
+
+      const safeSlug = slugify(params.productSlug).slice(0, 48) || "item";
+      const storagePath = `products/imported/${Date.now()}-${safeSlug}-${params.index + 1}.${ext}`;
+      const bytes = new Uint8Array(buf);
+
+      const { error: uploadErr } = await params.db.storage
+        .from("product-media")
+        .upload(storagePath, bytes, {
+          contentType: rawMime === "image/jpg" ? "image/jpeg" : rawMime,
+          upsert: false,
+        });
+
+      if (uploadErr) return null;
+
+      const { data: pub } = params.db.storage
+        .from("product-media")
+        .getPublicUrl(storagePath);
+
+      await params.db.from("media").insert({
+        bucket: "product-media",
+        storage_path: storagePath,
+        public_url: pub.publicUrl,
+        file_name: `${safeSlug}-${params.index + 1}.${ext}`,
+        mime_type: rawMime === "image/jpg" ? "image/jpeg" : rawMime,
+        size_bytes: buf.byteLength,
+        alt_text: params.altText.slice(0, 200),
+        uploaded_by: params.actorId,
+      });
+
+      return pub.publicUrl;
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return null;
+  }
+}

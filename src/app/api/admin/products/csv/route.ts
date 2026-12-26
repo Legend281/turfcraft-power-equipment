@@ -329,15 +329,46 @@ export async function POST(request: NextRequest) {
 
     parsedReq.data.rows.forEach((rawRow, index) => {
       const rowNumber = index + 2; // CSV header is row 1
-      // Normalize common alternate header aliases (e.g., brand -> brand_slug, price -> price_dollars)
+      // Normalize common TurfCraft, Shopify, and WooCommerce CSV header aliases
+      const rawImageCell =
+        rawRow.image_url ?? rawRow.image_src ?? rawRow.images ?? rawRow.image;
+      const firstImage =
+        typeof rawImageCell === "string"
+          ? rawImageCell.split(",")[0]?.trim()
+          : rawImageCell;
+      const rawDesc =
+        rawRow.short_description ??
+        rawRow["body_(html)"] ??
+        rawRow.body_html ??
+        rawRow.description;
+      const cleanDesc =
+        typeof rawDesc === "string"
+          ? rawDesc.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 400)
+          : rawDesc;
+
       const normalizedRow: Record<string, unknown> = {
         ...rawRow,
-        brand_slug: rawRow.brand_slug ?? rawRow.brand,
-        category_slug: rawRow.category_slug ?? rawRow.category,
-        price_dollars: rawRow.price_dollars ?? rawRow.price,
-        sale_price_dollars: rawRow.sale_price_dollars ?? rawRow.sale_price,
+        sku: rawRow.sku ?? rawRow.variant_sku,
+        name: rawRow.name ?? rawRow.title,
+        slug: rawRow.slug ?? rawRow.handle,
+        brand_slug: rawRow.brand_slug ?? rawRow.brand ?? rawRow.vendor,
+        category_slug: rawRow.category_slug ?? rawRow.category ?? rawRow.type,
+        price_dollars:
+          rawRow.price_dollars ??
+          rawRow.price ??
+          rawRow.regular_price ??
+          rawRow.variant_price,
+        sale_price_dollars:
+          rawRow.sale_price_dollars ??
+          rawRow.sale_price ??
+          rawRow.variant_compare_at_price,
         quantity_on_hand:
-          rawRow.quantity_on_hand ?? rawRow.quantity ?? rawRow.stock,
+          rawRow.quantity_on_hand ??
+          rawRow.quantity ??
+          rawRow.stock ??
+          rawRow.variant_inventory_qty,
+        short_description: cleanDesc,
+        image_url: firstImage,
       };
 
       const errors: string[] = [];
