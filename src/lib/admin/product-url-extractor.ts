@@ -5,6 +5,13 @@ import { slugify } from "@/lib/utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, ProductCondition, ShippingClass } from "@/types/database";
 
+export type ImportDepartmentTarget =
+  | "auto"
+  | "new-mowers"
+  | "used-mowers"
+  | "new-parts"
+  | "used-parts";
+
 export interface CatalogBrandRef {
   id: string;
   name: string;
@@ -598,11 +605,83 @@ async function tryShopifyJson(
   }
 }
 
+function applyDepartmentOverride(
+  inferred: { categorySlug: string; shippingClass: ShippingClass },
+  target: ImportDepartmentTarget,
+  categories: CatalogCategoryRef[],
+  defaultCondition: ProductCondition
+): {
+  categorySlug: string;
+  shippingClass: ShippingClass;
+  condition: ProductCondition;
+} {
+  const hasCat = (slug: string) => categories.some((c) => c.slug === slug);
+  const mowerCats = new Set([
+    "zero-turn-mowers",
+    "riding-mowers",
+    "walk-behind-mowers",
+    "lawn-mowers",
+    "used-equipment",
+  ]);
+
+  if (target === "auto") {
+    return { ...inferred, condition: defaultCondition };
+  }
+
+  if (target === "new-mowers") {
+    const keepMowerCat =
+      mowerCats.has(inferred.categorySlug) &&
+      inferred.categorySlug !== "used-equipment"
+        ? inferred.categorySlug
+        : hasCat("zero-turn-mowers")
+          ? "zero-turn-mowers"
+          : hasCat("lawn-mowers")
+            ? "lawn-mowers"
+            : inferred.categorySlug;
+    return {
+      categorySlug: keepMowerCat,
+      shippingClass: "freight_ltl",
+      condition: "new",
+    };
+  }
+
+  if (target === "used-mowers") {
+    const cat = hasCat("used-equipment")
+      ? "used-equipment"
+      : mowerCats.has(inferred.categorySlug)
+        ? inferred.categorySlug
+        : hasCat("zero-turn-mowers")
+          ? "zero-turn-mowers"
+          : inferred.categorySlug;
+    return {
+      categorySlug: cat,
+      shippingClass: "freight_ltl",
+      condition: "used",
+    };
+  }
+
+  // new-parts or used-parts
+  const keepPartCat = !mowerCats.has(inferred.categorySlug)
+    ? inferred.categorySlug
+    : hasCat("mower-engine-parts")
+      ? "mower-engine-parts"
+      : categories.find((c) => !mowerCats.has(c.slug))?.slug ??
+        inferred.categorySlug;
+
+  return {
+    categorySlug: keepPartCat,
+    shippingClass:
+      keepPartCat === "replacement-engines" ? "freight_ltl" : "parcel",
+    condition: target === "new-parts" ? "new" : "used",
+  };
+}
+
 export async function extractProductFromUrl(
   rawUrl: string,
   options: {
     brands: CatalogBrandRef[];
     categories: CatalogCategoryRef[];
+    departmentTarget?: ImportDepartmentTarget;
     defaultCondition: ProductCondition;
     defaultStatus: "draft" | "published";
     priceAdjustPercent: number;
@@ -644,12 +723,19 @@ export async function extractProductFromUrl(
     const shopify = await tryShopifyJson(parsedUrl);
     if (shopify) {
       const brandSlug = matchBrandSlug(shopify.brand, shopify.name, options.brands);
-      const { categorySlug, shippingClass } = inferCategoryAndShipping(
+      const inferred = inferCategoryAndShipping(
         shopify.name,
         shopify.description,
         options.defaultCondition,
         options.categories
       );
+      const { categorySlug, shippingClass, condition } =
+        applyDepartmentOverride(
+          inferred,
+          options.departmentTarget ?? "auto",
+          options.categories,
+          options.defaultCondition
+        );
       const adjustedPrice = applyPriceAdjustment(
         shopify.price,
         options.priceAdjustPercent
@@ -672,7 +758,7 @@ export async function extractProductFromUrl(
         brandSlug,
         brandNameDetected: shopify.brand,
         categorySlug,
-        condition: options.defaultCondition,
+        condition,
         status: options.defaultStatus,
         priceDollars: adjustedPrice,
         salePriceDollars:
@@ -869,11 +955,17 @@ export async function extractProductFromUrl(
 
     const specs = extractSpecPairsFromHtml(html);
     const brandSlug = matchBrandSlug(detectedBrand, name, options.brands);
-    const { categorySlug, shippingClass } = inferCategoryAndShipping(
+    const inferred = inferCategoryAndShipping(
       name,
       description,
       options.defaultCondition,
       options.categories
+    );
+    const { categorySlug, shippingClass, condition } = applyDepartmentOverride(
+      inferred,
+      options.departmentTarget ?? "auto",
+      options.categories,
+      options.defaultCondition
     );
     const finalSku = (
       sku ||
@@ -894,7 +986,7 @@ export async function extractProductFromUrl(
       brandSlug,
       brandNameDetected: detectedBrand,
       categorySlug,
-      condition: options.defaultCondition,
+      condition,
       status: options.defaultStatus,
       priceDollars: adjustedPrice,
       salePriceDollars: null,

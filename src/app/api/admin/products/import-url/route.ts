@@ -20,12 +20,16 @@ const previewRequestSchema = z.object({
   urls: z.array(z.string().trim().min(5).max(2000)).min(1).max(50),
   defaults: z
     .object({
+      department: z
+        .enum(["auto", "new-mowers", "used-mowers", "new-parts", "used-parts"])
+        .default("auto"),
       condition: z.enum(["new", "used", "refurbished"]).default("new"),
       status: z.enum(["draft", "published"]).default("draft"),
       priceAdjustPercent: z.number().min(-90).max(500).default(0),
       defaultStock: z.number().int().min(0).max(9999).default(5),
     })
     .default({
+      department: "auto",
       condition: "new",
       status: "draft",
       priceAdjustPercent: 0,
@@ -119,7 +123,7 @@ export async function POST(request: NextRequest) {
 
       const brands = brandsRes.data ?? [];
       const categories = catsRes.data ?? [];
-      const { condition, status, priceAdjustPercent, defaultStock } =
+      const { department, condition, status, priceAdjustPercent, defaultStock } =
         parsed.data.defaults;
 
       const drafts: ExtractedProductDraft[] = await runWithConcurrency(
@@ -129,6 +133,7 @@ export async function POST(request: NextRequest) {
           extractProductFromUrl(url, {
             brands,
             categories,
+            departmentTarget: department,
             defaultCondition: condition,
             defaultStatus: status,
             priceAdjustPercent,

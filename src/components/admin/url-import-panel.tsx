@@ -47,6 +47,92 @@ interface ExtractedDraftItem {
   imageUrls: string[];
 }
 
+type DepartmentKey = "new-mowers" | "used-mowers" | "new-parts" | "used-parts";
+type DefaultDepartmentChoice = "auto" | DepartmentKey;
+
+const MOWER_CAT_SLUGS = new Set([
+  "zero-turn-riding",
+  "zero-turn-mowers",
+  "riding-mowers",
+  "walk-behind-mowers",
+  "used-equipment",
+  "lawn-mowers",
+]);
+
+function inferItemDepartment(
+  categorySlug: string,
+  condition: ProductCondition
+): DepartmentKey {
+  const s = categorySlug.toLowerCase();
+  const isMower =
+    MOWER_CAT_SLUGS.has(s) || (s.includes("mower") && !s.includes("part"));
+  if (isMower) return condition === "new" ? "new-mowers" : "used-mowers";
+  return condition === "new" ? "new-parts" : "used-parts";
+}
+
+function getDepartmentLabel(dept: DepartmentKey): string {
+  switch (dept) {
+    case "new-mowers":
+      return "New Mowers";
+    case "used-mowers":
+      return "Used Mowers";
+    case "new-parts":
+      return "New Parts";
+    case "used-parts":
+      return "Used Parts";
+  }
+}
+
+function resolveCategoryForDepartment(
+  dept: DepartmentKey,
+  currentCategorySlug: string,
+  categories: Array<{ name: string; slug: string }>
+): {
+  categorySlug: string;
+  condition: ProductCondition;
+  shippingClass: ShippingClass;
+} {
+  const hasCat = (slug: string) => categories.some((c) => c.slug === slug);
+  const currentIsMower = MOWER_CAT_SLUGS.has(currentCategorySlug.toLowerCase());
+
+  if (dept === "new-mowers") {
+    const categorySlug =
+      currentIsMower && currentCategorySlug !== "used-equipment"
+        ? currentCategorySlug
+        : hasCat("zero-turn-mowers")
+          ? "zero-turn-mowers"
+          : hasCat("lawn-mowers")
+            ? "lawn-mowers"
+            : currentCategorySlug;
+    return { categorySlug, condition: "new", shippingClass: "freight_ltl" };
+  }
+
+  if (dept === "used-mowers") {
+    const categorySlug = hasCat("used-equipment")
+      ? "used-equipment"
+      : currentIsMower
+        ? currentCategorySlug
+        : hasCat("zero-turn-mowers")
+          ? "zero-turn-mowers"
+          : currentCategorySlug;
+    return { categorySlug, condition: "used", shippingClass: "freight_ltl" };
+  }
+
+  const categorySlug = !currentIsMower && currentCategorySlug
+    ? currentCategorySlug
+    : hasCat("mower-engine-parts")
+      ? "mower-engine-parts"
+      : categories.find((c) => !MOWER_CAT_SLUGS.has(c.slug))?.slug ??
+        currentCategorySlug;
+
+  return {
+    categorySlug,
+    condition: dept === "new-parts" ? "new" : "used",
+    shippingClass:
+      categorySlug === "replacement-engines" ? "freight_ltl" : "parcel",
+  };
+}
+
 interface UrlImportPanelProps {
   brands: Array<{ name: string; slug: string }>;
   categories: Array<{ name: string; slug: string }>;
@@ -63,8 +149,8 @@ function extractUrlsFromText(input: string): string[] {
 export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
   const router = useRouter();
   const [urlText, setUrlText] = useState("");
-  const [defaultCondition, setDefaultCondition] =
-    useState<ProductCondition>("new");
+  const [defaultDepartment, setDefaultDepartment] =
+    useState<DefaultDepartmentChoice>("auto");
   const [defaultStatus, setDefaultStatus] = useState<"draft" | "published">(
     "draft"
   );
@@ -119,6 +205,11 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
 
     setFetching(true);
     try {
+      const inferredCondition: ProductCondition =
+        defaultDepartment === "used-mowers" || defaultDepartment === "used-parts"
+          ? "used"
+          : "new";
+
       const res = await fetch("/api/admin/products/import-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -126,7 +217,8 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
           action: "preview",
           urls: batch,
           defaults: {
-            condition: defaultCondition,
+            department: defaultDepartment,
+            condition: inferredCondition,
             status: defaultStatus,
             priceAdjustPercent: pct,
             defaultStock: stock,
@@ -166,6 +258,34 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
   function toggleAllSelected(checked: boolean) {
     setDrafts((prev) =>
       prev.map((d) => (d.ok ? { ...d, selected: checked } : d))
+    );
+  }
+
+  function applyDepartmentToItem(id: string, dept: DepartmentKey) {
+    setDrafts((prev) =>
+      prev.map((d) => {
+        if (d.id !== id) return d;
+        const next = resolveCategoryForDepartment(
+          dept,
+          d.categorySlug,
+          categories
+        );
+        return { ...d, ...next };
+      })
+    );
+  }
+
+  function applyDepartmentToAllSelected(dept: DepartmentKey) {
+    setDrafts((prev) =>
+      prev.map((d) => {
+        if (!d.ok || !d.selected) return d;
+        const next = resolveCategoryForDepartment(
+          dept,
+          d.categorySlug,
+          categories
+        );
+        return { ...d, ...next };
+      })
     );
   }
 
@@ -300,18 +420,20 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
           <div className="grid grid-cols-1 gap-3 border-t border-outline-variant/70 pt-4 sm:grid-cols-2 lg:grid-cols-4">
             <label className="flex flex-col gap-1">
               <span className="font-body text-[12px] font-semibold text-on-surface-variant">
-                Default Condition
+                Target Storefront Page
               </span>
               <select
-                value={defaultCondition}
+                value={defaultDepartment}
                 onChange={(e) =>
-                  setDefaultCondition(e.target.value as ProductCondition)
+                  setDefaultDepartment(e.target.value as DefaultDepartmentChoice)
                 }
-                className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-[13px] text-on-surface"
+                className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-[13px] font-semibold text-on-surface"
               >
-                <option value="new">New</option>
-                <option value="used">Used (Certified)</option>
-                <option value="refurbished">Refurbished</option>
+                <option value="auto">Auto-Detect (Smart)</option>
+                <option value="new-mowers">New Mowers (/new-mowers)</option>
+                <option value="used-mowers">Used Mowers (/used-mowers)</option>
+                <option value="new-parts">New Parts (/new-parts)</option>
+                <option value="used-parts">Used Parts (/used-parts)</option>
               </select>
             </label>
 
@@ -539,6 +661,31 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
                   </button>
                 )}
               </div>
+
+              {selectedDrafts.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="font-body text-[11.5px] font-semibold text-on-surface-variant">
+                    Move all {selectedDrafts.length} selected to:
+                  </span>
+                  {(
+                    [
+                      "new-mowers",
+                      "used-mowers",
+                      "new-parts",
+                      "used-parts",
+                    ] as const
+                  ).map((dept) => (
+                    <button
+                      key={dept}
+                      type="button"
+                      onClick={() => applyDepartmentToAllSelected(dept)}
+                      className="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1 font-body text-[11.5px] font-semibold text-on-surface transition-colors hover:border-primary hover:bg-primary-container/50 hover:text-primary"
+                    >
+                      {getDepartmentLabel(dept)}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <button
@@ -599,6 +746,13 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
               }
 
               const isExpanded = expandedId === item.id;
+              const currentDept = inferItemDepartment(
+                item.categorySlug,
+                item.condition
+              );
+              const targetPath = item.brandSlug
+                ? `/${currentDept}/${item.brandSlug}`
+                : `/${currentDept}`;
               return (
                 <div
                   key={item.id}
@@ -642,6 +796,9 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
                     <div className="min-w-0 flex-1 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-primary-container/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                            Goes to: {targetPath}
+                          </span>
                           <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-emerald-800">
                             {item.extractionMethod ?? "extracted"}
                           </span>
@@ -732,7 +889,28 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
                         </label>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6">
+                        <label className="flex flex-col gap-1">
+                          <span className="font-body text-[11px] font-semibold uppercase text-on-surface-variant">
+                            Storefront Page
+                          </span>
+                          <select
+                            value={currentDept}
+                            onChange={(e) =>
+                              applyDepartmentToItem(
+                                item.id,
+                                e.target.value as DepartmentKey
+                              )
+                            }
+                            className="rounded-lg border border-primary/40 bg-primary-container/25 px-2.5 py-1.5 font-body text-[12.5px] font-semibold text-primary"
+                          >
+                            <option value="new-mowers">New Mowers</option>
+                            <option value="used-mowers">Used Mowers</option>
+                            <option value="new-parts">New Parts</option>
+                            <option value="used-parts">Used Parts</option>
+                          </select>
+                        </label>
+
                         <label className="flex flex-col gap-1">
                           <span className="font-body text-[11px] font-semibold uppercase text-on-surface-variant">
                             Brand
