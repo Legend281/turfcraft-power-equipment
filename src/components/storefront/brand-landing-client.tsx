@@ -23,6 +23,20 @@ import { SectionContainer } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
 
+const ACCESSORY_SLUGS = new Set([
+  "accessories",
+  "attachments",
+  "batteries",
+  "tires-wheels",
+]);
+
+function isAccessoryProduct(p: StorefrontProduct): boolean {
+  return (
+    ACCESSORY_SLUGS.has(p.categorySlug) ||
+    (p.subcategorySlug ? ACCESSORY_SLUGS.has(p.subcategorySlug) : false)
+  );
+}
+
 type DeptTab = "all" | "mowers" | "parts" | "accessories";
 type SortMode = "featured" | "price-asc" | "price-desc" | "rating";
 
@@ -52,7 +66,7 @@ export function BrandLandingClient({
     };
     for (const p of products) {
       if (p.categoryHint === "mower") counts.mowers += 1;
-      else if (p.categorySlug === "accessories") counts.accessories += 1;
+      else if (isAccessoryProduct(p)) counts.accessories += 1;
       else counts.parts += 1;
     }
     return counts;
@@ -66,11 +80,11 @@ export function BrandLandingClient({
       if (dept === "mowers" && p.categoryHint !== "mower") return false;
       if (
         dept === "parts" &&
-        (p.categoryHint === "mower" || p.categorySlug === "accessories")
+        (p.categoryHint === "mower" || isAccessoryProduct(p))
       ) {
         return false;
       }
-      if (dept === "accessories" && p.categorySlug !== "accessories") {
+      if (dept === "accessories" && !isAccessoryProduct(p)) {
         return false;
       }
       if (!qLow) return true;

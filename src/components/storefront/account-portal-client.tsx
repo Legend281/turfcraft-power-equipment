@@ -84,6 +84,24 @@ export function AccountPortalClient({
     useStorefront();
   const [activeTab, setActiveTab] = React.useState<AccountTab>("overview");
 
+  React.useEffect(() => {
+    function syncFromHash() {
+      const hash = window.location.hash.replace(/^#/, "").toLowerCase();
+      if (
+        hash === "wishlist" ||
+        hash === "orders" ||
+        hash === "profile" ||
+        hash === "addresses" ||
+        hash === "overview"
+      ) {
+        setActiveTab(hash as AccountTab);
+      }
+    }
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, []);
+
   // Profile form state
   const [fullName, setFullName] = React.useState(initialProfile.fullName);
   const [companyName, setCompanyName] = React.useState(
@@ -478,9 +496,17 @@ export function AccountPortalClient({
                               Ordered {ord.createdAt}
                             </span>
                           </div>
-                          <span className="font-mono text-mono-md font-semibold text-on-surface tabular-nums">
-                            {formatMoney(ord.totalCents)}
-                          </span>
+                          <div className="flex items-center gap-gutter-md shrink-0">
+                            <Link
+                              href={`/order-tracking?order=${encodeURIComponent(ord.orderNumber)}&email=${encodeURIComponent(initialProfile.email)}`}
+                              className="font-label text-label-sm text-primary hover:underline"
+                            >
+                              Track
+                            </Link>
+                            <span className="font-mono text-mono-md font-semibold text-on-surface tabular-nums">
+                              {formatMoney(ord.totalCents)}
+                            </span>
+                          </div>
                         </div>
                       ))}
                     </div>

@@ -26,6 +26,43 @@ import { SectionContainer } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
 
+const ACCESSORY_SLUGS = new Set([
+  "accessories",
+  "attachments",
+  "batteries",
+  "tires-wheels",
+]);
+
+function matchesShopCategory(
+  p: StorefrontProduct,
+  categorySlug: string
+): boolean {
+  if (categorySlug === "all") return true;
+  if (
+    categorySlug === "zero-turn-riding" ||
+    categorySlug === "lawn-mowers" ||
+    categorySlug === "new-mowers"
+  ) {
+    return p.categoryHint === "mower" && p.condition === "new";
+  }
+  if (categorySlug === "used-equipment" || categorySlug === "used-mowers") {
+    return p.categoryHint === "mower" && p.condition !== "new";
+  }
+  if (categorySlug === "mower-engine-parts" || categorySlug === "new-parts") {
+    return p.categoryHint !== "mower" && p.condition === "new";
+  }
+  if (categorySlug === "used-parts") {
+    return p.categoryHint !== "mower" && p.condition !== "new";
+  }
+  if (categorySlug === "accessories") {
+    return (
+      ACCESSORY_SLUGS.has(p.categorySlug) ||
+      (p.subcategorySlug ? ACCESSORY_SLUGS.has(p.subcategorySlug) : false)
+    );
+  }
+  return p.categorySlug === categorySlug || p.subcategorySlug === categorySlug;
+}
+
 const CATEGORY_FILTERS = [
   { slug: "all", label: "All Equipment & Parts" },
   { slug: "zero-turn-riding", label: "New Mowers" },
@@ -278,7 +315,7 @@ export function ShopCatalogClient({
       p: (typeof DEV_PRODUCTS)[number],
       omit?: "category" | "brand" | "condition" | "fulfillment"
     ) => {
-      if (omit !== "category" && category !== "all" && p.categorySlug !== category) {
+      if (omit !== "category" && !matchesShopCategory(p, category)) {
         return false;
       }
       if (partGroup !== "all" && p.partGroup !== partGroup) {
@@ -419,10 +456,17 @@ export function ShopCatalogClient({
   // Live dynamic facet counts
   const categoryCounts = React.useMemo(() => {
     const counts: Record<string, number> = { all: 0 };
+    CATEGORY_FILTERS.forEach((c) => {
+      counts[c.slug] = 0;
+    });
     products.forEach((p) => {
       if (!matchesFilters(p, "category")) return;
       counts.all = (counts.all ?? 0) + 1;
-      counts[p.categorySlug] = (counts[p.categorySlug] ?? 0) + 1;
+      CATEGORY_FILTERS.forEach((c) => {
+        if (c.slug !== "all" && matchesShopCategory(p, c.slug)) {
+          counts[c.slug] = (counts[c.slug] ?? 0) + 1;
+        }
+      });
     });
     return counts;
   }, [matchesFilters, products]);

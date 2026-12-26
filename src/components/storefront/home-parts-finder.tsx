@@ -87,14 +87,13 @@ export function HomePartsFinder({
 
   function handleBrowse() {
     const params = new URLSearchParams();
-    params.set("category", "mower-engine-parts");
-    if (selectedModel.brandSlug) {
-      params.set("brand", selectedModel.brandSlug);
-    }
     if (directQuery.trim()) {
       params.set("q", directQuery.trim());
+    } else if (selectedModel.brandSlug) {
+      params.set("brand", selectedModel.brandSlug);
     }
-    router.push(`/shop?${params.toString()}`);
+    const qs = params.toString();
+    router.push(qs ? `/shop?${qs}` : "/shop");
   }
 
   return (

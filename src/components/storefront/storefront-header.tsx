@@ -164,10 +164,13 @@ export function StorefrontHeader({
               </span>
             </p>
             <div className="hidden md:flex items-center gap-gutter-lg font-body text-body-sm text-on-charcoal shrink-0">
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <a
+                href={`tel:${activeSettings.phone.replace(/[^+\d]/g, "")}`}
+                className="inline-flex items-center gap-1.5 tabular-nums hover:text-accent transition-colors duration-state-change"
+              >
                 <Phone className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
                 {activeSettings.phone}
-              </span>
+              </a>
               <Link
                 href="/brands"
                 className="hover:text-accent transition-colors duration-state-change"

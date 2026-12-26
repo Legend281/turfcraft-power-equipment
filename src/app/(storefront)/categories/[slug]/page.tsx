@@ -51,10 +51,29 @@ export default async function DynamicCategoryPage({
   const siblingCategories = categories.filter(
     (c) => c.group === category.group
   );
-  const products = allProducts.filter(
-    (p) =>
+  const accessorySlugs = new Set([
+    "accessories",
+    "attachments",
+    "batteries",
+    "tires-wheels",
+  ]);
+  const products = allProducts.filter((p) => {
+    if (category.slug === "accessories") {
+      return (
+        accessorySlugs.has(p.categorySlug) ||
+        (p.subcategorySlug ? accessorySlugs.has(p.subcategorySlug) : false)
+      );
+    }
+    if (category.slug === "used-equipment") {
+      return p.categoryHint === "mower" && p.condition !== "new";
+    }
+    if (category.slug === "lawn-mowers") {
+      return p.categoryHint === "mower" && p.condition === "new";
+    }
+    return (
       p.subcategorySlug === category.slug || p.categorySlug === category.slug
-  );
+    );
+  });
 
   return (
     <>

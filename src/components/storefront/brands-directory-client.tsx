@@ -6,24 +6,6 @@ import { ArrowRight, ChevronRight, Search, Wrench } from "lucide-react";
 import { DEV_BRANDS, type StorefrontBrand } from "@/lib/data/dev-storefront";
 import { SectionContainer } from "@/components/ui";
 
-const LETTERS = [
-  "All",
-  "A",
-  "B",
-  "C",
-  "D",
-  "E",
-  "F",
-  "G",
-  "H",
-  "J",
-  "K",
-  "R",
-  "S",
-  "T",
-  "W",
-];
-
 export function BrandsDirectoryClient({
   brands = DEV_BRANDS,
 }: {
@@ -33,6 +15,16 @@ export function BrandsDirectoryClient({
   const [letter, setLetter] = React.useState("All");
   const [spotlight, setSpotlight] = React.useState<StorefrontBrand>(
     brands[0] ?? DEV_BRANDS[0]!
+  );
+
+  const letters = React.useMemo(
+    () => [
+      "All",
+      ...Array.from(
+        new Set(brands.map((b) => b.letter).filter(Boolean))
+      ).sort(),
+    ],
+    [brands]
   );
 
   const filteredBrands = React.useMemo(() => {
@@ -108,7 +100,7 @@ export function BrandsDirectoryClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 pt-gutter-sm border-t border-secondary">
-            {LETTERS.map((l) => (
+            {letters.map((l) => (
               <button
                 key={l}
                 type="button"

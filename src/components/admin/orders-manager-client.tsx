@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -138,6 +138,10 @@ export function OrdersManagerClient({
   const router = useRouter();
   const [orders, setOrders] = useState(initialOrders);
   const [query, setQuery] = useState(initialQuery);
+
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
   const [queueTab, setQueueTab] = useState<
     "all" | "needs_fulfillment" | "shipped" | "delivered" | "cancelled"
   >("all");

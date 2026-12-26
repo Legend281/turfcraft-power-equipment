@@ -210,13 +210,17 @@ export function ProductDetailsClient({
               {deptConfig.label}
             </Link>
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            <Link
-              href={`${deptConfig.basePath}/${product.brandSlug}`}
-              className="hover:text-primary"
-            >
-              {product.brandName}
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            {product.brandSlug && product.brandSlug !== "oem" ? (
+              <>
+                <Link
+                  href={`${deptConfig.basePath}/${product.brandSlug}`}
+                  className="hover:text-primary"
+                >
+                  {product.brandName}
+                </Link>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </>
+            ) : null}
             <span className="text-on-surface font-medium line-clamp-1">
               {product.name}
             </span>

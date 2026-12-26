@@ -55,7 +55,20 @@ export function StorefrontFooter({
             <div className="font-body text-body-sm text-on-charcoal flex flex-col gap-gutter-xs">
               <span>{s.address}</span>
               <span className="tabular-nums">
-                Support: {s.phone} · {s.email}
+                Support:{" "}
+                <a
+                  href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}
+                  className="hover:text-accent transition-colors"
+                >
+                  {s.phone}
+                </a>{" "}
+                ·{" "}
+                <a
+                  href={`mailto:${s.email}`}
+                  className="hover:text-accent transition-colors"
+                >
+                  {s.email}
+                </a>
               </span>
               <span>{s.hours}</span>
             </div>

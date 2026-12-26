@@ -92,7 +92,7 @@ export const STORE_SETTINGS = {
   faviconUrl: "/images/turfcraft-favicon.png",
   address: "66 North Kniffin Street, Greenwich, OH 44837",
   phone: "(419) 555-0184",
-  email: "support@turfcraftequipment.com",
+  email: "support@turfcraftpowerequipment.store",
   hours: "Mon–Fri 8:00 AM – 5:00 PM EST · Sat 8:00 AM – 1:00 PM",
   announcementTag: "Mow More. Spend Less!",
   announcementMessage:

@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import {
   DEV_PRODUCTS,
   STORE_SETTINGS,
@@ -109,6 +111,11 @@ export function StorefrontProvider({
     Map<string, StorefrontProduct>
   >(() => new Map(initialProducts.map((p) => [p.id, p])));
 
+  React.useEffect(() => {
+    if (initialProducts.length === 0) return;
+    setProductLookup(new Map(initialProducts.map((p) => [p.id, p])));
+  }, [initialProducts]);
+
   const [cart, setCart] = React.useState<CartEntry[]>([]);
   const [wishlistIds, setWishlistIds] = React.useState<string[]>([]);
   const [hydrated, setHydrated] = React.useState(false);
@@ -144,6 +151,47 @@ export function StorefrontProvider({
   React.useEffect(() => {
     let active = true;
 
+    async function hydrateLiveSession() {
+      try {
+        const [authRes, cartRes, wishRes] = await Promise.all([
+          fetch("/api/auth/me", { cache: "no-store" }).then((r) =>
+            r.ok ? r.json() : null
+          ),
+          fetch("/api/cart", { cache: "no-store" }).then((r) =>
+            r.ok ? r.json() : null
+          ),
+          fetch("/api/wishlist", { cache: "no-store" }).then((r) =>
+            r.ok ? r.json() : null
+          ),
+        ]);
+
+        if (!active) return;
+
+        if (authRes) {
+          setSupabaseConfigured(Boolean(authRes.configured));
+          setCurrentUser(authRes.user ?? null);
+        }
+
+        if (
+          cartRes?.configured &&
+          Array.isArray(cartRes.items) &&
+          cartRes.items.length > 0
+        ) {
+          setCart(cartRes.items);
+        }
+
+        if (
+          wishRes?.configured &&
+          wishRes.authenticated &&
+          Array.isArray(wishRes.productIds)
+        ) {
+          setWishlistIds(wishRes.productIds);
+        }
+      } catch {
+        // Offline or preview mode
+      }
+    }
+
     try {
       const savedCart = window.localStorage.getItem(CART_STORAGE_KEY);
       if (savedCart) {
@@ -161,39 +209,31 @@ export function StorefrontProvider({
       setHydrated(true);
     }
 
-    (async () => {
+    void hydrateLiveSession();
+
+    // Keep header auth state, wishlist, and cart synced immediately on sign-in/sign-out
+    let unsubscribeAuth: (() => void) | null = null;
+    if (getSupabasePublicEnv().isConfigured) {
       try {
-        const [authRes, cartRes, wishRes] = await Promise.all([
-          fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)),
-          fetch("/api/cart").then((r) => (r.ok ? r.json() : null)),
-          fetch("/api/wishlist").then((r) => (r.ok ? r.json() : null)),
-        ]);
-
-        if (!active) return;
-
-        if (authRes) {
-          setSupabaseConfigured(Boolean(authRes.configured));
-          setCurrentUser(authRes.user ?? null);
-        }
-
-        if (cartRes?.configured && Array.isArray(cartRes.items) && cartRes.items.length > 0) {
-          setCart(cartRes.items);
-        }
-
-        if (
-          wishRes?.configured &&
-          wishRes.authenticated &&
-          Array.isArray(wishRes.productIds)
-        ) {
-          setWishlistIds(wishRes.productIds);
-        }
+        const supabase = createBrowserSupabaseClient();
+        const { data } = supabase.auth.onAuthStateChange((event) => {
+          if (
+            event === "SIGNED_IN" ||
+            event === "SIGNED_OUT" ||
+            event === "USER_UPDATED"
+          ) {
+            void hydrateLiveSession();
+          }
+        });
+        unsubscribeAuth = () => data.subscription.unsubscribe();
       } catch {
-        // Offline or preview mode
+        // Ignore if browser client unavailable
       }
-    })();
+    }
 
     return () => {
       active = false;
+      unsubscribeAuth?.();
     };
   }, []);
 

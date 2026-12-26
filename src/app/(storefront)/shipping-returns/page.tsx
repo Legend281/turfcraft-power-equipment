@@ -22,6 +22,9 @@ export const metadata = buildPageMetadata({
 
 export default async function ShippingReturnsPage() {
   const settings = await fetchStoreSettings();
+  const freeGroundDollars = Math.round(
+    settings.freeGroundThresholdCents / 100
+  );
 
   return (
     <>
@@ -65,7 +68,7 @@ export default async function ShippingReturnsPage() {
             {
               icon: Package,
               title: "Ground Parcel Parts Shipping (Same-Day Dispatch)",
-              body: "In-stock OEM blades, Kevlar belts, spindles, filters, and accessories ordered before 3:00 PM EST Monday–Friday dispatch the same business day via UPS or FedEx Ground. Eligible parcel orders over $99 qualify for free standard ground shipping inside the contiguous United States.",
+              body: `In-stock OEM blades, Kevlar belts, spindles, filters, and accessories ordered before 3:00 PM EST Monday–Friday dispatch the same business day via UPS or FedEx Ground. Eligible parcel orders over $${freeGroundDollars} qualify for free standard ground shipping inside the contiguous United States.`,
             },
             {
               icon: Truck,

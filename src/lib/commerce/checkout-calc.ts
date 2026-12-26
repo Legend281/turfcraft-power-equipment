@@ -397,7 +397,8 @@ export async function computeServerCheckoutQuote(params: {
     currency: settings?.currency ?? "USD",
     moonpayConfig: parseMoonPayConfig(settings?.moonpay_config),
     storeName: settings?.store_name ?? "TurfCraft Power Equipment",
-    supportEmail: settings?.support_email ?? "support@turfcraftequipment.com",
+    supportEmail:
+      settings?.support_email ?? "support@turfcraftpowerequipment.store",
     supportPhone: settings?.support_phone ?? "(419) 555-0184",
     addressLine,
   };
