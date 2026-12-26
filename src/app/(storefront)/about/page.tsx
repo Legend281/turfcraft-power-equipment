@@ -72,7 +72,7 @@ export default async function AboutPage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/96 via-[#0E2116]/86 to-[#08120C]/50"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/86 via-[#0E2116]/55 to-[#08120C]/15"
         />
         <div
           aria-hidden="true"

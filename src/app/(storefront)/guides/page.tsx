@@ -43,7 +43,7 @@ export default async function GuidesIndexPage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/96 via-[#0E2116]/88 to-[#08120C]/55"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/86 via-[#0E2116]/54 to-[#08120C]/12"
         />
         <div
           aria-hidden="true"

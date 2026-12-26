@@ -249,7 +249,7 @@ export function AuthFormsClient({ mode }: { mode: AuthMode }) {
       {/* Directional Architectural Vignette for Crisp Legibility */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#070E0A]/94 via-[#0D1E15]/78 to-[#060C08]/90"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#070E0A]/84 via-[#0D1E15]/56 to-[#060C08]/68"
       />
       <div
         aria-hidden="true"

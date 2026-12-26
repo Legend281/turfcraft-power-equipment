@@ -28,7 +28,7 @@ export default async function ContactPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/96 via-[#0F2418]/85 to-[#0F2418]/45"
+          className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/86 via-[#0F2418]/55 to-[#0F2418]/12"
         />
         <SectionContainer className="relative z-10 py-gutter-xl lg:py-section-sm flex flex-col gap-gutter-md">
           <nav
