@@ -11,6 +11,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  MessageCircle,
   Package,
   Phone,
   Plus,
@@ -31,7 +32,23 @@ import { cn, formatMoney } from "@/lib/utils";
 import { ProductImage, SectionContainer } from "@/components/ui";
 import { useStorefront } from "./storefront-provider";
 
-type AccountTab = "overview" | "orders" | "wishlist" | "profile" | "addresses";
+type AccountTab =
+  | "overview"
+  | "orders"
+  | "wishlist"
+  | "support"
+  | "profile"
+  | "addresses";
+
+interface AccountSupportThread {
+  id: string;
+  subject: string;
+  status: "open" | "waiting_customer" | "resolved";
+  unread_by_customer: number;
+  last_message_preview: string | null;
+  last_message_sender: "customer" | "admin";
+  last_message_at: string;
+}
 
 export interface AccountProfileData {
   id: string;
@@ -108,6 +125,7 @@ export function AccountPortalClient({
       if (
         hash === "wishlist" ||
         hash === "orders" ||
+        hash === "support" ||
         hash === "profile" ||
         hash === "addresses" ||
         hash === "overview"
@@ -147,6 +165,24 @@ export function AccountPortalClient({
   const [savingAddr, setSavingAddr] = React.useState(false);
   const [addrError, setAddrError] = React.useState<string | null>(null);
 
+  // Support conversation history state
+  const [supportThreads, setSupportThreads] = React.useState<
+    AccountSupportThread[]
+  >([]);
+  const [loadingSupport, setLoadingSupport] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isLiveSupabase) return;
+    setLoadingSupport(true);
+    fetch("/api/support/conversations", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { conversations?: AccountSupportThread[] } | null) => {
+        if (json?.conversations) setSupportThreads(json.conversations);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingSupport(false));
+  }, [isLiveSupabase]);
+
   const productPool =
     catalogProducts.length > 0 ? catalogProducts : DEV_PRODUCTS;
   const savedProducts = productPool.filter((p) => wishlistIds.includes(p.id));
@@ -172,6 +208,12 @@ export function AccountPortalClient({
       label: "Wishlist",
       count: savedProducts.length,
       icon: Heart,
+    },
+    {
+      id: "support",
+      label: "Support",
+      count: supportThreads.length,
+      icon: MessageCircle,
     },
     {
       id: "addresses",
@@ -1070,6 +1112,107 @@ export function AccountPortalClient({
                       </button>
                     </div>
                   </form>
+                </section>
+              )}
+
+              {/* SUPPORT CONVERSATIONS TAB */}
+              {activeTab === "support" && (
+                <section className="overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/80 px-gutter-lg py-5">
+                    <div>
+                      <span className="font-label text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                        Live Support Desk
+                      </span>
+                      <h2 className="mt-0.5 font-headline text-[21px] font-bold text-on-surface">
+                        Your Support Conversations
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        window.dispatchEvent(
+                          new CustomEvent("turfcraft:open-support")
+                        )
+                      }
+                      className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-label text-label-md font-semibold text-on-primary shadow-xs transition-[transform,background-color] hover:bg-secondary active:scale-[0.98]"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span>Ask a Question</span>
+                    </button>
+                  </div>
+
+                  <div className="p-gutter-lg">
+                    {loadingSupport ? (
+                      <div className="flex items-center justify-center py-10 text-on-surface-variant">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      </div>
+                    ) : supportThreads.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low/50 p-8 text-center">
+                        <MessageCircle className="mx-auto h-8 w-8 text-primary/60" />
+                        <p className="mt-3 font-headline text-[16px] font-bold text-on-surface">
+                          No support chats yet
+                        </p>
+                        <p className="mt-1 font-body text-[13.5px] text-on-surface-variant">
+                          Have a question about mower fitment, freight, or an order? Click &ldquo;Ask a Question&rdquo; above or use the chat button anytime.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-3">
+                        {supportThreads.map((thread) => (
+                          <button
+                            key={thread.id}
+                            type="button"
+                            onClick={() =>
+                              window.dispatchEvent(
+                                new CustomEvent("turfcraft:open-support", {
+                                  detail: { conversationId: thread.id },
+                                })
+                              )
+                            }
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant/90 bg-surface-container-low/50 p-4 text-left transition-colors hover:border-primary/40 hover:bg-surface"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="truncate font-headline text-[15px] font-bold text-on-surface">
+                                  {thread.subject}
+                                </span>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                                    thread.status === "resolved"
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : thread.status === "waiting_customer"
+                                        ? "bg-primary-container text-primary"
+                                        : "bg-amber-100 text-amber-900"
+                                  }`}
+                                >
+                                  {thread.status === "resolved"
+                                    ? "Resolved"
+                                    : thread.status === "waiting_customer"
+                                      ? "Replied"
+                                      : "Open"}
+                                </span>
+                                {thread.unread_by_customer > 0 && (
+                                  <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                                    {thread.unread_by_customer} new reply
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 line-clamp-1 font-body text-[13px] text-on-surface-variant">
+                                {thread.last_message_sender === "admin"
+                                  ? "TurfCraft: "
+                                  : "You: "}
+                                {thread.last_message_preview}
+                              </p>
+                            </div>
+                            <span className="inline-flex items-center gap-1 font-label text-label-md font-semibold text-primary">
+                              Open Chat
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </section>
               )}
             </div>

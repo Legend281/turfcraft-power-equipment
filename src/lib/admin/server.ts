@@ -91,6 +91,7 @@ export interface AdminSidebarCounts {
   lowStockCount: number;
   pendingOrdersCount: number;
   openInquiriesCount: number;
+  unreadSupportCount: number;
   activeJunkyardCount: number;
 }
 
@@ -102,6 +103,7 @@ export async function getAdminSidebarCounts(): Promise<AdminSidebarCounts> {
       lowStockCount: 0,
       pendingOrdersCount: 0,
       openInquiriesCount: 0,
+      unreadSupportCount: 0,
       activeJunkyardCount: 0,
     };
   }
@@ -112,6 +114,7 @@ export async function getAdminSidebarCounts(): Promise<AdminSidebarCounts> {
     ordersRes,
     pullReqRes,
     contactRes,
+    supportRes,
     junkyardRes,
   ] = await Promise.all([
     db.from("products").select("id", { count: "exact", head: true }),
@@ -129,6 +132,10 @@ export async function getAdminSidebarCounts(): Promise<AdminSidebarCounts> {
       .select("id", { count: "exact", head: true })
       .eq("status", "new"),
     db
+      .from("support_conversations")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open"),
+    db
       .from("junkyard_units")
       .select("id", { count: "exact", head: true })
       .eq("status", "active"),
@@ -143,6 +150,7 @@ export async function getAdminSidebarCounts(): Promise<AdminSidebarCounts> {
     lowStockCount,
     pendingOrdersCount: ordersRes.count ?? 0,
     openInquiriesCount: (pullReqRes.count ?? 0) + (contactRes.count ?? 0),
+    unreadSupportCount: supportRes.error ? 0 : (supportRes.count ?? 0),
     activeJunkyardCount: junkyardRes.count ?? 0,
   };
 }

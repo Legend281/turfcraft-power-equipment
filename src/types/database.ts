@@ -50,6 +50,8 @@ export type TradeInStatus =
 export type JunkyardUnitStatus = "active" | "sold" | "archived";
 export type PullRequestStatus = "new" | "reviewing" | "quoted" | "pulled" | "closed";
 export type InquiryStatus = "new" | "replied" | "closed";
+export type SupportConversationStatus = "open" | "waiting_customer" | "resolved";
+export type SupportSenderRole = "customer" | "admin";
 
 export type InventoryMovementType =
   | "initial"
@@ -1528,6 +1530,79 @@ export type Database = {
         Update: {
           status?: InquiryStatus;
           admin_notes?: string | null;
+        };
+        Relationships: [];
+      };
+      support_conversations: {
+        Row: {
+          id: string;
+          access_token: string;
+          user_id: string | null;
+          customer_name: string;
+          customer_email: string;
+          customer_phone: string | null;
+          subject: string;
+          page_url: string | null;
+          page_title: string | null;
+          status: SupportConversationStatus;
+          unread_by_admin: number;
+          unread_by_customer: number;
+          last_message_preview: string | null;
+          last_message_sender: SupportSenderRole;
+          last_message_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          access_token: string;
+          user_id?: string | null;
+          customer_name: string;
+          customer_email: string;
+          customer_phone?: string | null;
+          subject?: string;
+          page_url?: string | null;
+          page_title?: string | null;
+          status?: SupportConversationStatus;
+          unread_by_admin?: number;
+          unread_by_customer?: number;
+          last_message_preview?: string | null;
+          last_message_sender?: SupportSenderRole;
+          last_message_at?: string;
+        };
+        Update: {
+          status?: SupportConversationStatus;
+          unread_by_admin?: number;
+          unread_by_customer?: number;
+          last_message_preview?: string | null;
+          last_message_sender?: SupportSenderRole;
+          last_message_at?: string;
+          subject?: string;
+        };
+        Relationships: [];
+      };
+      support_messages: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          sender_role: SupportSenderRole;
+          sender_name: string;
+          sender_user_id: string | null;
+          body: string;
+          email_sent: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          sender_role: SupportSenderRole;
+          sender_name: string;
+          sender_user_id?: string | null;
+          body: string;
+          email_sent?: boolean;
+        };
+        Update: {
+          email_sent?: boolean;
         };
         Relationships: [];
       };

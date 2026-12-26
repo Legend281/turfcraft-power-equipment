@@ -16,6 +16,7 @@ import {
   TicketPercent,
   Truck,
   FileText,
+  MessageCircle,
   MessageSquareHeart,
   Activity,
   Inbox,
@@ -166,6 +167,15 @@ export function AdminShell({
           permission: "orders.read",
           badge:
             counts.pendingOrdersCount > 0 ? counts.pendingOrdersCount : undefined,
+          badgeTone: "accent",
+        },
+        {
+          label: "Live Support",
+          href: "/admin/support",
+          icon: MessageCircle,
+          permission: "orders.read",
+          badge:
+            counts.unreadSupportCount > 0 ? counts.unreadSupportCount : undefined,
           badgeTone: "accent",
         },
         {

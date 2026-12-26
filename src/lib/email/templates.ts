@@ -241,3 +241,34 @@ export function buildAdminNewPaidOrderEmail(input: {
   const text = `New Paid Order ${input.orderNumber}\nCustomer: ${input.customerName} (${input.customerEmail})\nTotal: ${formatMoney(input.totalCents)}\nAdmin: ${siteUrl}/admin/orders`;
   return { subject, html, text };
 }
+
+export function buildSupportReplyEmail(input: {
+  customerName: string;
+  subject: string;
+  replyBody: string;
+  agentName: string;
+  pageUrl?: string | null;
+}): RenderedEmail {
+  const siteUrl = getSiteUrl();
+  const safeSubject = input.subject?.trim() || "Your TurfCraft Support Question";
+  const emailSubject = `Re: ${safeSubject} — TurfCraft Power Equipment`;
+  const formattedReply = escapeHtml(input.replyBody).replace(/\n/g, "<br/>");
+  const returnUrl = `${siteUrl}/?support=open`;
+
+  const html = wrapLayout(
+    emailSubject,
+    `<p style="margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#173F2B;">TurfCraft Support Reply</p>
+    <h1 style="margin:0 0 14px;font-size:21px;color:#171C19;">Hi ${escapeHtml(input.customerName || "there")}, we replied to your message</h1>
+    <p style="margin:0 0 14px;font-size:13px;color:#58605B;">Topic: <strong style="color:#171C19;">${escapeHtml(safeSubject)}</strong></p>
+    <div style="background:#F7F8F5;border-left:4px solid #173F2B;border-radius:6px;padding:16px 18px;margin:16px 0;font-size:14px;line-height:1.65;color:#171C19;">
+      ${formattedReply}
+    </div>
+    <p style="margin:12px 0 0;font-size:12.5px;color:#58605B;">— ${escapeHtml(input.agentName || "TurfCraft Support Desk")}</p>
+    <p style="margin:24px 0 0;">
+      <a href="${returnUrl}" style="display:inline-block;background:#173F2B;color:#FFFFFF;padding:12px 20px;border-radius:6px;text-decoration:none;font-size:14px;font-weight:600;">Continue Conversation on TurfCraft</a>
+    </p>`
+  );
+
+  const text = `Hi ${input.customerName || "there"},\n\nTurfCraft Support replied to "${safeSubject}":\n\n${input.replyBody}\n\n— ${input.agentName || "TurfCraft Support Desk"}\n\nContinue the conversation at: ${returnUrl}`;
+  return { subject: emailSubject, html, text };
+}

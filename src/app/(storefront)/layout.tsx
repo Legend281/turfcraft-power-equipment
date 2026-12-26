@@ -1,5 +1,6 @@
 import { StorefrontHeader } from "@/components/storefront/storefront-header";
 import { StorefrontFooter } from "@/components/storefront/storefront-footer";
+import { SupportChatWidget } from "@/components/storefront/support-chat-widget";
 import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 
 export default async function StorefrontLayout({
@@ -22,6 +23,7 @@ export default async function StorefrontLayout({
         {children}
       </main>
       <StorefrontFooter settings={settings} />
+      <SupportChatWidget />
     </div>
   );
 }
