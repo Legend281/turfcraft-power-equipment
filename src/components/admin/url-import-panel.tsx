@@ -151,6 +151,7 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
   const [urlText, setUrlText] = useState("");
   const [defaultDepartment, setDefaultDepartment] =
     useState<DefaultDepartmentChoice>("auto");
+  const [defaultBrandSlug, setDefaultBrandSlug] = useState<string>("auto");
   const [defaultStatus, setDefaultStatus] = useState<"draft" | "published">(
     "draft"
   );
@@ -235,6 +236,8 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
       const items: ExtractedDraftItem[] = (json.items ?? []).map(
         (item: Omit<ExtractedDraftItem, "id" | "selected">, idx: number) => ({
           ...item,
+          brandSlug:
+            defaultBrandSlug !== "auto" ? defaultBrandSlug : item.brandSlug,
           id: `${idx}-${item.sourceUrl}`,
           selected: Boolean(item.ok),
         })
@@ -286,6 +289,17 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
         );
         return { ...d, ...next };
       })
+    );
+  }
+
+  function applyBrandToAllSelected(brandSlug: string) {
+    if (!brandSlug) return;
+    setDrafts((prev) =>
+      prev.map((d) =>
+        d.ok && d.selected
+          ? { ...d, brandSlug: brandSlug === "__clear__" ? "" : brandSlug }
+          : d
+      )
     );
   }
 
@@ -417,7 +431,7 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
           )}
 
           {/* Defaults Grid */}
-          <div className="grid grid-cols-1 gap-3 border-t border-outline-variant/70 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 border-t border-outline-variant/70 pt-4 sm:grid-cols-2 lg:grid-cols-5">
             <label className="flex flex-col gap-1">
               <span className="font-body text-[12px] font-semibold text-on-surface-variant">
                 Target Storefront Page
@@ -434,6 +448,24 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
                 <option value="used-mowers">Used Mowers (/used-mowers)</option>
                 <option value="new-parts">New Parts (/new-parts)</option>
                 <option value="used-parts">Used Parts (/used-parts)</option>
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-body text-[12px] font-semibold text-on-surface-variant">
+                Default Brand
+              </span>
+              <select
+                value={defaultBrandSlug}
+                onChange={(e) => setDefaultBrandSlug(e.target.value)}
+                className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-[13px] text-on-surface"
+              >
+                <option value="auto">Auto-Detect from Page</option>
+                {brands.map((b) => (
+                  <option key={b.slug} value={b.slug}>
+                    {b.name}
+                  </option>
+                ))}
               </select>
             </label>
 
@@ -663,27 +695,49 @@ export function UrlImportPanel({ brands, categories }: UrlImportPanelProps) {
               </div>
 
               {selectedDrafts.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="font-body text-[11.5px] font-semibold text-on-surface-variant">
-                    Move all {selectedDrafts.length} selected to:
-                  </span>
-                  {(
-                    [
-                      "new-mowers",
-                      "used-mowers",
-                      "new-parts",
-                      "used-parts",
-                    ] as const
-                  ).map((dept) => (
-                    <button
-                      key={dept}
-                      type="button"
-                      onClick={() => applyDepartmentToAllSelected(dept)}
-                      className="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1 font-body text-[11.5px] font-semibold text-on-surface transition-colors hover:border-primary hover:bg-primary-container/50 hover:text-primary"
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-body text-[11.5px] font-semibold text-on-surface-variant">
+                      Move all {selectedDrafts.length} selected to:
+                    </span>
+                    {(
+                      [
+                        "new-mowers",
+                        "used-mowers",
+                        "new-parts",
+                        "used-parts",
+                      ] as const
+                    ).map((dept) => (
+                      <button
+                        key={dept}
+                        type="button"
+                        onClick={() => applyDepartmentToAllSelected(dept)}
+                        className="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1 font-body text-[11.5px] font-semibold text-on-surface transition-colors hover:border-primary hover:bg-primary-container/50 hover:text-primary"
+                      >
+                        {getDepartmentLabel(dept)}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 border-l border-outline-variant pl-2">
+                    <span className="font-body text-[11.5px] font-semibold text-on-surface-variant">
+                      Brand:
+                    </span>
+                    <select
+                      aria-label="Set brand for all selected products"
+                      value=""
+                      onChange={(e) => applyBrandToAllSelected(e.target.value)}
+                      className="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1 font-body text-[11.5px] font-semibold text-on-surface hover:border-primary"
                     >
-                      {getDepartmentLabel(dept)}
-                    </button>
-                  ))}
+                      <option value="">Set brand for all ({selectedDrafts.length})...</option>
+                      {brands.map((b) => (
+                        <option key={b.slug} value={b.slug}>
+                          {b.name}
+                        </option>
+                      ))}
+                      <option value="__clear__">Clear brand (Unassigned)</option>
+                    </select>
+                  </div>
                 </div>
               )}
             </div>
