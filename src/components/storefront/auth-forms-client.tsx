@@ -87,8 +87,67 @@ export function AuthFormsClient({ mode }: { mode: AuthMode }) {
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const [resending, setResending] = React.useState(false);
+  const [showResendOption, setShowResendOption] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (mode !== "login") return;
+    const params = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(
+      window.location.hash.replace(/^#/, "")
+    );
+    const queryErr = params.get("error");
+    const hashErrCode = hashParams.get("error_code");
+    const hashErrDesc = hashParams.get("error_description");
+
+    if (
+      queryErr === "auth_callback_failed" ||
+      hashErrCode === "otp_expired" ||
+      hashErrCode === "access_denied"
+    ) {
+      setError(
+        hashErrDesc
+          ? `${hashErrDesc.replace(/\+/g, " ")}. Enter your email below to sign in or resend a fresh verification link.`
+          : "That email verification link has expired or was already used. Sign in below or request a fresh verification email."
+      );
+      setShowResendOption(true);
+    }
+  }, [mode]);
+
+  async function handleResendVerification() {
+    setError(null);
+    setNotice(null);
+    if (!email.trim()) {
+      setError("Enter your account email address first, then click Resend.");
+      return;
+    }
+    if (!isConfigured) return;
+    setResending(true);
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const { error: resendErr } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim().toLowerCase(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
+        },
+      });
+      if (resendErr) {
+        setError(resendErr.message);
+        return;
+      }
+      setNotice(
+        `A fresh verification email has been sent to ${email.trim()}. Open the newest email and click the link right away.`
+      );
+      setShowResendOption(false);
+    } catch {
+      setError("Could not resend verification email. Please try again.");
+    } finally {
+      setResending(false);
+    }
+  }
 
   const passwordLongEnough = password.length >= 8;
   const passwordsMatch =
@@ -397,9 +456,21 @@ export function AuthFormsClient({ mode }: { mode: AuthMode }) {
             {error && (
               <div
                 role="alert"
-                className="mb-5 rounded-lg border border-red-400/30 bg-red-950/60 px-4 py-3 font-body text-body-sm text-red-200"
+                className="mb-5 flex flex-col gap-2.5 rounded-lg border border-red-400/30 bg-red-950/60 px-4 py-3 font-body text-body-sm text-red-200"
               >
-                {error}
+                <span>{error}</span>
+                {mode === "login" && showResendOption && (
+                  <button
+                    type="button"
+                    disabled={resending}
+                    onClick={handleResendVerification}
+                    className="self-start rounded-md border border-accent/40 bg-primary/70 px-3 py-1.5 font-label text-xs font-semibold text-accent transition-colors hover:bg-primary disabled:opacity-60"
+                  >
+                    {resending
+                      ? "Sending fresh link..."
+                      : "Resend Verification Email"}
+                  </button>
+                )}
               </div>
             )}
 

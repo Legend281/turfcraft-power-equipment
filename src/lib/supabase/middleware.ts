@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 import { getSupabasePublicEnv } from "./env";
+import { getPublicOrigin } from "./origin";
 
 const PROTECTED_CUSTOMER_PREFIXES = ["/account"];
 const PROTECTED_ADMIN_PREFIXES = ["/admin"];
@@ -47,15 +48,13 @@ export async function updateSession(request: NextRequest) {
     PROTECTED_ADMIN_PREFIXES.some((p) => pathname.startsWith(p));
 
   if (requiresAdminAuth && !user) {
-    const adminLoginUrl = request.nextUrl.clone();
-    adminLoginUrl.pathname = "/admin/login";
-    adminLoginUrl.search = "";
-    return NextResponse.redirect(adminLoginUrl);
+    const publicOrigin = getPublicOrigin(request);
+    return NextResponse.redirect(new URL("/admin/login", publicOrigin));
   }
 
   if (requiresCustomerAuth && !user) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    const publicOrigin = getPublicOrigin(request);
+    const loginUrl = new URL("/login", publicOrigin);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
   }
