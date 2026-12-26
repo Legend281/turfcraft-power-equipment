@@ -237,10 +237,10 @@ export function AuthFormsClient({ mode }: { mode: AuthMode }) {
 
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#080F0B] px-4 pb-12 pt-20 sm:px-8 lg:py-10">
-      {/* Full-Bleed Dark Commercial Dealership Showroom Background */}
+      {/* Full-Bleed Exclusive Customer Showroom Background */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/images/banners/shop-catalog-header.jpg"
+        src="/images/banners/auth-showroom-bg.jpg"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full scale-[1.02] object-cover object-center"

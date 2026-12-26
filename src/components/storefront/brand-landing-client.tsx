@@ -149,18 +149,18 @@ export function BrandLandingClient({
 
   return (
     <>
-      {/* Brand Landing Header */}
-      <section className="relative overflow-hidden bg-charcoal text-on-charcoal border-b border-secondary">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/banners/shop-catalog-header.jpg"
-          alt={`${brand.name} equipment and genuine OEM parts`}
-          className="absolute inset-0 w-full h-full object-cover object-[center_65%]"
-        />
+      {/* Brand-Specific Architectural Dark-Emerald Header */}
+      <section className="relative overflow-hidden bg-[#08120C] text-on-charcoal border-b border-secondary">
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/96 via-[#0F2418]/85 to-[#0F2418]/40"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_25%,rgba(165,199,106,0.17),transparent_48%),linear-gradient(135deg,#07100B_0%,#112C1D_55%,#09150E_100%)]"
         />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-6 -bottom-10 select-none font-display text-[220px] font-extrabold leading-none text-white/[0.04] lg:text-[280px]"
+        >
+          {brand.letter}
+        </span>
         <SectionContainer className="relative z-10 py-gutter-xl lg:py-section-sm flex flex-col gap-gutter-md">
           <nav
             aria-label="Breadcrumb"

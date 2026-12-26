@@ -210,7 +210,7 @@ export const DEV_CATEGORIES: StorefrontCategory[] = [
     tagline: "Commercial Turf Tires, Rims & Casters",
     description:
       "Heavy-duty 4-ply turf tire and steel rim assemblies, flat-free front caster wheels, and replacement wheel bearings.",
-    bannerImage: "/images/banners/shop-catalog-header.jpg",
+    bannerImage: "/images/products/turf-tire-wheel.jpg",
   },
   {
     slug: "batteries",
@@ -221,7 +221,7 @@ export const DEV_CATEGORIES: StorefrontCategory[] = [
     tagline: "56V Lithium Packs, Chargers & AGM Starting Batteries",
     description:
       "Commercial-grade 56V ARC Lithium battery packs, rapid chargers, and high-CCA AGM mower starting batteries.",
-    bannerImage: "/images/banners/shop-catalog-header.jpg",
+    bannerImage: "/images/products/battery-charger-56v.jpg",
   },
   {
     slug: "attachments",
@@ -232,7 +232,7 @@ export const DEV_CATEGORIES: StorefrontCategory[] = [
     tagline: "OEM Mulch Baffles, Baggers & Deck Add-Ons",
     description:
       "Factory mulching baffle kits, discharge block-off plates, striping kits, and seasonal lawn tractor attachments.",
-    bannerImage: "/images/banners/shop-catalog-header.jpg",
+    bannerImage: "/images/products/mulch-kit-attachment.jpg",
   },
 ];
 

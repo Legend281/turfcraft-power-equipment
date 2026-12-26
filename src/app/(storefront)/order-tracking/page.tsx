@@ -33,8 +33,8 @@ export default async function OrderTrackingPage() {
       <section className="relative overflow-hidden border-b border-secondary bg-[#08120C] text-on-charcoal">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/banners/used-fleet-hero-loading.jpg"
-          alt="Commercial zero-turn mower staged on a freight trailer outside the TurfCraft loading bay"
+          src="/images/banners/order-tracking-hero.jpg"
+          alt="Commercial freight logistics dock with strapped OEM parts cartons and crated mower pallet"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
         <div

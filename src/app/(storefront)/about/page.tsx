@@ -66,8 +66,8 @@ export default async function AboutPage() {
       <section className="relative overflow-hidden border-b border-secondary bg-[#08120C] text-on-charcoal">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/banners/used-fleet-hero-lot.jpg"
-          alt="TurfCraft Power Equipment dealership lot with commercial zero-turn mowers"
+          src="/images/banners/about-dealership-hero.jpg"
+          alt="TurfCraft Power Equipment brick and steel dealership building in Ohio with commercial mowers"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
@@ -188,8 +188,8 @@ export default async function AboutPage() {
               <div className="relative overflow-hidden rounded-xl border border-outline-variant bg-charcoal shadow-[0_24px_60px_rgba(12,26,18,0.16)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/images/banners/used-fleet-hero-inspection.jpg"
-                  alt="TurfCraft shop technician performing a 42-point inspection on a commercial zero-turn mower"
+                  src="/images/banners/about-service-bay.jpg"
+                  alt="TurfCraft shop technician calibrating mower deck height inside the service bay"
                   className="aspect-[16/11] w-full object-cover object-center"
                 />
                 <div

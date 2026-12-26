@@ -22,7 +22,7 @@ export default async function ContactPage() {
       <section className="relative overflow-hidden bg-charcoal text-on-charcoal border-b border-secondary">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/banners/parts-finder-bg.jpg"
+          src="/images/banners/contact-parts-desk-hero.jpg"
           alt="TurfCraft Power Equipment parts counter and warehouse"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />

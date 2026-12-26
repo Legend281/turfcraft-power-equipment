@@ -87,14 +87,9 @@ const SLIDES_BY_DEPARTMENT: Record<StorefrontDepartmentKey, HeroSlide[]> = {
       tag: "Bench-Tested Used OEM Parts · Save 40%–65%",
     },
     {
-      src: "/images/banners/parts-hero-hydro-service.jpg",
-      alt: "Tested hydrostatic transaxles and drivetrain parts",
-      tag: "Pulled & Verified by Shop Technicians",
-    },
-    {
-      src: "/images/banners/parts-hero-deck-rebuild.jpg",
-      alt: "Straight used mower decks, pulleys, and cast spindles",
-      tag: "30-Day Used Parts Guarantee",
+      src: "/images/banners/used-parts-hero-spindles.jpg",
+      alt: "Wire-brushed used OEM cast spindles, forged pulleys, and PTO clutch",
+      tag: "Pulled, Inspected & 30-Day Guaranteed",
     },
   ],
 };

@@ -37,8 +37,8 @@ export default async function GuidesIndexPage() {
       <section className="relative overflow-hidden border-b border-secondary bg-[#08120C] text-on-charcoal">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/banners/hero-workshop-parts.jpg"
-          alt="Small-engine mechanic bench with OEM lawn mower parts and tools"
+          src="/images/banners/guides-library-hero.jpg"
+          alt="Small-engine mechanic bench with digital caliper measuring a V-twin crankshaft beside OEM oil filter and spark plug"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
         <div

@@ -42,16 +42,19 @@ export function BrandsDirectoryClient({
 
   return (
     <>
-      <section className="relative overflow-hidden bg-charcoal text-on-charcoal border-b border-secondary">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/banners/shop-catalog-header.jpg"
-          alt="Authorized outdoor power equipment manufacturers stocked at TurfCraft Power Equipment"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
+      <section className="relative overflow-hidden bg-[#08120C] text-on-charcoal border-b border-secondary">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_20%,rgba(165,199,106,0.16),transparent_50%),linear-gradient(125deg,#07100A_0%,#102A1C_55%,#08130C_100%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/96 via-[#0F2418]/88 to-[#0F2418]/45"
+          className="pointer-events-none absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.6) 1px, transparent 1px)",
+            backgroundSize: "64px 64px",
+          }}
         />
         <SectionContainer className="relative z-10 py-gutter-xl lg:py-section-sm flex flex-col gap-gutter-lg">
           <nav

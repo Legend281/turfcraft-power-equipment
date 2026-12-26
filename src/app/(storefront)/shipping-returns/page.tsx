@@ -43,21 +43,19 @@ export default async function ShippingReturnsPage() {
         ])}
       />
 
-      {/* Cinematic Freight Loading-Bay Hero */}
-      <section className="relative overflow-hidden border-b border-secondary bg-[#08120C] text-on-charcoal">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/banners/used-fleet-hero-loading.jpg"
-          alt="Commercial zero-turn mower loaded on a freight trailer outside TurfCraft loading bay"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+      {/* Architectural Freight & Fulfillment Hero (Zero Repeated Photos) */}
+      <section className="relative overflow-hidden border-b border-secondary bg-[#07110B] text-on-charcoal">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(165,199,106,0.18),transparent_46%),linear-gradient(135deg,#07110B_0%,#0F291B_52%,#08140D_100%)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/96 via-[#0E2116]/88 to-[#08120C]/55"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(165,199,106,0.14),transparent_48%)]"
+          className="pointer-events-none absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(-45deg, #A5C76A 0, #A5C76A 1px, transparent 1px, transparent 28px)",
+          }}
         />
 
         <SectionContainer className="relative z-10 flex flex-col gap-gutter-lg py-gutter-xl lg:py-section-sm">

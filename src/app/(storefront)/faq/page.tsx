@@ -50,21 +50,20 @@ export default async function FaqPage() {
         ])}
       />
 
-      {/* Cinematic Parts Bench Hero */}
+      {/* Architectural Dark-Emerald FAQ Hero (Zero Repeated Photos) */}
       <section className="relative overflow-hidden border-b border-secondary bg-[#08120C] text-on-charcoal">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/banners/parts-hero-deck-rebuild.jpg"
-          alt="Genuine OEM mower deck spindles, blades, and Kevlar belts"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_20%,rgba(165,199,106,0.18),transparent_52%),radial-gradient(ellipse_at_10%_90%,rgba(27,67,50,0.45),transparent_55%)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/96 via-[#0E2116]/88 to-[#08120C]/55"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(165,199,106,0.14),transparent_48%)]"
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, #A5C76A 1px, transparent 1px), linear-gradient(to bottom, #A5C76A 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
         />
 
         <SectionContainer className="relative z-10 flex flex-col gap-gutter-md py-gutter-xl lg:py-section-sm">

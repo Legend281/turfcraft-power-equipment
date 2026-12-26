@@ -299,22 +299,20 @@ export function AccountPortalClient({
 
   return (
     <>
-      {/* Cinematic Dark Showroom Account Hero */}
-      <section className="relative overflow-hidden border-b border-secondary bg-[#08120C] text-white">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/banners/shop-catalog-header.jpg"
-          alt=""
+      {/* Architectural Dark-Emerald Member Account Hero (Zero Repeated Photos) */}
+      <section className="relative overflow-hidden border-b border-secondary bg-[#07100B] text-white">
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_82%_15%,rgba(165,199,106,0.18),transparent_48%),radial-gradient(ellipse_at_12%_85%,rgba(27,67,50,0.48),transparent_55%)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#070F0A]/96 via-[#0E2116]/88 to-[#070F0A]/92"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(165,199,106,0.14),transparent_48%)]"
+          className="pointer-events-none absolute inset-0 opacity-[0.055]"
+          style={{
+            backgroundImage:
+              "radial-gradient(#A5C76A 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
         />
 
         <SectionContainer className="relative z-10 flex flex-col gap-gutter-lg py-gutter-xl">
