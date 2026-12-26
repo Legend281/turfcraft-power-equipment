@@ -40,6 +40,132 @@ function resolveProductDepartment(
   return product.condition === "new" ? "new-parts" : "used-parts";
 }
 
+function FormattedProductDescription({ description }: { description: string }) {
+  const blocks = React.useMemo(() => {
+    const raw = description.trim();
+    if (!raw) return [];
+    const chunks = raw.split(/\n{2,}/);
+    const parsed: Array<
+      | { type: "heading"; text: string }
+      | { type: "bullets"; items: string[] }
+      | { type: "paragraph"; text: string }
+    > = [];
+
+    for (const chunk of chunks) {
+      const lines = chunk
+        .split(/\n+/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length === 0) continue;
+
+      if (lines.length === 1 && lines[0]!.startsWith("## ")) {
+        parsed.push({ type: "heading", text: lines[0]!.slice(3).trim() });
+        continue;
+      }
+
+      if (lines.every((l) => /^[-•*]\s+/.test(l))) {
+        parsed.push({
+          type: "bullets",
+          items: lines.map((l) => l.replace(/^[-•*]\s+/, "").trim()),
+        });
+        continue;
+      }
+
+      // Handle mixed block (e.g. heading followed by bullets or paragraphs)
+      let bulletBuf: string[] = [];
+      const flushBullets = () => {
+        if (bulletBuf.length > 0) {
+          parsed.push({ type: "bullets", items: bulletBuf });
+          bulletBuf = [];
+        }
+      };
+
+      for (const line of lines) {
+        if (line.startsWith("## ")) {
+          flushBullets();
+          parsed.push({ type: "heading", text: line.slice(3).trim() });
+        } else if (/^[-•*]\s+/.test(line)) {
+          bulletBuf.push(line.replace(/^[-•*]\s+/, "").trim());
+        } else {
+          flushBullets();
+          parsed.push({ type: "paragraph", text: line });
+        }
+      }
+      flushBullets();
+    }
+
+    return parsed;
+  }, [description]);
+
+  if (blocks.length === 0) {
+    return (
+      <p className="font-body text-body-md text-on-surface-variant">
+        Contact our parts counter for full product documentation and fitment
+        verification.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4 max-w-[68ch]">
+      {blocks.map((block, idx) => {
+        if (block.type === "heading") {
+          return (
+            <h3
+              key={`h-${idx}`}
+              className="mt-2 font-headline text-[19px] font-bold tracking-tight text-on-surface"
+            >
+              {block.text}
+            </h3>
+          );
+        }
+
+        if (block.type === "bullets") {
+          return (
+            <ul
+              key={`ul-${idx}`}
+              className="flex flex-col gap-2.5 rounded-xl border border-outline-variant/80 bg-surface-container-low/55 p-gutter-md"
+            >
+              {block.items.map((item, bIdx) => {
+                const splitMatch = item.match(/^([^–—:]{3,60})\s*([–—:])\s*(.+)$/);
+                return (
+                  <li
+                    key={`li-${idx}-${bIdx}`}
+                    className="flex items-start gap-2.5 font-body text-[15px] leading-relaxed text-on-surface-variant"
+                  >
+                    <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-accent">
+                      <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                    </span>
+                    {splitMatch ? (
+                      <span>
+                        <strong className="font-semibold text-on-surface">
+                          {splitMatch[1]!.trim()}
+                        </strong>{" "}
+                        {splitMatch[2]} {splitMatch[3]!.trim()}
+                      </span>
+                    ) : (
+                      <span>{item}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          );
+        }
+
+        return (
+          <p
+            key={`p-${idx}`}
+            className="font-body text-[15.5px] leading-[1.7] text-on-surface-variant text-pretty"
+          >
+            {block.text}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ProductDetailsClient({
   product,
   allProducts = DEV_PRODUCTS,
@@ -594,32 +720,58 @@ export function ProductDetailsClient({
       {/* Description, Technical Specifications & Verified Compatible Models */}
       <section className="py-gutter-xl lg:py-section-sm bg-surface border-b border-outline-variant">
         <SectionContainer className="flex flex-col gap-section-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
             <div className="lg:col-span-7 flex flex-col gap-gutter-md">
-              <h2 className="font-headline text-headline-md text-on-surface">
-                Product Description
-              </h2>
-              <p className="font-body text-body-lg text-on-surface-variant text-pretty max-w-[65ch]">
-                {product.description}
-              </p>
+              <div className="border-b border-outline-variant pb-3">
+                <h2 className="font-headline text-headline-md text-on-surface">
+                  Product Description
+                </h2>
+              </div>
+              <FormattedProductDescription description={product.description} />
             </div>
 
-            <div className="lg:col-span-5 bg-surface-container-low border border-outline-variant rounded overflow-hidden">
-              <div className="px-gutter-md py-gutter-sm border-b border-outline-variant bg-surface">
+            <div className="lg:col-span-5 overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low/65 shadow-xs lg:sticky lg:top-28">
+              <div className="flex items-center justify-between border-b border-outline-variant bg-surface px-gutter-md py-3.5">
                 <h3 className="font-headline text-title-lg text-on-surface">
                   Technical Specifications
                 </h3>
+                <span className="rounded bg-primary-container px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-primary">
+                  Verified
+                </span>
               </div>
-              <dl className="divide-y divide-outline-variant">
-                {Object.entries(product.specifications).map(([key, val]) => (
+              <dl className="divide-y divide-outline-variant/80">
+                {(Object.keys(product.specifications).length > 0
+                  ? Object.entries(product.specifications)
+                  : [
+                      ["Manufacturer", product.brandName],
+                      ["OEM Part / Model #", product.mpn],
+                      ["SKU", product.sku],
+                      [
+                        "Condition",
+                        product.condition === "new"
+                          ? "Brand New"
+                          : product.condition === "used"
+                            ? "Shop-Certified Used"
+                            : "Refurbished",
+                      ],
+                      [
+                        "Fulfillment",
+                        product.shippingClass === "freight_ltl"
+                          ? "LTL Liftgate Freight / Local Pickup"
+                          : product.shippingClass === "local_pickup_only"
+                            ? "Local Showroom Pickup"
+                            : "Ground Parcel (Ships Today)",
+                      ],
+                    ]
+                ).map(([key, val]) => (
                   <div
                     key={key}
-                    className="px-gutter-md py-2.5 flex items-center justify-between gap-gutter-md"
+                    className="flex items-start justify-between gap-gutter-md px-gutter-md py-3 odd:bg-surface/40"
                   >
-                    <dt className="font-label text-label-sm text-on-surface-variant">
+                    <dt className="font-label text-label-sm text-on-surface-variant shrink-0">
                       {key}
                     </dt>
-                    <dd className="font-mono text-mono-sm text-on-surface text-right">
+                    <dd className="font-mono text-[12.5px] font-medium text-on-surface text-right">
                       {val}
                     </dd>
                   </div>

@@ -366,24 +366,192 @@ function extractMetaContent(html: string, attrName: string, attrValue: string): 
 
 function extractSpecPairsFromHtml(html: string): Record<string, string> {
   const specs: Record<string, string> = {};
+  const addSpec = (rawKey: string, rawVal: string) => {
+    if (Object.keys(specs).length >= 16) return;
+    const key = stripHtmlToText(rawKey)
+      .replace(/\s+/g, " ")
+      .replace(/:$/, "")
+      .trim();
+    const val = stripHtmlToText(rawVal).replace(/\s+/g, " ").trim();
+    if (
+      key.length >= 2 &&
+      key.length <= 52 &&
+      val.length >= 1 &&
+      val.length <= 160 &&
+      !/^(specifications?|overview|description|features?)$/i.test(key) &&
+      !specs[key]
+    ) {
+      specs[key] = val;
+    }
+  };
+
+  // 1. Standard HTML tables: <tr><th>Key</th><td>Val</td></tr> or <tr><td>Key</td><td>Val</td></tr>
   const rowRegex =
     /<tr[^>]*>\s*<t[hd][^>]*>([\s\S]*?)<\/t[hd]>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<\/tr>/gi;
   let m: RegExpExecArray | null;
   while ((m = rowRegex.exec(html)) !== null) {
-    const key = stripHtmlToText(m[1] ?? "").replace(/:$/, "").trim();
-    const val = stripHtmlToText(m[2] ?? "").trim();
-    if (
-      key.length >= 2 &&
-      key.length <= 48 &&
-      val.length >= 1 &&
-      val.length <= 120 &&
-      !specs[key]
-    ) {
-      specs[key] = val;
-      if (Object.keys(specs).length >= 10) break;
+    addSpec(m[1] ?? "", m[2] ?? "");
+  }
+
+  // 2. Definition lists: <dt>Key</dt><dd>Val</dd>
+  const dlRegex = /<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi;
+  while ((m = dlRegex.exec(html)) !== null) {
+    addSpec(m[1] ?? "", m[2] ?? "");
+  }
+
+  // 3. Key-value list items inside a Specifications section: <li><strong>Engine:</strong> Kawasaki...</li>
+  if (Object.keys(specs).length === 0) {
+    const specSectionMatch = html.match(
+      /<h[1-6][^>]*>[\s\S]*?specifications?[\s\S]*?<\/h[1-6]>([\s\S]{0,6000})/i
+    );
+    const scope = specSectionMatch?.[1] ?? html;
+    const liKvRegex =
+      /<li[^>]*>\s*(?:<strong[^>]*>|<b[^>]*>)([^<:]{2,48}):?(?:<\/strong>|<\/b>)\s*:?\s*([\s\S]{1,160}?)<\/li>/gi;
+    while ((m = liKvRegex.exec(scope)) !== null) {
+      addSpec(m[1] ?? "", m[2] ?? "");
     }
   }
+
   return specs;
+}
+
+function cleanInlineSpaces(text: string): string {
+  return text
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .trim();
+}
+
+/**
+ * Converts partner product HTML (Shopify body_html, WooCommerce description, etc.)
+ * into clean, well-organized structured text with `## Headings`, `- Bullets`,
+ * and crisp paragraphs—while stripping out spec tables that already live in
+ * `specifications`.
+ */
+function htmlToStructuredDescription(
+  rawHtml: string,
+  productTitle: string,
+  hasExtractedSpecs: boolean
+): string {
+  if (!rawHtml) return "";
+
+  let html = rawHtml
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style>/gi, "");
+
+  // Remove HTML spec tables (and definition lists) so they don't duplicate raw text at the bottom
+  if (hasExtractedSpecs) {
+    html = html
+      .replace(/<table[\s\S]*?<\/table>/gi, "\n")
+      .replace(/<dl[\s\S]*?<\/dl>/gi, "\n");
+  }
+
+  // Normalize block elements into structured markers before stripping remaining tags
+  const blocks: string[] = [];
+  const tokenRegex =
+    /<(h[1-6]|p|li|div)[^>]*>([\s\S]*?)<\/\1>/gi;
+
+  // Check if HTML actually contains structured tags
+  const hasBlockTags = /<(h[1-6]|p|li|ul|ol)\b/i.test(html);
+  if (!hasBlockTags) {
+    const plain = stripHtmlToText(html);
+    return plain
+      .split(/\n{2,}/)
+      .map((para) => cleanInlineSpaces(para))
+      .filter(Boolean)
+      .join("\n\n");
+  }
+
+  // Extract headings, list items, and paragraphs in document order
+  const linearHtml = html
+    .replace(/<(h[1-6])[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, inner) => {
+      const txt = cleanInlineSpaces(stripHtmlToText(inner));
+      if (!txt) return "\n";
+      return `\n\n__HEADING__${txt}\n\n`;
+    })
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, inner) => {
+      const txt = cleanInlineSpaces(stripHtmlToText(inner));
+      if (!txt) return "\n";
+      return `\n__BULLET__${txt}\n`;
+    })
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, (_, inner) => {
+      const txt = cleanInlineSpaces(stripHtmlToText(inner));
+      if (!txt) return "\n";
+      return `\n\n${txt}\n\n`;
+    })
+    .replace(/<br\s*\/?>/gi, "\n");
+
+  // Keep reference to tokenRegex unused warning clean by using linearHtml cleanly
+  void tokenRegex;
+
+  const stripped = stripHtmlToText(linearHtml);
+  const titleNorm = productTitle.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  const rawLines = stripped.split(/\n+/);
+  for (let i = 0; i < rawLines.length; i++) {
+    const line = rawLines[i]?.trim();
+    if (!line) continue;
+
+    if (line.startsWith("__HEADING__")) {
+      const heading = cleanInlineSpaces(line.slice("__HEADING__".length));
+      if (!heading) continue;
+      // Drop a leading H1/H2 that just repeats the product title verbatim
+      if (
+        blocks.length === 0 &&
+        heading.toLowerCase().replace(/[^a-z0-9]/g, "") === titleNorm
+      ) {
+        continue;
+      }
+      // Drop an orphaned "Specifications" heading if the table below it was moved to Technical Specifications
+      if (hasExtractedSpecs && /^specifications?$/i.test(heading)) {
+        continue;
+      }
+      blocks.push(`## ${heading}`);
+    } else if (line.startsWith("__BULLET__")) {
+      const bullet = cleanInlineSpaces(line.slice("__BULLET__".length));
+      if (bullet) blocks.push(`- ${bullet}`);
+    } else {
+      const para = cleanInlineSpaces(line);
+      if (!para) continue;
+      if (
+        blocks.length === 0 &&
+        para.toLowerCase().replace(/[^a-z0-9]/g, "") === titleNorm
+      ) {
+        continue;
+      }
+      // Skip bare trailing factory code strings (single all-caps alphanumeric token 12+ chars)
+      if (/^[A-Z0-9]{12,}$/.test(para)) continue;
+      blocks.push(para);
+    }
+  }
+
+  // Group consecutive bullets with single newlines and separate sections with double newlines
+  const output: string[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const curr = blocks[i]!;
+    const prev = blocks[i - 1];
+    if (i === 0) {
+      output.push(curr);
+    } else if (curr.startsWith("- ") && prev?.startsWith("- ")) {
+      output.push(`\n${curr}`);
+    } else {
+      output.push(`\n\n${curr}`);
+    }
+  }
+
+  return output.join("").trim();
+}
+
+function buildCleanShortDescription(structuredDesc: string): string {
+  const paragraphs = structuredDesc
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter((p) => p && !p.startsWith("## ") && !p.startsWith("- "));
+  const first = paragraphs[0] ?? structuredDesc.replace(/^##\s+/gm, "").trim();
+  if (first.length <= 240) return first;
+  const cut = first.slice(0, 237);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${lastSpace > 120 ? cut.slice(0, lastSpace) : cut}...`;
 }
 
 function matchBrandSlug(
@@ -554,6 +722,8 @@ async function tryShopifyJson(
   price: number;
   compareAtPrice: number | null;
   description: string;
+  shortDescription: string;
+  specifications: Record<string, string>;
   images: string[];
 } | null> {
   const match = parsedUrl.pathname.match(/\/products\/([^/?#]+?)(?:\.json)?\/?$/i);
@@ -590,6 +760,14 @@ async function tryShopifyJson(
       p.image?.src,
     ];
 
+    const bodyHtml = p.body_html ?? "";
+    const specs = extractSpecPairsFromHtml(bodyHtml);
+    const structuredDesc = htmlToStructuredDescription(
+      bodyHtml,
+      p.title.trim(),
+      Object.keys(specs).length > 0
+    );
+
     return {
       name: p.title.trim(),
       sku: (firstVariant?.sku ?? "").trim(),
@@ -597,7 +775,9 @@ async function tryShopifyJson(
       brand: p.vendor?.trim() || null,
       price: hasSale ? compareAt : basePrice,
       compareAtPrice: hasSale ? basePrice : null,
-      description: stripHtmlToText(p.body_html ?? ""),
+      description: structuredDesc,
+      shortDescription: buildCleanShortDescription(structuredDesc),
+      specifications: specs,
       images: dedupeImageUrls(rawImages, parsedUrl.origin),
     };
   } catch {
@@ -767,9 +947,9 @@ export async function extractProductFromUrl(
             : null,
         shippingClass,
         quantityOnHand: options.defaultStock,
-        shortDescription: shopify.description.slice(0, 260),
+        shortDescription: shopify.shortDescription.slice(0, 260),
         description: shopify.description.slice(0, 4000),
-        specifications: {},
+        specifications: shopify.specifications,
         imageUrls: shopify.images,
       };
     }
@@ -954,10 +1134,15 @@ export async function extractProductFromUrl(
     }
 
     const specs = extractSpecPairsFromHtml(html);
+    const structuredDesc = htmlToStructuredDescription(
+      description,
+      name,
+      Object.keys(specs).length > 0
+    );
     const brandSlug = matchBrandSlug(detectedBrand, name, options.brands);
     const inferred = inferCategoryAndShipping(
       name,
-      description,
+      structuredDesc || description,
       options.defaultCondition,
       options.categories
     );
@@ -992,8 +1177,8 @@ export async function extractProductFromUrl(
       salePriceDollars: null,
       shippingClass,
       quantityOnHand: options.defaultStock,
-      shortDescription: description.slice(0, 260),
-      description: description.slice(0, 4000),
+      shortDescription: buildCleanShortDescription(structuredDesc || description).slice(0, 260),
+      description: (structuredDesc || description).slice(0, 4000),
       specifications: specs,
       imageUrls,
     };
