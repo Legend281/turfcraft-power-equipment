@@ -40,7 +40,7 @@ const previewRequestSchema = z.object({
 
 const parseTextRequestSchema = z.object({
   action: z.literal("parse-text"),
-  rawText: z.string().trim().min(15, "Paste product text (at least 15 characters).").max(40_000),
+  rawText: z.string().trim().min(15, "Paste product text (at least 15 characters).").max(120_000),
   imageUrls: z.array(z.string().trim().max(2000)).max(6).optional().default([]),
   defaults: z
     .object({
