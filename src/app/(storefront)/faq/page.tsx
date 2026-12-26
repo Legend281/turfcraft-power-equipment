@@ -50,20 +50,21 @@ export default async function FaqPage() {
         ])}
       />
 
-      {/* Architectural Dark-Emerald FAQ Hero (Zero Repeated Photos) */}
+      {/* Cinematic OEM Parts Wall FAQ Hero */}
       <section className="relative overflow-hidden border-b border-secondary bg-[#08120C] text-on-charcoal">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_20%,rgba(165,199,106,0.18),transparent_52%),radial-gradient(ellipse_at_10%_90%,rgba(27,67,50,0.45),transparent_55%)]"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/banners/faq-counter-hero.jpg"
+          alt="Organized OEM mower parts wall with Kevlar belts, forged steel blades, and filters"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, #A5C76A 1px, transparent 1px), linear-gradient(to bottom, #A5C76A 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/86 via-[#0E2116]/54 to-[#08120C]/14"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_25%,rgba(165,199,106,0.14),transparent_48%)]"
         />
 
         <SectionContainer className="relative z-10 flex flex-col gap-gutter-md py-gutter-xl lg:py-section-sm">

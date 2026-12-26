@@ -299,20 +299,21 @@ export function AccountPortalClient({
 
   return (
     <>
-      {/* Architectural Dark-Emerald Member Account Hero (Zero Repeated Photos) */}
+      {/* Cinematic Member Equipment Garage Hero */}
       <section className="relative overflow-hidden border-b border-secondary bg-[#07100B] text-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_82%_15%,rgba(165,199,106,0.18),transparent_48%),radial-gradient(ellipse_at_12%_85%,rgba(27,67,50,0.48),transparent_55%)]"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/banners/account-garage-bg.jpg"
+          alt="Organized commercial lawn care crew equipment garage workshop at dawn"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.055]"
-          style={{
-            backgroundImage:
-              "radial-gradient(#A5C76A 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/88 via-[#0E2116]/60 to-[#070F0A]/25"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(165,199,106,0.14),transparent_48%)]"
         />
 
         <SectionContainer className="relative z-10 flex flex-col gap-gutter-lg py-gutter-xl">

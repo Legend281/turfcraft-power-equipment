@@ -43,19 +43,21 @@ export default async function ShippingReturnsPage() {
         ])}
       />
 
-      {/* Architectural Freight & Fulfillment Hero (Zero Repeated Photos) */}
+      {/* Cinematic Warehouse Freight Crating Hero */}
       <section className="relative overflow-hidden border-b border-secondary bg-[#07110B] text-on-charcoal">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(165,199,106,0.18),transparent_46%),linear-gradient(135deg,#07110B_0%,#0F291B_52%,#08140D_100%)]"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/banners/shipping-freight-hero.jpg"
+          alt="Commercial zero-turn lawn mower strapped inside a reinforced wooden-and-steel LTL freight crate beside a forklift"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(-45deg, #A5C76A 0, #A5C76A 1px, transparent 1px, transparent 28px)",
-          }}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/86 via-[#0E2116]/54 to-[#08120C]/14"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_25%,rgba(165,199,106,0.14),transparent_48%)]"
         />
 
         <SectionContainer className="relative z-10 flex flex-col gap-gutter-lg py-gutter-xl lg:py-section-sm">

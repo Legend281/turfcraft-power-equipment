@@ -43,18 +43,19 @@ export function BrandsDirectoryClient({
   return (
     <>
       <section className="relative overflow-hidden bg-[#08120C] text-on-charcoal border-b border-secondary">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_20%,rgba(165,199,106,0.16),transparent_50%),linear-gradient(125deg,#07100A_0%,#102A1C_55%,#08130C_100%)]"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/banners/brands-directory-hero.jpg"
+          alt="Multi-brand commercial lawn mowers lined neatly inside the TurfCraft warehouse showroom"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.6) 1px, transparent 1px)",
-            backgroundSize: "64px 64px",
-          }}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070F0A]/86 via-[#0E2116]/54 to-[#08120C]/14"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_25%,rgba(165,199,106,0.14),transparent_48%)]"
         />
         <SectionContainer className="relative z-10 py-gutter-xl lg:py-section-sm flex flex-col gap-gutter-lg">
           <nav
