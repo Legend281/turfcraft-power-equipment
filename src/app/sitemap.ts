@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import {
   fetchStorefrontBrands,
   fetchStorefrontCategories,
+  fetchStorefrontEngineBrands,
   fetchStorefrontGuides,
   fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
@@ -17,9 +18,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl();
   const now = new Date();
 
-  const [products, brands, categories, guides] = await Promise.all([
+  const [products, brands, engineBrands, categories, guides] = await Promise.all([
     fetchStorefrontProducts(),
     fetchStorefrontBrands(),
+    fetchStorefrontEngineBrands(),
     fetchStorefrontCategories(),
     fetchStorefrontGuides(),
   ]);
@@ -36,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.85,
     },
     { url: `${baseUrl}/used-parts`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: `${baseUrl}/engines`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${baseUrl}/junkyard`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${baseUrl}/shop`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     {
@@ -118,6 +121,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.8,
+    })),
+    ...engineBrands.map((b) => ({
+      url: `${baseUrl}/engines/${b.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
     })),
   ];
 

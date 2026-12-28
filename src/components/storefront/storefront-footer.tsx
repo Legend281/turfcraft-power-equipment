@@ -100,6 +100,11 @@ export function StorefrontFooter({
                 </Link>
               </li>
               <li>
+                <Link href="/engines" className="hover:text-accent">
+                  Lawn Mower Engines
+                </Link>
+              </li>
+              <li>
                 <Link href="/junkyard" className="hover:text-accent">
                   Mower Junkyard &amp; Salvage
                 </Link>

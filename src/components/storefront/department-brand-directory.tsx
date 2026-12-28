@@ -54,6 +54,21 @@ export function DepartmentBrandDirectory({
 
   const [brandQuery, setBrandQuery] = React.useState("");
   const [onlyWithStock, setOnlyWithStock] = React.useState(false);
+  const [brandKindTab, setBrandKindTab] = React.useState<
+    "all" | "mower" | "engine"
+  >("all");
+
+  const isPartsDept =
+    department === "new-parts" || department === "used-parts";
+
+  const mowerBrandsCount = React.useMemo(
+    () => brands.filter((b) => b.brandKind !== "engine").length,
+    [brands]
+  );
+  const engineBrandsCount = React.useMemo(
+    () => brands.filter((b) => b.brandKind === "engine").length,
+    [brands]
+  );
 
   const countByBrand = React.useMemo(() => {
     const map = new Map<string, number>();
@@ -71,6 +86,12 @@ export function DepartmentBrandDirectory({
   const filteredBrands = React.useMemo(() => {
     const q = brandQuery.trim().toLowerCase();
     return brands.filter((b) => {
+      if (isPartsDept && brandKindTab === "mower" && b.brandKind === "engine") {
+        return false;
+      }
+      if (isPartsDept && brandKindTab === "engine" && b.brandKind !== "engine") {
+        return false;
+      }
       if (onlyWithStock && (countByBrand.get(b.slug) ?? 0) === 0) return false;
       if (!q) return true;
       return (
@@ -79,7 +100,7 @@ export function DepartmentBrandDirectory({
         b.categories.some((c) => c.toLowerCase().includes(q))
       );
     });
-  }, [brands, brandQuery, onlyWithStock, countByBrand]);
+  }, [brands, brandQuery, onlyWithStock, countByBrand, isPartsDept, brandKindTab]);
 
   const isMowerDept =
     department === "new-mowers" || department === "used-mowers";
@@ -158,6 +179,48 @@ export function DepartmentBrandDirectory({
               </div>
             </div>
           </div>
+
+          {/* Mower Brands vs Engine Brands Split Tabs (for New Parts & Used Parts) */}
+          {isPartsDept && engineBrandsCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div
+                role="tablist"
+                aria-label="Filter by brand type"
+                className="inline-flex flex-wrap items-center gap-1.5"
+              >
+                {(
+                  [
+                    ["all", `All Brands (${brands.length})`],
+                    ["mower", `Mower Brands (${mowerBrandsCount})`],
+                    ["engine", `Engine Brands (${engineBrandsCount})`],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={brandKindTab === key}
+                    onClick={() => setBrandKindTab(key)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full font-label text-xs transition-colors",
+                      brandKindTab === key
+                        ? "bg-charcoal text-on-charcoal"
+                        : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <Link
+                href="/engines"
+                className="inline-flex items-center gap-1 font-label text-xs text-primary hover:underline"
+              >
+                <span>Open Dedicated Engines Directory</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
 
           {/* Brand Cards Grid */}
           {filteredBrands.length === 0 ? (
@@ -243,10 +306,12 @@ export function DepartmentBrandDirectory({
                         </span>
                       )}
                       <span className="font-label text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                        {brandModelCounts &&
-                        (brandModelCounts[brand.slug] ?? 0) > 0
-                          ? "Models →"
-                          : "Open →"}
+                        {brand.brandKind === "engine"
+                          ? "Direct to Parts →"
+                          : brandModelCounts &&
+                              (brandModelCounts[brand.slug] ?? 0) > 0
+                            ? "Models →"
+                            : "Open →"}
                       </span>
                     </div>
                   </Link>

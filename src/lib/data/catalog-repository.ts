@@ -32,11 +32,39 @@ import {
 import { filterProductsForBrandModel } from "@/lib/data/model-matching";
 import { normalizePartNumber } from "@/lib/utils";
 
-const ENGINE_BRAND_SLUGS = new Set([
+export const ENGINE_BRAND_SLUGS = new Set([
+  "kawasaki-engines",
   "kohler-engines",
   "briggs-stratton",
-  "kawasaki-engines",
+  "vanguard",
+  "honda-engines",
+  "kubota-engines",
+  "yanmar",
+  "yamaha-engines",
+  "subaru-robin",
+  "mtd-powermore",
+  "loncin",
+  "tecumseh",
+  "onan",
+  "predator",
 ]);
+
+const ENGINE_BRAND_ORDER = [
+  "kawasaki-engines",
+  "kohler-engines",
+  "briggs-stratton",
+  "vanguard",
+  "honda-engines",
+  "kubota-engines",
+  "yanmar",
+  "yamaha-engines",
+  "subaru-robin",
+  "mtd-powermore",
+  "loncin",
+  "tecumseh",
+  "onan",
+  "predator",
+];
 
 function inferCategoryHint(
   categorySlug: string,
@@ -429,6 +457,53 @@ export async function fetchStorefrontDepartmentBrands(
     ? all
     : all.filter((b) => b.brandKind !== "engine");
   return list.length > 0 ? list : getBrandsForDepartment(department);
+}
+
+/**
+ * Fetches all 14 lawn mower engine brands in canonical priority order.
+ * Merges live Supabase brands with static engine brand metadata so all 14
+ * appear immediately even before migration 014 is executed.
+ */
+export async function fetchStorefrontEngineBrands(): Promise<StorefrontBrand[]> {
+  const allLive = await fetchStorefrontBrands();
+  const liveBySlug = new Map(
+    allLive.filter((b) => b.brandKind === "engine").map((b) => [b.slug, b])
+  );
+  const devBySlug = new Map(
+    DEV_BRANDS.filter((b) => b.brandKind === "engine").map((b) => [b.slug, b])
+  );
+
+  const ordered: StorefrontBrand[] = [];
+  const seen = new Set<string>();
+
+  for (const slug of ENGINE_BRAND_ORDER) {
+    const brand = liveBySlug.get(slug) ?? devBySlug.get(slug);
+    if (brand) {
+      ordered.push(brand);
+      seen.add(slug);
+    }
+  }
+
+  // Include any additional engine brands created via Admin
+  for (const b of liveBySlug.values()) {
+    if (!seen.has(b.slug)) {
+      ordered.push(b);
+    }
+  }
+
+  return ordered;
+}
+
+export async function fetchStorefrontEngineProducts(
+  brandSlug?: string
+): Promise<StorefrontProduct[]> {
+  const all = await fetchStorefrontProducts();
+  return all.filter((p) => {
+    if (brandSlug) {
+      return p.brandSlug === brandSlug;
+    }
+    return ENGINE_BRAND_SLUGS.has(p.brandSlug) || p.categoryHint === "engine";
+  });
 }
 
 export async function searchStorefrontCatalog(params: {

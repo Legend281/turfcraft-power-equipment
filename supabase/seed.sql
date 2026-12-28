@@ -30,7 +30,26 @@ INSERT INTO public.brands (name, slug, description, is_featured, sort_order) VAL
   ('Walker', 'walker', 'GHS collection commercial zero-turn mowers and genuine Walker parts.', FALSE, 23),
   ('Bobcat', 'bobcat', 'Commercial zero-turn and stand-on turf equipment and OEM parts.', FALSE, 24),
   ('Greenworks', 'greenworks', 'Commercial and residential battery lawn equipment and accessories.', FALSE, 25),
-  ('Ryobi', 'ryobi', 'Cordless lawn mowers, batteries, chargers, and replacement blades.', FALSE, 26)
+  ('Ryobi', 'ryobi', 'Cordless lawn mowers, batteries, chargers, and replacement blades.', FALSE, 26),
+  ('Simplicity', 'simplicity', 'Broadmoor, Regent, Prestige, and Courier riding tractors, zero-turn mowers, and genuine OEM parts.', FALSE, 27),
+  ('Bolens', 'bolens', 'Pony and classic riding lawn tractors, walk-behind mowers, and MTD/Bolens replacement parts.', FALSE, 28),
+  ('Yard Machines', 'yard-machines', 'Residential riding mowers, lawn tractors, walk-behind mowers, and genuine OEM service parts.', FALSE, 29),
+  ('Yard-Man', 'yard-man', 'Lawn and garden tractors, self-propelled walk-behind mowers, and authentic replacement parts.', FALSE, 30),
+  ('Murray', 'murray', 'Riding lawn tractors, push and self-propelled mowers, and genuine OEM replacement parts.', FALSE, 31),
+  ('Lawn-Boy', 'lawn-boy', 'Commercial and residential walk-behind mowers, classic 2-stroke/4-stroke mowers, and OEM parts.', FALSE, 32),
+  ('YARDMAX', 'yardmax', 'Self-propelled and push gas lawn mowers, outdoor power equipment, and replacement parts.', FALSE, 33),
+  ('Kawasaki Engines', 'kawasaki-engines', 'FX, FS, FR & FJ commercial and residential V-twin lawn mower engines and genuine OEM parts.', TRUE, 40),
+  ('Vanguard', 'vanguard', 'V-Twin, Big Block & Oil Guard commercial-grade engines and heavy-duty replacement parts.', TRUE, 43),
+  ('Honda Engines', 'honda-engines', 'GCV, GXV & GX Series residential and commercial walk-behind and turf equipment engines.', TRUE, 44),
+  ('Kubota Engines', 'kubota-engines', 'Commercial gasoline and diesel turf engines, filters, and genuine replacement engine parts.', TRUE, 45),
+  ('Yanmar', 'yanmar', 'Compact commercial diesel engines for turf mowers, tractors, and OEM service parts.', FALSE, 46),
+  ('Yamaha Engines', 'yamaha-engines', 'Single-cylinder and V-twin commercial small engines and OEM maintenance components.', FALSE, 47),
+  ('Subaru / Robin', 'subaru-robin', 'EX & EH legacy commercial small engine families and replacement service parts.', FALSE, 48),
+  ('MTD / Powermore', 'mtd-powermore', 'Powermore OEM engine families and replacement carburetors, starters, and tune-up kits.', FALSE, 49),
+  ('Loncin', 'loncin', 'G-series and OEM small engines powering residential and commercial lawn mowers.', FALSE, 50),
+  ('Tecumseh', 'tecumseh', 'H, OH, OHH & TVT legacy small engine families and hard-to-find replacement parts.', FALSE, 51),
+  ('Onan', 'onan', 'P-series and opposed-twin legacy commercial tractor and mower engine parts.', FALSE, 52),
+  ('Predator', 'predator', '212cc, 301cc, 420cc and utility replacement crate engines and swap components.', FALSE, 53)
 ON CONFLICT (slug) DO NOTHING;
 
 -- 2. Categories & Subcategories

@@ -49,6 +49,11 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     isActive: (p) => p.startsWith("/used-parts"),
   },
   {
+    label: "Engines",
+    href: "/engines",
+    isActive: (p) => p.startsWith("/engines"),
+  },
+  {
     label: "Junkyard",
     href: "/junkyard",
     isActive: (p) => p.startsWith("/junkyard"),

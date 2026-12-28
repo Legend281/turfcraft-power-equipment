@@ -13,8 +13,20 @@ export function BrandsDirectoryClient({
 }) {
   const [query, setQuery] = React.useState("");
   const [letter, setLetter] = React.useState("All");
+  const [kindFilter, setKindFilter] = React.useState<"all" | "mower" | "engine">(
+    "all"
+  );
   const [spotlight, setSpotlight] = React.useState<StorefrontBrand>(
     brands[0] ?? DEV_BRANDS[0]!
+  );
+
+  const mowerCount = React.useMemo(
+    () => brands.filter((b) => b.brandKind !== "engine").length,
+    [brands]
+  );
+  const engineCount = React.useMemo(
+    () => brands.filter((b) => b.brandKind === "engine").length,
+    [brands]
   );
 
   const letters = React.useMemo(
@@ -30,6 +42,8 @@ export function BrandsDirectoryClient({
   const filteredBrands = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     return brands.filter((b) => {
+      if (kindFilter === "mower" && b.brandKind === "engine") return false;
+      if (kindFilter === "engine" && b.brandKind !== "engine") return false;
       if (letter !== "All" && b.letter !== letter) return false;
       if (!q) return true;
       return (
@@ -38,7 +52,7 @@ export function BrandsDirectoryClient({
         b.categories.some((c) => c.toLowerCase().includes(q))
       );
     });
-  }, [brands, query, letter]);
+  }, [brands, query, letter, kindFilter]);
 
   return (
     <>
@@ -103,21 +117,48 @@ export function BrandsDirectoryClient({
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 pt-gutter-sm border-t border-secondary">
-            {letters.map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLetter(l)}
-                className={`px-2.5 py-1 rounded-sm font-label text-label-sm active:scale-[0.95] transition-[transform,background-color,color] ${
-                  letter === l
-                    ? "bg-accent text-on-accent font-semibold"
-                    : "bg-primary/70 text-surface border border-secondary hover:border-accent"
-                }`}
-              >
-                {l}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-secondary">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ["all", `All (${brands.length})`],
+                  ["mower", `Mower Brands (${mowerCount})`],
+                  ["engine", `Engine Brands (${engineCount})`],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => {
+                    setKindFilter(k);
+                    setLetter("All");
+                  }}
+                  className={`px-3 py-1 rounded-sm font-label text-label-sm transition-colors ${
+                    kindFilter === k
+                      ? "bg-accent text-on-accent font-semibold"
+                      : "bg-primary/70 text-surface border border-secondary hover:border-accent"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {letters.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLetter(l)}
+                  className={`px-2.5 py-1 rounded-sm font-label text-label-sm active:scale-[0.95] transition-[transform,background-color,color] ${
+                    letter === l
+                      ? "bg-accent text-on-accent font-semibold"
+                      : "bg-primary/70 text-surface border border-secondary hover:border-accent"
+                  }`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
           </div>
         </SectionContainer>
       </section>

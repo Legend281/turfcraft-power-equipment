@@ -76,13 +76,21 @@ export default async function AdminEditProductPage({
   }> = [...(modelsPage1.data ?? []), ...(modelsPage2.data ?? [])];
 
   if (modelsPage1.error) {
-    const fallbackRes = await db
-      .from("equipment_models")
-      .select("id, brand_id, model_number, model_name")
-      .eq("is_active", true)
-      .order("model_number", { ascending: true })
-      .range(0, 999);
-    rawModels = fallbackRes.data ?? [];
+    const [fb1, fb2] = await Promise.all([
+      db
+        .from("equipment_models")
+        .select("id, brand_id, model_number, model_name")
+        .eq("is_active", true)
+        .order("model_number", { ascending: true })
+        .range(0, 999),
+      db
+        .from("equipment_models")
+        .select("id, brand_id, model_number, model_name")
+        .eq("is_active", true)
+        .order("model_number", { ascending: true })
+        .range(1000, 1999),
+    ]);
+    rawModels = [...(fb1.data ?? []), ...(fb2.data ?? [])];
   }
 
   const brandNameById = new Map((brandsRes.data ?? []).map((b) => [b.id, b.name]));

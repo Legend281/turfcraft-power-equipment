@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
   BadgeCheck,
   ChevronRight,
   Headphones,
@@ -10,6 +9,7 @@ import {
 } from "lucide-react";
 import {
   fetchStorefrontBrands,
+  fetchStorefrontEngineBrands,
   fetchStorefrontGuides,
   fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
@@ -19,6 +19,7 @@ import { ProductImage, SectionContainer } from "@/components/ui";
 import { ProductCard } from "@/components/storefront/product-card";
 import { HomePartsFinder } from "@/components/storefront/home-parts-finder";
 import { HomeHeroSlider } from "@/components/storefront/home-hero-slider";
+import { HomeManufacturersBand } from "@/components/storefront/home-manufacturers-band";
 import { HomeScrollMotion } from "@/components/storefront/home-scroll-motion";
 import { NewsletterBand } from "@/components/storefront/newsletter-band";
 import { AddKitButton } from "@/components/storefront/add-kit-button";
@@ -26,7 +27,7 @@ import { AddKitButton } from "@/components/storefront/add-kit-button";
 const QUICK_SUBCATEGORIES = [
   { label: "Deck Kits & Blades", href: "/categories/blades-spindles" },
   { label: "Kevlar Belts & Pulleys", href: "/categories/belts-pulleys" },
-  { label: "Crate Engines", href: "/categories/replacement-engines" },
+  { label: "Engines by Brand", href: "/engines", highlight: true },
   { label: "Filters & Tune-Up", href: "/categories/filters-tune-up" },
   { label: "Hydro-Gear & Drive", href: "/categories/drivetrain-transaxles" },
   { label: "Mower Junkyard", href: "/junkyard", highlight: true },
@@ -35,9 +36,10 @@ const QUICK_SUBCATEGORIES = [
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [allProducts, allBrands, allGuides] = await Promise.all([
+  const [allProducts, allBrands, engineBrands, allGuides] = await Promise.all([
     fetchStorefrontProducts(),
     fetchStorefrontBrands(),
+    fetchStorefrontEngineBrands(),
     fetchStorefrontGuides(),
   ]);
   const featuredCandidates = allProducts.filter((p) => p.isFeatured);
@@ -47,7 +49,9 @@ export default async function HomePage() {
   const featuredKit =
     allProducts.find((p) => p.slug === "cub-cadet-54-deck-rebuild-kit-918-04822b") ??
     allProducts[0]!;
-  const featuredBrands = allBrands.filter((b) => b.isFeatured).slice(0, 12);
+  const featuredMowerBrands = allBrands
+    .filter((b) => b.brandKind !== "engine" && b.isFeatured)
+    .slice(0, 12);
   const latestGuides = allGuides.slice(0, 2);
 
   return (
@@ -107,7 +111,7 @@ export default async function HomePage() {
               <div className="relative z-10 w-full p-gutter-lg lg:p-gutter-xl flex items-end justify-between gap-gutter-md">
                 <div className="flex flex-col gap-1">
                   <span className="font-mono text-mono-sm text-accent uppercase">
-                    24 Mower Brands · Full PDI Included
+                    31 Mower Brands · Full PDI Included
                   </span>
                   <h3 className="font-display text-headline-lg text-surface">
                     New Mowers
@@ -317,62 +321,11 @@ export default async function HomePage() {
       {/* CHAPTER 4: Authoritative OEM Parts Finder Workbench (Single Dedicated Parts Showcase) */}
       <HomePartsFinder products={allProducts} />
 
-      {/* CHAPTER 5: Authorized Manufacturers Architectural Matrix */}
-      <section
-        id="brands"
-        className="py-section-sm lg:py-section-lg bg-surface border-b border-outline-variant"
-      >
-        <SectionContainer>
-          <div
-            data-gsap="heading"
-            className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
-          >
-            <div>
-              <h2 className="font-headline text-headline-lg text-on-surface">
-                Authorized Manufacturers
-              </h2>
-              <p className="font-body text-body-md text-on-surface-variant mt-gutter-xs">
-                Factory-direct equipment and OEM components across leading
-                commercial and residential turf brands.
-              </p>
-            </div>
-            <Link
-              href="/brands"
-              className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-primary hover:text-secondary"
-            >
-              <span>Full Brand Directory (A–Z)</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div
-            data-gsap="brand-grid"
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 border-t border-l border-outline-variant"
-          >
-            {featuredBrands.map((brand) => (
-              <Link
-                key={brand.slug}
-                href={`/brands/${brand.slug}`}
-                data-gsap="brand-tile"
-                className="group p-gutter-md border-r border-b border-outline-variant bg-surface hover:bg-primary hover:border-primary flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change"
-              >
-                <div className="flex items-start justify-between gap-gutter-xs">
-                  <span className="font-headline text-title-md text-on-surface group-hover:text-surface transition-colors">
-                    {brand.name}
-                  </span>
-                  <ArrowUpRight
-                    className="w-4 h-4 text-on-surface-variant group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
-                    aria-hidden="true"
-                  />
-                </div>
-                <span className="font-body text-body-sm text-on-surface-variant group-hover:text-on-primary/85 transition-colors">
-                  {brand.tagline}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </SectionContainer>
-      </section>
+      {/* CHAPTER 5: Authorized Manufacturers Architectural Matrix (Mower Brands + 14 Engine Brands Tabs) */}
+      <HomeManufacturersBand
+        mowerBrands={featuredMowerBrands}
+        engineBrands={engineBrands}
+      />
 
       {/* CHAPTER 6: Fleet Deals, Featured Kit & Shop Field Guides */}
       <section
