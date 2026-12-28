@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "TurfCraft Power Equipment — New & Used Mowers, OEM Parts & Salvage Yard";
+  "TurfCraft Power Equipment — New & Used Mowers, 14 Engine Brands, OEM Parts & Salvage Yard";
 export const size = {
   width: 1200,
   height: 630,
@@ -91,17 +91,17 @@ export default function OpenGraphImage() {
               fontWeight: 400,
             }}
           >
-            New &amp; Certified Used Lawn Mowers · Genuine New &amp; Tested Used
-            OEM Parts · Mower Salvage Junkyard
+            New &amp; Certified Used Lawn Mowers · 14 Engine Brands · Genuine
+            New &amp; Tested Used OEM Parts · Salvage Yard
           </div>
         </div>
 
-        {/* Bottom 5 Department Pills */}
+        {/* Bottom Department Pills */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "14px",
+            gap: "12px",
             flexWrap: "wrap",
             paddingTop: "24px",
             borderTop: "1px solid rgba(255, 255, 255, 0.16)",
@@ -110,25 +110,26 @@ export default function OpenGraphImage() {
           {[
             "New Mowers",
             "Used Mowers",
+            "Engines",
             "New Parts",
             "Used Parts",
             "Junkyard",
-            "24+ Top Brands",
+            "45+ Brands",
           ].map((label, i) => (
             <div
               key={label}
               style={{
                 display: "flex",
-                padding: "10px 18px",
+                padding: "9px 16px",
                 borderRadius: "6px",
                 background:
-                  i === 5 ? "#A5C76A" : "rgba(255, 255, 255, 0.08)",
-                color: i === 5 ? "#131815" : "#F7F9F7",
+                  i === 6 ? "#A5C76A" : "rgba(255, 255, 255, 0.08)",
+                color: i === 6 ? "#131815" : "#F7F9F7",
                 border:
-                  i === 5
+                  i === 6
                     ? "1px solid #A5C76A"
                     : "1px solid rgba(255, 255, 255, 0.18)",
-                fontSize: "20px",
+                fontSize: "19px",
                 fontWeight: 700,
               }}
             >

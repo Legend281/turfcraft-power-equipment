@@ -14,6 +14,7 @@ import {
   fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
 import { getEffectivePriceCents } from "@/lib/data/dev-storefront";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { formatMoney } from "@/lib/utils";
 import { ProductImage, SectionContainer } from "@/components/ui";
 import { ProductCard } from "@/components/storefront/product-card";
@@ -34,6 +35,24 @@ const QUICK_SUBCATEGORIES = [
 ];
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildPageMetadata({
+  title:
+    "TurfCraft Power Equipment — Commercial Mowers, OEM Parts & Engines",
+  absoluteTitle: true,
+  description:
+    "Shop brand-new & 42-point shop-certified used lawn mowers, 14 small-engine brands, genuine new & tested used OEM parts, and our mower salvage junkyard across 31 mower brands and 1,835+ models.",
+  path: "/",
+  keywords: [
+    "commercial lawn mowers",
+    "zero turn mowers",
+    "used lawn mowers",
+    "OEM lawn mower parts",
+    "replacement lawn mower engines",
+    "mower salvage yard",
+    "TurfCraft Power Equipment",
+  ],
+});
 
 export default async function HomePage() {
   const [allProducts, allBrands, engineBrands, allGuides] = await Promise.all([

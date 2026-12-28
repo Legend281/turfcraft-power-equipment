@@ -5,7 +5,10 @@ import {
   fetchStorefrontEngineProducts,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
+import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+} from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EngineBrandCatalogClient } from "@/components/storefront/engine-brand-catalog-client";
 import { getEngineDisplayName } from "@/lib/data/engine-brands";
@@ -47,6 +50,7 @@ export default async function EngineBrandPage({ params }: PageProps) {
   }
 
   const products = await fetchStorefrontEngineProducts(brand.slug);
+  const displayName = getEngineDisplayName(brand);
 
   return (
     <>
@@ -55,10 +59,22 @@ export default async function EngineBrandPage({ params }: PageProps) {
           { name: "Home", path: "/" },
           { name: "Engines", path: "/engines" },
           {
-            name: getEngineDisplayName(brand),
+            name: displayName,
             path: `/engines/${brand.slug}`,
           },
         ])}
+      />
+      <JsonLd
+        data={buildCollectionPageSchema({
+          name: `${displayName} Lawn Mower Engines & OEM Parts`,
+          description: `Shop ${displayName} replacement crate engines, tune-up kits, carburetors, starters, and genuine OEM engine parts.`,
+          path: `/engines/${brand.slug}`,
+          items: products.map((p) => ({
+            name: p.name,
+            path: `/products/${p.slug}`,
+            imageUrl: p.imageUrl,
+          })),
+        })}
       />
       <EngineBrandCatalogClient
         brand={brand}

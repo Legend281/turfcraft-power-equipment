@@ -8,7 +8,10 @@ import {
 } from "@/lib/data/catalog-repository";
 import { filterProductsForBrandModel } from "@/lib/data/model-matching";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
+import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+} from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DepartmentBrandCatalogClient } from "@/components/storefront/department-brand-catalog-client";
 
@@ -34,10 +37,18 @@ export async function generateMetadata({
       noIndex: true,
     });
   }
+  const deptProducts = await fetchStorefrontDepartmentProducts(
+    "used-mowers",
+    brand.slug
+  );
+  const modelProducts = filterProductsForBrandModel(deptProducts, model);
+
   return buildPageMetadata({
     title: `${brand.name} ${model.modelNumber} Used Mowers`,
     description: `Browse shop-certified pre-owned ${brand.name} ${model.modelNumber} (${model.seriesName}) mowers backed by our 90-day powertrain guarantee.`,
     path: `/used-mowers/${brand.slug}/${model.slug}`,
+    noIndex: modelProducts.length === 0,
+    followWhenNoIndex: true,
   });
 }
 
@@ -73,6 +84,20 @@ export default async function UsedMowersByBrandModelPage({
           },
         ])}
       />
+      {modelProducts.length > 0 && (
+        <JsonLd
+          data={buildCollectionPageSchema({
+            name: `${brand.name} ${model.modelNumber} Used Mowers`,
+            description: `Shop-certified pre-owned ${brand.name} ${model.modelNumber} (${model.seriesName}) mowers at TurfCraft Power Equipment.`,
+            path: `/used-mowers/${brand.slug}/${model.slug}`,
+            items: modelProducts.map((p) => ({
+              name: p.name,
+              path: `/products/${p.slug}`,
+              imageUrl: p.imageUrl,
+            })),
+          })}
+        />
+      )}
       <DepartmentBrandCatalogClient
         department="used-mowers"
         brand={brand}

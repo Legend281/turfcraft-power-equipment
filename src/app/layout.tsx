@@ -21,19 +21,20 @@ export const metadata: Metadata = {
     template: "%s | TurfCraft Power Equipment",
   },
   description:
-    "New & shop-certified used lawn mowers, genuine new & tested used OEM parts, and our mower salvage junkyard across 24+ top brands at TurfCraft Power Equipment.",
+    "New & shop-certified used lawn mowers, genuine new & tested used OEM parts, 14 small-engine brands, and our mower salvage junkyard across 31 mower brands and 1,835+ models at TurfCraft Power Equipment.",
   openGraph: {
     type: "website",
+    locale: "en_US",
     siteName: "TurfCraft Power Equipment",
     title: "TurfCraft Power Equipment — Mow More. Spend Less!",
     description:
-      "New & certified used lawn mowers, genuine OEM parts, tested used parts, and mower salvage pulls across 24+ brands.",
+      "New & certified used lawn mowers, 14 engine brands, genuine OEM parts, tested used parts, and mower salvage pulls across 31 mower brands.",
   },
   twitter: {
     card: "summary_large_image",
     title: "TurfCraft Power Equipment — Mow More. Spend Less!",
     description:
-      "New & certified used lawn mowers, genuine OEM parts, tested used parts, and mower salvage pulls across 24+ brands.",
+      "New & certified used lawn mowers, 14 engine brands, genuine OEM parts, tested used parts, and mower salvage pulls across 31 mower brands.",
   },
   icons: {
     icon: "/images/turfcraft-favicon.png",
@@ -73,7 +74,7 @@ export default async function RootLayout({
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
       </head>
       <body className="min-h-screen bg-background text-on-background font-body antialiased">
-        <JsonLd data={buildOrganizationSchema()} />
+        <JsonLd data={buildOrganizationSchema(storeSettings)} />
         <StorefrontProvider
           initialProducts={initialProducts}
           initialStoreSettings={storeSettings}

@@ -1,7 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Lock } from "lucide-react";
 import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 import { SectionContainer } from "@/components/ui";
+
+export const metadata: Metadata = {
+  title: "Secure Checkout",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function CheckoutLayout({
   children,

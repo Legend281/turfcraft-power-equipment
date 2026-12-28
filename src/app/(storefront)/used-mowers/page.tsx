@@ -1,5 +1,10 @@
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+} from "@/lib/seo/structured-data";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
   fetchBrandModelCounts,
   fetchStorefrontDepartmentBrands,
   fetchStorefrontDepartmentProducts,
@@ -23,6 +28,24 @@ export default async function UsedMowersPage() {
 
   return (
     <>
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Used Mowers", path: "/used-mowers" },
+        ])}
+      />
+      <JsonLd
+        data={buildCollectionPageSchema({
+          name: "Used Mowers by Brand",
+          description:
+            "42-point shop-certified pre-owned commercial zero-turn mowers, riding tractors, and walk-behind mowers.",
+          path: "/used-mowers",
+          items: liveBrands.map((b) => ({
+            name: `${b.name} Used Mowers`,
+            path: `/used-mowers/${b.slug}`,
+          })),
+        })}
+      />
       <DepartmentHero department="used-mowers" />
       <DepartmentBrandDirectory
         department="used-mowers"

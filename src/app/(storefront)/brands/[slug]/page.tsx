@@ -5,7 +5,10 @@ import {
   fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
+import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+} from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { BrandLandingClient } from "@/components/storefront/brand-landing-client";
 
@@ -26,6 +29,7 @@ export async function generateMetadata({
       title: "Brand Not Found",
       description: "Browse authorized lawn mower and small-engine brands.",
       path: `/brands/${slug}`,
+      noIndex: true,
     });
   }
   return buildPageMetadata({
@@ -60,6 +64,18 @@ export default async function BrandDetailPage({ params }: BrandPageProps) {
           { name: "Brands", path: "/brands" },
           { name: brand.name, path: `/brands/${brand.slug}` },
         ])}
+      />
+      <JsonLd
+        data={buildCollectionPageSchema({
+          name: `${brand.name} Mowers & Genuine OEM Parts`,
+          description: `Shop ${brand.name} complete mowers, crate engines, and genuine OEM replacement parts at TurfCraft Power Equipment.`,
+          path: `/brands/${brand.slug}`,
+          items: products.map((p) => ({
+            name: p.name,
+            path: `/products/${p.slug}`,
+            imageUrl: p.imageUrl,
+          })),
+        })}
       />
       <BrandLandingClient
         brand={brand}

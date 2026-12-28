@@ -37,6 +37,14 @@ export async function generateMetadata({
     description: product.shortDescription,
     path: `/products/${product.slug}`,
     ogImage: product.imageUrl,
+    keywords: [
+      product.name,
+      product.mpn,
+      product.sku,
+      product.brandName,
+      product.categoryName,
+      `${product.brandName} OEM parts`,
+    ].filter(Boolean),
   });
 }
 
@@ -86,7 +94,7 @@ export default async function ProductDetailsPage({
 
   return (
     <>
-      <JsonLd data={buildProductSchema(product)} />
+      <JsonLd data={buildProductSchema(product, approvedReviews)} />
       <JsonLd
         data={buildBreadcrumbSchema([
           { name: "Home", path: "/" },

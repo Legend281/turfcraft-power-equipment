@@ -63,3 +63,13 @@ export function getStaticBrandModelCounts(): Record<string, number> {
   }
   return counts;
 }
+
+export function getStaticModelBrandBySlug(): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const [brandSlug, tuples] of Object.entries(COMPACT_BRAND_MODELS)) {
+    for (const [, modelSlug] of tuples) {
+      map.set(modelSlug, brandSlug);
+    }
+  }
+  return map;
+}

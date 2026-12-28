@@ -7,7 +7,10 @@ import {
   fetchStorefrontModelsForBrand,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
+import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+} from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DepartmentBrandCatalogClient } from "@/components/storefront/department-brand-catalog-client";
 import { DepartmentBrandModelsClient } from "@/components/storefront/department-brand-models-client";
@@ -31,9 +34,14 @@ export async function generateMetadata({
       noIndex: true,
     });
   }
+  const isEngine = brand.brandKind === "engine";
   return buildPageMetadata({
-    title: `${brand.name} Used OEM Parts — Select Your Model`,
-    description: `Select your ${brand.name} mower model to browse tested, shop-inspected used OEM parts pulled by our technicians.`,
+    title: isEngine
+      ? `${brand.name} Used OEM Engine Parts`
+      : `${brand.name} Used OEM Parts — Select Your Model`,
+    description: isEngine
+      ? `Browse tested, shop-inspected used OEM ${brand.name} engine components pulled by our technicians.`
+      : `Select your ${brand.name} mower model to browse tested, shop-inspected used OEM parts pulled by our technicians.`,
     path: `/used-parts/${brand.slug}`,
   });
 }
@@ -59,6 +67,18 @@ export default async function UsedPartsByBrandPage({ params }: PageProps) {
           { name: "Used Parts", path: "/used-parts" },
           { name: brand.name, path: `/used-parts/${brand.slug}` },
         ])}
+      />
+      <JsonLd
+        data={buildCollectionPageSchema({
+          name: `${brand.name} Used OEM Parts`,
+          description: `Shop-tested used OEM ${brand.name} replacement parts and salvage pulls at TurfCraft Power Equipment.`,
+          path: `/used-parts/${brand.slug}`,
+          items: products.map((p) => ({
+            name: p.name,
+            path: `/products/${p.slug}`,
+            imageUrl: p.imageUrl,
+          })),
+        })}
       />
       {models.length > 0 ? (
         <DepartmentBrandModelsClient

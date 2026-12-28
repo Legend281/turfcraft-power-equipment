@@ -5,7 +5,10 @@ import {
   fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
+import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+} from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { CategoryLandingClient } from "@/components/storefront/category-landing-client";
 
@@ -26,6 +29,7 @@ export async function generateMetadata({
       title: "Category Not Found",
       description: "Browse lawn mowers, replacement parts, and accessories.",
       path: `/categories/${slug}`,
+      noIndex: true,
     });
   }
   return buildPageMetadata({
@@ -83,6 +87,18 @@ export default async function DynamicCategoryPage({
           { name: category.parentLabel, path: category.parentHref },
           { name: category.name, path: `/categories/${category.slug}` },
         ])}
+      />
+      <JsonLd
+        data={buildCollectionPageSchema({
+          name: category.name,
+          description: category.description,
+          path: `/categories/${category.slug}`,
+          items: products.map((p) => ({
+            name: p.name,
+            path: `/products/${p.slug}`,
+            imageUrl: p.imageUrl,
+          })),
+        })}
       />
       <CategoryLandingClient
         category={category}

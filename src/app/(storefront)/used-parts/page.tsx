@@ -1,5 +1,10 @@
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+} from "@/lib/seo/structured-data";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
   fetchBrandModelCounts,
   fetchStorefrontDepartmentBrands,
   fetchStorefrontDepartmentProducts,
@@ -23,6 +28,24 @@ export default async function UsedPartsPage() {
 
   return (
     <>
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Used Parts", path: "/used-parts" },
+        ])}
+      />
+      <JsonLd
+        data={buildCollectionPageSchema({
+          name: "Used OEM Mower & Engine Parts by Brand",
+          description:
+            "Shop-tested used OEM spindles, transaxles, decks, PTO clutches, and replacement pulls organized by brand.",
+          path: "/used-parts",
+          items: liveBrands.map((b) => ({
+            name: `${b.name} Used OEM Parts`,
+            path: `/used-parts/${b.slug}`,
+          })),
+        })}
+      />
       <DepartmentHero department="used-parts" />
       <DepartmentBrandDirectory
         department="used-parts"

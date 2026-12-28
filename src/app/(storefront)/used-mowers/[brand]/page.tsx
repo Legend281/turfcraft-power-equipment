@@ -7,7 +7,10 @@ import {
   fetchStorefrontModelsForBrand,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
+import {
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+} from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DepartmentBrandCatalogClient } from "@/components/storefront/department-brand-catalog-client";
 import { DepartmentBrandModelsClient } from "@/components/storefront/department-brand-models-client";
@@ -59,6 +62,18 @@ export default async function UsedMowersByBrandPage({ params }: PageProps) {
           { name: "Used Mowers", path: "/used-mowers" },
           { name: brand.name, path: `/used-mowers/${brand.slug}` },
         ])}
+      />
+      <JsonLd
+        data={buildCollectionPageSchema({
+          name: `${brand.name} Used Mowers`,
+          description: `Browse 42-point shop-certified used and reconditioned ${brand.name} lawn mowers by model at TurfCraft Power Equipment.`,
+          path: `/used-mowers/${brand.slug}`,
+          items: products.map((p) => ({
+            name: p.name,
+            path: `/products/${p.slug}`,
+            imageUrl: p.imageUrl,
+          })),
+        })}
       />
       {models.length > 0 ? (
         <DepartmentBrandModelsClient

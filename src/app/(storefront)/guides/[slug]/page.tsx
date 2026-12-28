@@ -38,6 +38,7 @@ export async function generateMetadata({
     description: guide.excerpt,
     path: `/guides/${guide.slug}`,
     ogImage: guide.imageUrl,
+    ogType: "article",
   });
 }
 

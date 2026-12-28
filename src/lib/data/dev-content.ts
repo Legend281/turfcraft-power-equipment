@@ -143,6 +143,134 @@ export const DEV_GUIDES: StorefrontGuide[] = [
       },
     ],
   },
+  {
+    slug: "used-oem-mower-parts-vs-aftermarket-salvage-guide",
+    title: "Used OEM Lawn Mower Parts & Salvage Pulls vs. Cheap Aftermarket: What Saves More?",
+    category: "Used Parts & Salvage",
+    readTime: "5 min read",
+    publishedAt: "2026-04-18",
+    excerpt:
+      "Why bench-tested used OEM transaxles, fabricated mower decks, PTO clutches, and spindles from a lawn mower salvage yard often outlast low-cost aftermarket replicas by years.",
+    imageUrl: "/images/banners/junkyard-hero-yard.jpg",
+    authorName: "TurfCraft Service Team",
+    relatedCategoryHref: "/used-parts",
+    relatedCategoryLabel: "Shop Tested Used OEM Parts",
+    sections: [
+      {
+        heading: "When Used OEM Beats Brand-New Aftermarket",
+        body: "For high-load assemblies like Hydro-Gear transaxles, cast-iron spindle housings, electric PTO clutches, heavy-gauge deck shells, and discontinued riding tractor parts, factory OEM metallurgy and tolerances matter far more than shiny paint. A bench-tested OEM salvage pull typically costs 40% to 65% less than dealer retail while keeping exact factory fitment.",
+        bullets: [
+          "Fabricated deck shells & mounting brackets: OEM steel gauge prevents flexing and belt throwing.",
+          "Hydrostatic transaxles & wheel motors: Tested OEM units drop straight in without modifying linkages.",
+          "Discontinued models (Simplicity, Murray, Bolens, Yard-Man, Lawn-Boy, Tecumseh, Onan): Salvage pulls are often the only exact-fit option left.",
+        ],
+      },
+      {
+        heading: "What Our Shop Tests Before Listing a Used Part",
+        body: "Unlike uninspected online auction listings, every TurfCraft salvage pull is inspected on the shop bench before shipping. Spindles are checked for shaft runout and smooth bearing spin, electrical harnesses and PTO clutches are tested for coil resistance, and donor engines undergo compression checks.",
+      },
+      {
+        heading: "Parts You Should Always Buy Brand-New OEM",
+        body: "Wear consumables—including air filters, oil filters, fuel lines, spark plugs, Kevlar deck belts, and cutting blades—should always be replaced new. Pair a tested used OEM deck shell or transaxle with brand-new OEM belts and filters for maximum reliability at half the dealer cost.",
+      },
+    ],
+  },
+  {
+    slug: "kawasaki-vs-kohler-vs-vanguard-vs-honda-mower-engines",
+    title: "Kawasaki vs. Kohler vs. Vanguard vs. Honda: Lawn Mower Replacement Engine Guide",
+    category: "Engines & Repower",
+    readTime: "6 min read",
+    publishedAt: "2026-04-26",
+    excerpt:
+      "Compare the major lawn mower engine brands—Kawasaki FX/FS/FR, Kohler Command PRO & 7000, Vanguard V-Twin, Briggs & Stratton, Honda GCV/GX, and Kubota/Yanmar diesels—before ordering a repower.",
+    imageUrl: "/images/banners/guide-oil-service.jpg",
+    authorName: "TurfCraft Service Team",
+    relatedCategoryHref: "/engines",
+    relatedCategoryLabel: "Browse All 14 Engine Brands",
+    sections: [
+      {
+        heading: "Commercial Workhorses: Kawasaki, Kohler Command PRO & Vanguard",
+        body: "Commercial zero-turn crews rely heavily on Kawasaki FX and FS V-Twins, Kohler Command PRO and Confidant engines, and Vanguard V-Twin / Big Block / Oil Guard platforms. Each offers pressurized lubrication, heavy-duty canister air filtration, and long service intervals when maintained properly.",
+        bullets: [
+          "Kawasaki (FX, FS, FR, FJ): Known for smooth V-Twin torque and cast-iron cylinder liners.",
+          "Kohler (Command PRO, Confidant, 7000, Courage, XT): Hydraulic valve lifters reduce routine valve-lash adjustments.",
+          "Vanguard (V-Twin, Big Block, Oil Guard): Separate commercial line engineered for extended oil intervals and heavy commercial duty.",
+        ],
+      },
+      {
+        heading: "Residential, Walk-Behind, Diesel & Legacy Engine Lines",
+        body: "For residential tractors and walk-behinds, Briggs & Stratton (Intek, Professional, EXi), Honda (GCV, GXV, GX), MTD / Powermore, Yamaha, Loncin, and Predator cover broad replacement needs. Commercial diesel decks rely on Kubota and Yanmar compact diesels, while older legacy machines often require parts for Subaru / Robin, Tecumseh, or Onan engines.",
+      },
+      {
+        heading: "Always Verify Model & Engine Specifications Before Repowering",
+        body: "Never assume an engine family fits every mower made by a given equipment brand. Always match your existing engine's model/spec code, crankshaft orientation (vertical vs. horizontal), shaft diameter and length, mounting bolt pattern, muffler exit direction, and alternator/charging connector before ordering.",
+      },
+    ],
+  },
+  {
+    slug: "how-to-find-lawn-mower-model-number-and-oem-part-number",
+    title: "How to Find Your Lawn Mower Model Number & Exact OEM Part Number (MPN)",
+    category: "Parts & Fitment",
+    readTime: "4 min read",
+    publishedAt: "2026-05-03",
+    excerpt:
+      "Locate the model and serial tag on John Deere, Cub Cadet, Toro, Husqvarna, Exmark, Scag, Ferris, and Craftsman mowers so you order the exact-fit belt, blade, or spindle on the first try.",
+    imageUrl: "/images/banners/parts-finder-bg.jpg",
+    authorName: "TurfCraft Service Team",
+    relatedCategoryHref: "/new-parts",
+    relatedCategoryLabel: "Shop OEM Parts by Brand & Model",
+    sections: [
+      {
+        heading: "Where to Find the Mower Model & Serial Plate",
+        body: "Your mower's model number is the key to exact-fit parts—two mowers from the same brand and deck width often use different spindle bolt patterns or belt lengths depending on the exact model code and build year.",
+        bullets: [
+          "Zero-Turn Mowers (Exmark, Toro, Scag, Ferris, Gravely, Bad Boy): Under the flip-up seat pan, on the frame rail below the seat, or near the rear engine guard.",
+          "Riding Lawn Tractors (John Deere, Cub Cadet, Husqvarna, Craftsman, MTD, Bolens): Under the seat, on the left/right frame rail above the front axle, or on the rear hitch plate.",
+          "Walk-Behind Mowers (Toro, Honda, Lawn-Boy, Snapper, Ariens): On the rear deck skirt behind the discharge flap or near the rear height-adjuster bracket.",
+        ],
+      },
+      {
+        heading: "Engine Model Tag vs. Mower Chassis Model Tag",
+        body: "Remember that the mower chassis manufacturer (for example, Toro or Husqvarna) and the engine manufacturer (for example, Kawasaki, Kohler, or Briggs & Stratton) have two separate ID tags. Use the mower model tag for blades, belts, spindles, pulleys, and transaxles—and use the engine shroud/valve-cover tag for carburetors, starters, ignition coils, and air/oil filters.",
+      },
+      {
+        heading: "Using OEM Part Numbers (MPN) & Superseded Cross-References",
+        body: "If you already have an OEM part number from your owner's manual or stamped on the old part, enter it directly into our search bar. Manufacturers occasionally supersede older part numbers with updated revisions—when in doubt, send our parts counter your model and serial number for a free fitment confirmation.",
+      },
+    ],
+  },
+  {
+    slug: "used-commercial-zero-turn-mower-inspection-checklist",
+    title: "Used Commercial Zero-Turn Mower Inspection Checklist: 7 Things to Check Before Buying",
+    category: "Used Fleet Buying",
+    readTime: "5 min read",
+    publishedAt: "2026-05-12",
+    excerpt:
+      "Learn what our mechanics inspect during our 42-point used mower certification—from hydro drive tracking and cylinder compression to deck spindle runout and frame welds.",
+    imageUrl: "/images/banners/used-fleet-hero-inspection.jpg",
+    authorName: "TurfCraft Service Team",
+    relatedCategoryHref: "/used-mowers",
+    relatedCategoryLabel: "Shop Certified Used Mowers",
+    sections: [
+      {
+        heading: "1. Cold Start, Cylinder Compression & Charging Voltage",
+        body: "Always inspect a used zero-turn cold. Look for immediate cranking without heavy blue smoke, verify even cylinder compression across both V-Twin cylinders, and test charging output at full throttle (typically 13.8V–14.4V) so the electric PTO clutch won't drop out mid-cut.",
+      },
+      {
+        heading: "2. Hydrostatic Drive Tracking & Hot-Load Performance",
+        body: "Weak hydro pumps often feel fine for the first 5 minutes when the oil is cool, then lose power or pull heavily to one side once warm. Drive the machine up a grade at operating temperature, verify crisp reverse response, and inspect pump housings and wheel motors for weeping seals.",
+        bullets: [
+          "Check hydro oil color and odor—dark, burnt-smelling fluid signals neglected service.",
+          "Inspect both steering dampers and lap-bar linkages for slop.",
+          "Verify parking brake locks both drive wheels securely.",
+        ],
+      },
+      {
+        heading: "3. Deck Shell Welds, Spindle Bearings & Hours vs. Maintenance",
+        body: "A commercial mower with 900 documented, serviced hours is often a far better buy than a neglected 350-hour unit. Check under the deck for hairline cracks near the front gauge wheel mounts, spin every spindle by hand to listen for dry bearings, and inspect the mower deck belt and idler springs before committing.",
+      },
+    ],
+  },
 ];
 
 export const DEV_FAQS: StorefrontFaq[] = [
@@ -208,6 +336,20 @@ export const DEV_FAQS: StorefrontFaq[] = [
     question: "What is your return policy on parts and engines?",
     answer:
       "Unused, uninstalled parts in original OEM packaging may be returned within 30 days of delivery. Installed electrical components, opened carburetors, and fueled crate engines are non-returnable unless covered by a manufacturer defect warranty.",
+  },
+  {
+    id: "faq-10",
+    group: "Parts & Fitment",
+    question: "Can I request a custom used part pull from your mower salvage junkyard?",
+    answer:
+      "Yes. Browse our Mower Junkyard page to view active donor machines or submit a Custom Part Pull Request with your mower brand, model number, and the exact component you need. Our shop pulls, bench-tests, and quotes nationwide shipping.",
+  },
+  {
+    id: "faq-11",
+    group: "Parts & Fitment",
+    question: "Which lawn mower engine brands do you support?",
+    answer:
+      "Our dedicated Engines department covers 14 engine brands: Kawasaki, Kohler, Briggs & Stratton, Vanguard, Honda, Kubota, Yanmar, Yamaha, Subaru / Robin, MTD / Powermore, Loncin, Tecumseh, Onan, and Predator. Always verify exact crankshaft and spec-code fitment for your specific mower model.",
   },
 ];
 
