@@ -4,11 +4,13 @@ import {
   fetchBrandDepartmentCounts,
   fetchStorefrontBrandBySlug,
   fetchStorefrontDepartmentProducts,
+  fetchStorefrontModelsForBrand,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DepartmentBrandCatalogClient } from "@/components/storefront/department-brand-catalog-client";
+import { DepartmentBrandModelsClient } from "@/components/storefront/department-brand-models-client";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +32,8 @@ export async function generateMetadata({
     });
   }
   return buildPageMetadata({
-    title: `${brand.name} Used OEM Parts — Shop-Tested Pulled Components`,
-    description: `Save 40%–65% on bench-tested used ${brand.name} OEM parts pulled by our technicians—backed by our 30-day used parts guarantee.`,
+    title: `${brand.name} Used OEM Parts — Select Your Model`,
+    description: `Select your ${brand.name} mower model to browse tested, shop-inspected used OEM parts pulled by our technicians.`,
     path: `/used-parts/${brand.slug}`,
   });
 }
@@ -43,7 +45,8 @@ export default async function UsedPartsByBrandPage({ params }: PageProps) {
     notFound();
   }
 
-  const [products, brandDepartmentCounts] = await Promise.all([
+  const [models, products, brandDepartmentCounts] = await Promise.all([
+    fetchStorefrontModelsForBrand(brand.slug),
     fetchStorefrontDepartmentProducts("used-parts", brand.slug),
     fetchBrandDepartmentCounts(brand.slug),
   ]);
@@ -57,12 +60,22 @@ export default async function UsedPartsByBrandPage({ params }: PageProps) {
           { name: brand.name, path: `/used-parts/${brand.slug}` },
         ])}
       />
-      <DepartmentBrandCatalogClient
-        department="used-parts"
-        brand={brand}
-        products={products}
-        brandDepartmentCounts={brandDepartmentCounts}
-      />
+      {models.length > 0 ? (
+        <DepartmentBrandModelsClient
+          department="used-parts"
+          brand={brand}
+          models={models}
+          products={products}
+          brandDepartmentCounts={brandDepartmentCounts}
+        />
+      ) : (
+        <DepartmentBrandCatalogClient
+          department="used-parts"
+          brand={brand}
+          products={products}
+          brandDepartmentCounts={brandDepartmentCounts}
+        />
+      )}
     </>
   );
 }

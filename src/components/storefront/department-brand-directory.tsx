@@ -25,17 +25,19 @@ interface DepartmentBrandDirectoryProps {
   department: StorefrontDepartmentKey;
   liveBrands?: StorefrontBrand[];
   liveProducts?: StorefrontProduct[];
+  brandModelCounts?: Record<string, number>;
 }
 
 /**
  * Brand-First Directory for New Mowers, Used Mowers, New Parts, and Used Parts.
  * Clicking a department first shows all supported brands; clicking any brand opens
- * /<department>/<brand-slug> showing ONLY models or parts for that brand in that department.
+ * /<department>/<brand-slug> showing models for that brand, then products for the selected model.
  */
 export function DepartmentBrandDirectory({
   department,
   liveBrands,
   liveProducts,
+  brandModelCounts,
 }: DepartmentBrandDirectoryProps) {
   const config = STOREFRONT_DEPARTMENTS[department];
   const brands = React.useMemo(
@@ -230,13 +232,21 @@ export function DepartmentBrandDirectory({
                             Stock
                           </span>
                         </span>
+                      ) : brandModelCounts &&
+                        (brandModelCounts[brand.slug] ?? 0) > 0 ? (
+                        <span className="font-body text-xs text-on-surface-variant tabular-nums">
+                          {brandModelCounts[brand.slug]} Models Available
+                        </span>
                       ) : (
                         <span className="font-body text-xs text-on-surface-variant">
                           View / Order {config.shortLabel}
                         </span>
                       )}
                       <span className="font-label text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                        Open →
+                        {brandModelCounts &&
+                        (brandModelCounts[brand.slug] ?? 0) > 0
+                          ? "Models →"
+                          : "Open →"}
                       </span>
                     </div>
                   </Link>

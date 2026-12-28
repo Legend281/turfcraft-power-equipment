@@ -4,11 +4,13 @@ import {
   fetchBrandDepartmentCounts,
   fetchStorefrontBrandBySlug,
   fetchStorefrontDepartmentProducts,
+  fetchStorefrontModelsForBrand,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DepartmentBrandCatalogClient } from "@/components/storefront/department-brand-catalog-client";
+import { DepartmentBrandModelsClient } from "@/components/storefront/department-brand-models-client";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +32,8 @@ export async function generateMetadata({
     });
   }
   return buildPageMetadata({
-    title: `${brand.name} New OEM Parts — Blades, Belts, Spindles & Engines`,
-    description: `Shop brand-new genuine OEM ${brand.name} replacement parts, deck rebuild kits, filters, and crate engines dispatched same-day from TurfCraft Power Equipment.`,
+    title: `${brand.name} New OEM Parts — Select Your Model`,
+    description: `Select your ${brand.name} mower model to shop exact-fit brand-new genuine OEM blades, belts, spindles, deck kits, and engine parts.`,
     path: `/new-parts/${brand.slug}`,
   });
 }
@@ -43,7 +45,8 @@ export default async function NewPartsByBrandPage({ params }: PageProps) {
     notFound();
   }
 
-  const [products, brandDepartmentCounts] = await Promise.all([
+  const [models, products, brandDepartmentCounts] = await Promise.all([
+    fetchStorefrontModelsForBrand(brand.slug),
     fetchStorefrontDepartmentProducts("new-parts", brand.slug),
     fetchBrandDepartmentCounts(brand.slug),
   ]);
@@ -57,12 +60,22 @@ export default async function NewPartsByBrandPage({ params }: PageProps) {
           { name: brand.name, path: `/new-parts/${brand.slug}` },
         ])}
       />
-      <DepartmentBrandCatalogClient
-        department="new-parts"
-        brand={brand}
-        products={products}
-        brandDepartmentCounts={brandDepartmentCounts}
-      />
+      {models.length > 0 ? (
+        <DepartmentBrandModelsClient
+          department="new-parts"
+          brand={brand}
+          models={models}
+          products={products}
+          brandDepartmentCounts={brandDepartmentCounts}
+        />
+      ) : (
+        <DepartmentBrandCatalogClient
+          department="new-parts"
+          brand={brand}
+          products={products}
+          brandDepartmentCounts={brandDepartmentCounts}
+        />
+      )}
     </>
   );
 }

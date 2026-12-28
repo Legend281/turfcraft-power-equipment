@@ -1,5 +1,6 @@
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  fetchBrandModelCounts,
   fetchStorefrontDepartmentBrands,
   fetchStorefrontDepartmentProducts,
 } from "@/lib/data/catalog-repository";
@@ -14,9 +15,10 @@ export const metadata = buildPageMetadata({
 });
 
 export default async function UsedMowersPage() {
-  const [liveBrands, liveProducts] = await Promise.all([
+  const [liveBrands, liveProducts, brandModelCounts] = await Promise.all([
     fetchStorefrontDepartmentBrands("used-mowers"),
     fetchStorefrontDepartmentProducts("used-mowers"),
+    fetchBrandModelCounts(),
   ]);
 
   return (
@@ -26,6 +28,7 @@ export default async function UsedMowersPage() {
         department="used-mowers"
         liveBrands={liveBrands}
         liveProducts={liveProducts}
+        brandModelCounts={brandModelCounts}
       />
     </>
   );

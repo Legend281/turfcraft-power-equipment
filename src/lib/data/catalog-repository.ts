@@ -23,6 +23,13 @@ import {
   type StorefrontFaq,
   type StorefrontGuide,
 } from "@/lib/data/dev-content";
+import {
+  getStaticBrandModelCounts,
+  getStaticModelsForBrand,
+  type BrandModelEquipmentType,
+  type StorefrontBrandModel,
+} from "@/lib/data/brand-models-catalog";
+import { filterProductsForBrandModel } from "@/lib/data/model-matching";
 import { normalizePartNumber } from "@/lib/utils";
 
 const ENGINE_BRAND_SLUGS = new Set([
@@ -102,7 +109,8 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
       { data: images },
       { data: inventoryRows },
       { data: compatRows },
-      { data: eqModels },
+      { data: eqModelsP1 },
+      { data: eqModelsP2 },
       { data: approvedReviews },
     ] = await Promise.all([
       supabase
@@ -127,7 +135,8 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
       supabase
         .from("product_compatibility")
         .select("product_id, equipment_model_id"),
-      supabase.from("equipment_models").select("id, slug"),
+      supabase.from("equipment_models").select("id, slug").range(0, 999),
+      supabase.from("equipment_models").select("id, slug").range(1000, 1999),
       supabase
         .from("reviews")
         .select("product_id, rating")
@@ -137,6 +146,8 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
     if (prodErr || !products) {
       return DEV_PRODUCTS;
     }
+
+    const eqModels = [...(eqModelsP1 ?? []), ...(eqModelsP2 ?? [])];
 
     const brandMap = new Map((brands ?? []).map((b) => [b.id, b]));
     const catMap = new Map((categories ?? []).map((c) => [c.id, c]));
@@ -784,4 +795,222 @@ export function getStaticCategories(): StorefrontCategory[] {
 
 export function getStaticEquipmentModels(): StorefrontEquipmentModel[] {
   return DEV_EQUIPMENT_MODELS;
+}
+
+function mapEquipmentTypeName(name?: string | null): BrandModelEquipmentType {
+  const lower = (name ?? "").toLowerCase();
+  if (lower.includes("riding") || lower.includes("tractor")) {
+    return "Riding Lawn Tractor";
+  }
+  if (lower.includes("walk") || lower.includes("push")) {
+    return "Walk-Behind Mower";
+  }
+  if (lower.includes("engine")) {
+    return "Small Engine";
+  }
+  return "Zero-Turn Mower";
+}
+
+/**
+ * Fetches all active models for a given brand from Supabase `equipment_models`,
+ * merged cleanly with the static client-verified catalog fallback when the DB
+ * has not yet been populated with migration 012.
+ */
+export async function fetchStorefrontModelsForBrand(
+  brandSlug: string
+): Promise<StorefrontBrandModel[]> {
+  const staticModels = getStaticModelsForBrand(brandSlug);
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return staticModels;
+
+  try {
+    const [{ data: brandRow }, { data: typeRows }] = await Promise.all([
+      supabase
+        .from("brands")
+        .select("id, slug, name")
+        .eq("slug", brandSlug)
+        .maybeSingle(),
+      supabase.from("equipment_types").select("id, name, slug"),
+    ]);
+
+    if (!brandRow) return staticModels;
+
+    const typeById = new Map((typeRows ?? []).map((t) => [t.id, t.name]));
+
+    let liveRows: Array<{
+      id: string;
+      slug: string;
+      model_number: string;
+      model_name: string;
+      series_name?: string | null;
+      sort_order?: number;
+      equipment_type_id: string;
+      deck_size_inches: number | null;
+      engine_spec: string | null;
+      transaxle_spec: string | null;
+    }> = [];
+
+    const primaryRes = await supabase
+      .from("equipment_models")
+      .select(
+        "id, slug, model_number, model_name, series_name, sort_order, equipment_type_id, deck_size_inches, engine_spec, transaxle_spec"
+      )
+      .eq("brand_id", brandRow.id)
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("model_number", { ascending: true })
+      .limit(1000);
+
+    if (primaryRes.error) {
+      // Fallback if migration 012 columns (series_name, sort_order) are not yet applied
+      const fallbackRes = await supabase
+        .from("equipment_models")
+        .select(
+          "id, slug, model_number, model_name, equipment_type_id, deck_size_inches, engine_spec, transaxle_spec"
+        )
+        .eq("brand_id", brandRow.id)
+        .eq("is_active", true)
+        .order("model_number", { ascending: true })
+        .limit(1000);
+      liveRows = (fallbackRes.data ?? []).map((r) => ({
+        ...r,
+        series_name: null,
+        sort_order: 0,
+      }));
+    } else {
+      liveRows = primaryRes.data ?? [];
+    }
+
+    const staticBySlug = new Map(staticModels.map((m) => [m.slug, m]));
+    const staticByModelNum = new Map(
+      staticModels.map((m) => [m.modelNumber.toLowerCase(), m])
+    );
+
+    const mappedLive: StorefrontBrandModel[] = liveRows.map((row, idx) => {
+      const staticHint =
+        staticBySlug.get(row.slug) ??
+        staticByModelNum.get(row.model_number.toLowerCase());
+      const eqType = mapEquipmentTypeName(typeById.get(row.equipment_type_id));
+      return {
+        id: row.id,
+        slug: row.slug,
+        brandSlug,
+        modelNumber: row.model_number,
+        modelName: row.model_name || row.model_number,
+        seriesName:
+          row.series_name?.trim() ||
+          staticHint?.seriesName ||
+          `${brandRow.name} ${eqType}s`,
+        equipmentType: eqType,
+        sortOrder:
+          row.sort_order && row.sort_order > 0
+            ? row.sort_order
+            : staticHint?.sortOrder ?? idx + 1,
+        deckSizeInches: row.deck_size_inches,
+        engineSpec: row.engine_spec,
+        transaxleSpec: row.transaxle_spec,
+      };
+    });
+
+    // If migration 012 is applied, liveRows holds the full catalog (including admin additions/edits).
+    // If migration 012 hasn't run yet (only 0-2 seed rows in DB), merge the remaining static catalog rows.
+    if (mappedLive.length >= staticModels.length && mappedLive.length > 0) {
+      return mappedLive.sort(
+        (a, b) =>
+          a.sortOrder - b.sortOrder ||
+          a.modelNumber.localeCompare(b.modelNumber)
+      );
+    }
+
+    const seenSlugs = new Set(mappedLive.map((m) => m.slug));
+    const seenNums = new Set(mappedLive.map((m) => m.modelNumber.toLowerCase()));
+    const merged = [...mappedLive];
+    for (const sm of staticModels) {
+      if (
+        !seenSlugs.has(sm.slug) &&
+        !seenNums.has(sm.modelNumber.toLowerCase())
+      ) {
+        merged.push(sm);
+      }
+    }
+
+    return merged.sort(
+      (a, b) =>
+        a.sortOrder - b.sortOrder || a.modelNumber.localeCompare(b.modelNumber)
+    );
+  } catch {
+    return staticModels;
+  }
+}
+
+export async function fetchStorefrontModelBySlug(
+  brandSlug: string,
+  modelSlug: string
+): Promise<StorefrontBrandModel | null> {
+  const models = await fetchStorefrontModelsForBrand(brandSlug);
+  return models.find((m) => m.slug === modelSlug) ?? null;
+}
+
+export async function fetchBrandModelCounts(): Promise<Record<string, number>> {
+  const staticCounts = getStaticBrandModelCounts();
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return staticCounts;
+
+  try {
+    const [{ data: brands }, page1, page2] = await Promise.all([
+      supabase.from("brands").select("id, slug").eq("is_active", true),
+      supabase
+        .from("equipment_models")
+        .select("brand_id")
+        .eq("is_active", true)
+        .range(0, 999),
+      supabase
+        .from("equipment_models")
+        .select("brand_id")
+        .eq("is_active", true)
+        .range(1000, 1999),
+    ]);
+
+    const models = [...(page1.data ?? []), ...(page2.data ?? [])];
+    if (!brands || models.length === 0) return staticCounts;
+
+    const slugById = new Map(brands.map((b) => [b.id, b.slug]));
+    const liveCounts: Record<string, number> = {};
+    for (const m of models) {
+      const slug = slugById.get(m.brand_id);
+      if (!slug) continue;
+      liveCounts[slug] = (liveCounts[slug] ?? 0) + 1;
+    }
+
+    const merged: Record<string, number> = { ...staticCounts };
+    for (const [slug, count] of Object.entries(liveCounts)) {
+      merged[slug] = Math.max(merged[slug] ?? 0, count);
+    }
+    return merged;
+  } catch {
+    return staticCounts;
+  }
+}
+
+export async function fetchModelDepartmentCounts(
+  model: StorefrontBrandModel
+): Promise<Record<StorefrontDepartmentKey, number>> {
+  const all = await fetchStorefrontProducts();
+  const matching = filterProductsForBrandModel(all, model);
+  const counts: Record<StorefrontDepartmentKey, number> = {
+    "new-mowers": 0,
+    "used-mowers": 0,
+    "new-parts": 0,
+    "used-parts": 0,
+  };
+  for (const p of matching) {
+    if (p.categoryHint === "mower") {
+      if (p.condition === "new") counts["new-mowers"] += 1;
+      else counts["used-mowers"] += 1;
+    } else {
+      if (p.condition === "new") counts["new-parts"] += 1;
+      else counts["used-parts"] += 1;
+    }
+  }
+  return counts;
 }

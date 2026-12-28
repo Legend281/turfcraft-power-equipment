@@ -17,6 +17,8 @@ import {
   ChevronDown,
   Wand2,
   MapPin,
+  Search,
+  X,
 } from "lucide-react";
 import { slugify } from "@/lib/utils";
 import type {
@@ -77,9 +79,11 @@ interface ProductEditorClientProps {
   categories: Array<{ id: string; name: string; slug: string }>;
   equipmentModels: Array<{
     id: string;
+    brandId?: string;
     brandName: string;
     modelNumber: string;
     modelName: string;
+    seriesName?: string | null;
   }>;
 }
 
@@ -167,6 +171,48 @@ export function ProductEditorClient({
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [slugLocked, setSlugLocked] = useState(mode === "edit");
+  const [modelSearch, setModelSearch] = useState("");
+  const [modelSeriesFilter, setModelSeriesFilter] = useState("all");
+  const [showAllBrandModels, setShowAllBrandModels] = useState(false);
+
+  const selectedBrandModels = useMemo(() => {
+    if (!form.brandId || showAllBrandModels) return equipmentModels;
+    const matched = equipmentModels.filter((m) => m.brandId === form.brandId);
+    return matched.length > 0 ? matched : equipmentModels;
+  }, [equipmentModels, form.brandId, showAllBrandModels]);
+
+  const availableModelSeries = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of selectedBrandModels) {
+      if (m.seriesName) set.add(m.seriesName);
+    }
+    return Array.from(set);
+  }, [selectedBrandModels]);
+
+  const filteredEquipmentModels = useMemo(() => {
+    const q = modelSearch.trim().toLowerCase();
+    return selectedBrandModels
+      .filter((m) => {
+        if (modelSeriesFilter !== "all" && m.seriesName !== modelSeriesFilter) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          m.modelNumber.toLowerCase().includes(q) ||
+          m.modelName.toLowerCase().includes(q) ||
+          m.brandName.toLowerCase().includes(q) ||
+          (m.seriesName?.toLowerCase().includes(q) ?? false)
+        );
+      })
+      .slice(0, 120);
+  }, [selectedBrandModels, modelSeriesFilter, modelSearch]);
+
+  const selectedModelObjects = useMemo(() => {
+    const byId = new Map(equipmentModels.map((m) => [m.id, m]));
+    return form.compatibleModelIds
+      .map((id) => byId.get(id))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m));
+  }, [equipmentModels, form.compatibleModelIds]);
 
   const isMowerDept =
     department === "new-mowers" || department === "used-mowers";
@@ -969,46 +1015,142 @@ export function ProductEditorClient({
             </div>
           </section>
 
-          {/* Compatible Mower Models (shown primarily for Parts) */}
-          {!isMowerDept && equipmentModels.length > 0 && (
+          {/* Brand Model Assignment (drives Brand -> Model -> Product navigation for both Mowers & Parts) */}
+          {equipmentModels.length > 0 && (
             <section className="flex flex-col gap-3 rounded-xl border border-outline-variant/90 bg-surface p-5 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
-              <div>
-                <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
-                  Compatible Mower Models ({form.compatibleModelIds.length})
-                </h2>
-                <p className="font-body text-[12.5px] text-on-surface-variant">
-                  Select mower models this part fits to display the Verified
-                  Fitment table on the storefront.
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-headline text-[15.5px] font-semibold text-on-surface">
+                    {isMowerDept
+                      ? `Assigned Mower Model(s) (${form.compatibleModelIds.length})`
+                      : `Compatible Mower Models (${form.compatibleModelIds.length})`}
+                  </h2>
+                  <p className="font-body text-[12.5px] text-on-surface-variant">
+                    {isMowerDept
+                      ? "Link this mower to its exact brand model so shoppers find it under Department → Brand → Model."
+                      : "Select every mower model this part fits so it appears under Brand → Model and in the Verified Fitment table."}
+                  </p>
+                </div>
+
+                {form.brandId && (
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 font-body text-[12px] text-on-surface-variant">
+                    <input
+                      type="checkbox"
+                      checked={showAllBrandModels}
+                      onChange={(e) => {
+                        setShowAllBrandModels(e.target.checked);
+                        setModelSeriesFilter("all");
+                      }}
+                      className="rounded border-outline text-primary focus:ring-primary"
+                    />
+                    <span>Show all brands</span>
+                  </label>
+                )}
               </div>
-              <div className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-low p-3 sm:grid-cols-2">
-                {equipmentModels.map((m) => {
-                  const checked = form.compatibleModelIds.includes(m.id);
-                  return (
-                    <label
+
+              {/* Selected Models Chips */}
+              {selectedModelObjects.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 rounded-lg border border-primary/25 bg-primary-container/35 p-2.5">
+                  {selectedModelObjects.map((m) => (
+                    <span
                       key={m.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[12.5px] transition-colors ${
-                        checked
-                          ? "border-primary bg-primary-container/50 text-on-surface"
-                          : "border-transparent bg-surface text-on-surface-variant hover:border-outline-variant"
-                      }`}
+                      className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 font-body text-[11.5px] font-medium text-on-primary"
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleModel(m.id)}
-                        className="rounded border-outline text-primary focus:ring-primary"
-                      />
-                      <span className="truncate">
-                        <strong className="text-on-surface">
-                          {m.brandName} {m.modelNumber}
-                        </strong>{" "}
-                        · {m.modelName}
+                      <span>
+                        {m.brandName} {m.modelNumber}
                       </span>
-                    </label>
-                  );
-                })}
+                      <button
+                        type="button"
+                        onClick={() => toggleModel(m.id)}
+                        aria-label={`Remove ${m.brandName} ${m.modelNumber}`}
+                        className="rounded-full p-0.5 hover:bg-white/20"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Search & Series Filter Controls */}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-on-surface-variant" />
+                  <input
+                    type="search"
+                    value={modelSearch}
+                    onChange={(e) => setModelSearch(e.target.value)}
+                    placeholder="Search model number or series (e.g. Z930M, X350, TimeCutter)..."
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-low py-2 pl-8 pr-3 font-body text-[12.5px] text-on-surface focus:border-primary focus:bg-surface focus:outline-none"
+                  />
+                </div>
+                {availableModelSeries.length > 1 && (
+                  <select
+                    aria-label="Filter models by series"
+                    value={modelSeriesFilter}
+                    onChange={(e) => setModelSeriesFilter(e.target.value)}
+                    className="rounded-lg border border-outline-variant bg-surface-container-low py-2 pl-2.5 pr-8 font-body text-[12.5px] text-on-surface sm:max-w-[230px]"
+                  >
+                    <option value="all">
+                      All Series ({availableModelSeries.length})
+                    </option>
+                    {availableModelSeries.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
+
+              <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-low p-3 sm:grid-cols-2">
+                {filteredEquipmentModels.length === 0 ? (
+                  <p className="col-span-full py-4 text-center font-body text-[12.5px] text-on-surface-variant">
+                    No models match &ldquo;{modelSearch}&rdquo;. Try another model
+                    number or enable &ldquo;Show all brands&rdquo;.
+                  </p>
+                ) : (
+                  filteredEquipmentModels.map((m) => {
+                    const checked = form.compatibleModelIds.includes(m.id);
+                    return (
+                      <label
+                        key={m.id}
+                        className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[12.5px] transition-colors ${
+                          checked
+                            ? "border-primary bg-primary-container/50 text-on-surface"
+                            : "border-transparent bg-surface text-on-surface-variant hover:border-outline-variant"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleModel(m.id)}
+                          className="rounded border-outline text-primary focus:ring-primary"
+                        />
+                        <span className="truncate">
+                          <strong className="text-on-surface">
+                            {m.brandName} {m.modelNumber}
+                          </strong>
+                          {m.seriesName ? (
+                            <span className="text-muted-text">
+                              {" "}
+                              · {m.seriesName}
+                            </span>
+                          ) : m.modelName !== m.modelNumber ? (
+                            <span> · {m.modelName}</span>
+                          ) : null}
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+              {selectedBrandModels.length > 120 && !modelSearch.trim() && (
+                <p className="font-body text-[11.5px] text-on-surface-variant">
+                  Showing first 120 of {selectedBrandModels.length} models — type
+                  a model number or choose a series above to narrow instantly.
+                </p>
+              )}
             </section>
           )}
 

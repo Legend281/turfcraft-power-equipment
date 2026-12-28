@@ -21,6 +21,7 @@ import {
   type StorefrontDepartmentKey,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
+import type { StorefrontBrandModel } from "@/lib/data/brand-models-catalog";
 import { cn, normalizePartNumber } from "@/lib/utils";
 import { SectionContainer } from "@/components/ui";
 import { ProductCard } from "./product-card";
@@ -32,6 +33,7 @@ type SortKey = "featured" | "price-asc" | "price-desc";
 interface DepartmentBrandCatalogClientProps {
   department: StorefrontDepartmentKey;
   brand: StorefrontBrand;
+  model?: StorefrontBrandModel;
   products: StorefrontProduct[];
   brandDepartmentCounts?: Record<StorefrontDepartmentKey, number>;
 }
@@ -44,13 +46,14 @@ const DEPARTMENT_ORDER: StorefrontDepartmentKey[] = [
 ];
 
 /**
- * Step 2 of the client's Brand-First shopping flow:
- * Shows ONLY products matching BOTH the selected department (New Mowers, Used Mowers,
- * New Parts, Used Parts) AND the selected brand (e.g. John Deere, Cub Cadet, Exmark).
+ * Step 3 of the Brand -> Model -> Product shopping flow (also handles Step 2 directly
+ * for brands without sub-models such as standalone engine makers):
+ * Shows ONLY products matching the selected department, brand, and (when provided) model.
  */
 export function DepartmentBrandCatalogClient({
   department,
   brand,
+  model,
   products,
   brandDepartmentCounts,
 }: DepartmentBrandCatalogClientProps) {
@@ -158,7 +161,22 @@ export function DepartmentBrandCatalogClient({
                 {config.label}
               </Link>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="text-surface">{brand.name}</span>
+              {model ? (
+                <>
+                  <Link
+                    href={`${config.basePath}/${brand.slug}`}
+                    className="hover:underline"
+                  >
+                    {brand.name}
+                  </Link>
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="text-surface font-medium">
+                    {model.modelNumber}
+                  </span>
+                </>
+              ) : (
+                <span className="text-surface">{brand.name}</span>
+              )}
             </nav>
 
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
@@ -166,32 +184,45 @@ export function DepartmentBrandCatalogClient({
                 <div className="inline-flex items-center gap-gutter-xs self-start px-gutter-sm py-1 bg-primary/95 border border-secondary rounded-sm">
                   <span className="w-2 h-2 bg-accent rounded-full" />
                   <span className="font-label text-label-sm uppercase tracking-wider text-surface">
-                    {config.label} · {brand.name}
+                    {model
+                      ? `Step 3 of 3 · ${model.seriesName}`
+                      : `${config.label} · ${brand.name}`}
                   </span>
                 </div>
                 <h1 className="font-display text-display-md-mobile md:text-display-lg text-surface text-balance mt-1">
-                  {brand.name} {config.label}
+                  {model
+                    ? `${brand.name} ${model.modelNumber} ${config.label}`
+                    : `${brand.name} ${config.label}`}
                 </h1>
                 <p className="font-body text-body-lg text-on-charcoal/90 text-pretty">
-                  {isMowerDept
-                    ? `Browse available ${brand.name} ${config.label.toLowerCase()} across different models and cutting deck sizes.`
-                    : `Browse genuine ${brand.name} ${config.label.toLowerCase()} by model number, SKU, or OEM part number.`}
+                  {model
+                    ? isMowerDept
+                      ? `Showing ${config.label.toLowerCase()} specifically for the ${brand.name} ${model.modelNumber} (${model.seriesName}).`
+                      : `Showing genuine ${config.label.toLowerCase()} compatible with the ${brand.name} ${model.modelNumber} (${model.seriesName}).`
+                    : isMowerDept
+                      ? `Browse available ${brand.name} ${config.label.toLowerCase()} across different models and cutting deck sizes.`
+                      : `Browse genuine ${brand.name} ${config.label.toLowerCase()} by model number, SKU, or OEM part number.`}
                 </p>
               </div>
 
               <Link
-                href={config.basePath}
+                href={model ? `${config.basePath}/${brand.slug}` : config.basePath}
                 className="inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 bg-surface/10 hover:bg-surface/20 border border-secondary text-surface rounded font-label text-label-md transition-colors self-start lg:self-auto shrink-0"
               >
                 <ArrowLeft className="w-4 h-4 text-accent" aria-hidden="true" />
-                <span>All {config.label} Brands</span>
+                <span>
+                  {model
+                    ? `All ${brand.name} Models`
+                    : `All ${config.label} Brands`}
+                </span>
               </Link>
             </div>
 
-            {/* Department Switcher for This Exact Brand */}
+            {/* Department Switcher for This Exact Brand (or Exact Model) */}
             <div className="pt-gutter-sm border-t border-secondary flex flex-wrap items-center gap-gutter-xs">
               <span className="font-label text-xs text-on-charcoal/75 uppercase mr-1">
-                Switch {brand.name} Department:
+                Switch {model ? `${brand.name} ${model.modelNumber}` : brand.name}{" "}
+                Department:
               </span>
               {DEPARTMENT_ORDER.filter((d) => {
                 if (
@@ -205,10 +236,13 @@ export function DepartmentBrandCatalogClient({
                 const deptCfg = STOREFRONT_DEPARTMENTS[deptKey];
                 const isCurrent = deptKey === department;
                 const count = otherDeptCounts[deptKey];
+                const href = model
+                  ? `${deptCfg.basePath}/${brand.slug}/${model.slug}`
+                  : `${deptCfg.basePath}/${brand.slug}`;
                 return (
                   <Link
                     key={deptKey}
-                    href={`${deptCfg.basePath}/${brand.slug}`}
+                    href={href}
                     className={cn(
                       "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm font-label text-xs transition-colors",
                       isCurrent
@@ -385,12 +419,16 @@ export function DepartmentBrandCatalogClient({
               <div className="max-w-xl flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-primary uppercase">
                   Dealer Inventory Desk · {brand.name}
+                  {model ? ` · ${model.modelNumber}` : ""}
                 </span>
                 <h2 className="font-headline text-headline-md text-on-surface">
-                  Looking for {brand.name} {config.label}?
+                  Looking for {brand.name}{" "}
+                  {model ? `${model.modelNumber} ` : ""}
+                  {config.label}?
                 </h2>
                 <p className="font-body text-body-md text-on-surface-variant">
                   We source and stock {brand.name}{" "}
+                  {model ? `${model.modelNumber} ` : ""}
                   {config.label.toLowerCase()} regularly, though no online units
                   are posted in this slot today. Call our counter at{" "}
                   <strong className="text-on-surface">
@@ -402,11 +440,17 @@ export function DepartmentBrandCatalogClient({
 
               <div className="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">
                 <Link
-                  href={`/contact?brand=${encodeURIComponent(brand.name)}`}
+                  href={
+                    model
+                      ? `/contact?brand=${encodeURIComponent(brand.name)}&model=${encodeURIComponent(model.modelNumber)}`
+                      : `/contact?brand=${encodeURIComponent(brand.name)}`
+                  }
                   className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 bg-primary text-on-primary rounded font-label text-label-md hover:bg-secondary"
                 >
                   <Phone className="w-4 h-4 text-accent" aria-hidden="true" />
-                  <span>Request {brand.name} Quote</span>
+                  <span>
+                    Request {brand.name} {model ? model.modelNumber : ""} Quote
+                  </span>
                 </Link>
                 {(department === "used-parts" ||
                   department === "used-mowers") && (
@@ -418,13 +462,23 @@ export function DepartmentBrandCatalogClient({
                     <span>Check Mower Junkyard</span>
                   </Link>
                 )}
-                <Link
-                  href={config.basePath}
-                  className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 bg-surface-container-low border border-outline-variant text-on-surface rounded font-label text-label-md hover:border-primary"
-                >
-                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                  <span>Pick Another Brand</span>
-                </Link>
+                {model ? (
+                  <Link
+                    href={`${config.basePath}/${brand.slug}`}
+                    className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 bg-surface-container-low border border-outline-variant text-on-surface rounded font-label text-label-md hover:border-primary"
+                  >
+                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                    <span>Pick Another {brand.name} Model</span>
+                  </Link>
+                ) : (
+                  <Link
+                    href={config.basePath}
+                    className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 bg-surface-container-low border border-outline-variant text-on-surface rounded font-label text-label-md hover:border-primary"
+                  >
+                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                    <span>Pick Another Brand</span>
+                  </Link>
+                )}
                 <Link
                   href="/shop"
                   className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 bg-surface-container-low border border-outline-variant text-on-surface rounded font-label text-label-md hover:border-primary"

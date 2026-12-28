@@ -4,11 +4,13 @@ import {
   fetchBrandDepartmentCounts,
   fetchStorefrontBrandBySlug,
   fetchStorefrontDepartmentProducts,
+  fetchStorefrontModelsForBrand,
 } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DepartmentBrandCatalogClient } from "@/components/storefront/department-brand-catalog-client";
+import { DepartmentBrandModelsClient } from "@/components/storefront/department-brand-models-client";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +32,8 @@ export async function generateMetadata({
     });
   }
   return buildPageMetadata({
-    title: `${brand.name} Used Mowers — Shop-Certified Pre-Owned Units`,
-    description: `Browse 42-point shop-certified used and reconditioned ${brand.name} lawn mowers with verified engine hours and our 90-day powertrain guarantee.`,
+    title: `${brand.name} Used Mowers — Select Your Model`,
+    description: `Choose your ${brand.name} model to browse 42-point shop-certified used and reconditioned mowers backed by our 90-day powertrain guarantee.`,
     path: `/used-mowers/${brand.slug}`,
   });
 }
@@ -43,7 +45,8 @@ export default async function UsedMowersByBrandPage({ params }: PageProps) {
     notFound();
   }
 
-  const [products, brandDepartmentCounts] = await Promise.all([
+  const [models, products, brandDepartmentCounts] = await Promise.all([
+    fetchStorefrontModelsForBrand(brand.slug),
     fetchStorefrontDepartmentProducts("used-mowers", brand.slug),
     fetchBrandDepartmentCounts(brand.slug),
   ]);
@@ -57,12 +60,22 @@ export default async function UsedMowersByBrandPage({ params }: PageProps) {
           { name: brand.name, path: `/used-mowers/${brand.slug}` },
         ])}
       />
-      <DepartmentBrandCatalogClient
-        department="used-mowers"
-        brand={brand}
-        products={products}
-        brandDepartmentCounts={brandDepartmentCounts}
-      />
+      {models.length > 0 ? (
+        <DepartmentBrandModelsClient
+          department="used-mowers"
+          brand={brand}
+          models={models}
+          products={products}
+          brandDepartmentCounts={brandDepartmentCounts}
+        />
+      ) : (
+        <DepartmentBrandCatalogClient
+          department="used-mowers"
+          brand={brand}
+          products={products}
+          brandDepartmentCounts={brandDepartmentCounts}
+        />
+      )}
     </>
   );
 }

@@ -568,6 +568,8 @@ export type Database = {
           model_number: string;
           model_name: string;
           slug: string;
+          series_name: string | null;
+          sort_order: number;
           year_start: number | null;
           year_end: number | null;
           deck_size_inches: number | null;
@@ -585,6 +587,8 @@ export type Database = {
           model_number: string;
           model_name: string;
           slug: string;
+          series_name?: string | null;
+          sort_order?: number;
           year_start?: number | null;
           year_end?: number | null;
           deck_size_inches?: number | null;
@@ -599,6 +603,8 @@ export type Database = {
           model_number?: string;
           model_name?: string;
           slug?: string;
+          series_name?: string | null;
+          sort_order?: number;
           year_start?: number | null;
           year_end?: number | null;
           deck_size_inches?: number | null;

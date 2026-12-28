@@ -11,7 +11,7 @@ export default async function AdminNewProductPage() {
   const { db } = await getAdminDb();
   if (!db) return null;
 
-  const [brandsRes, catsRes, modelsRes] = await Promise.all([
+  const [brandsRes, catsRes, modelsPage1, modelsPage2] = await Promise.all([
     db.from("brands").select("id, name, slug").order("name", { ascending: true }),
     db
       .from("categories")
@@ -19,17 +19,46 @@ export default async function AdminNewProductPage() {
       .order("sort_order", { ascending: true }),
     db
       .from("equipment_models")
-      .select("id, brand_id, model_number, model_name")
+      .select("id, brand_id, model_number, model_name, series_name")
       .eq("is_active", true)
-      .order("model_number", { ascending: true }),
+      .order("sort_order", { ascending: true })
+      .order("model_number", { ascending: true })
+      .range(0, 999),
+    db
+      .from("equipment_models")
+      .select("id, brand_id, model_number, model_name, series_name")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("model_number", { ascending: true })
+      .range(1000, 1999),
   ]);
 
+  let rawModels: Array<{
+    id: string;
+    brand_id: string;
+    model_number: string;
+    model_name: string;
+    series_name?: string | null;
+  }> = [...(modelsPage1.data ?? []), ...(modelsPage2.data ?? [])];
+
+  if (modelsPage1.error) {
+    const fallbackRes = await db
+      .from("equipment_models")
+      .select("id, brand_id, model_number, model_name")
+      .eq("is_active", true)
+      .order("model_number", { ascending: true })
+      .range(0, 999);
+    rawModels = fallbackRes.data ?? [];
+  }
+
   const brandNameById = new Map((brandsRes.data ?? []).map((b) => [b.id, b.name]));
-  const equipmentModels = (modelsRes.data ?? []).map((m) => ({
+  const equipmentModels = rawModels.map((m) => ({
     id: m.id,
+    brandId: m.brand_id,
     brandName: brandNameById.get(m.brand_id) ?? "OEM",
     modelNumber: m.model_number,
     modelName: m.model_name,
+    seriesName: m.series_name ?? null,
   }));
 
   const defaultMowerCat = (catsRes.data ?? []).find(
