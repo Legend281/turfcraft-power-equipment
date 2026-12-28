@@ -48,7 +48,8 @@ export default async function HomePage() {
   ).slice(0, 4);
   const featuredKit =
     allProducts.find((p) => p.slug === "cub-cadet-54-deck-rebuild-kit-918-04822b") ??
-    allProducts[0]!;
+    allProducts[0] ??
+    null;
   const featuredMowerBrands = allBrands
     .filter((b) => b.brandKind !== "engine" && b.isFeatured)
     .slice(0, 12);
@@ -338,61 +339,65 @@ export default async function HomePage() {
             data-gsap="stagger-group"
             className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch"
           >
-            <div
-              data-gsap="stagger-item"
-              className="group lg:col-span-5 bg-surface border border-outline-variant rounded overflow-hidden flex flex-col justify-between hover:border-primary/60 transition-colors"
-            >
-              <div>
-                <Link
-                  href={`/products/${featuredKit.slug}`}
-                  className="block aspect-[4/3] bg-surface-container-low border-b border-outline-variant overflow-hidden"
-                >
-                  <ProductImage
-                    src={featuredKit.imageUrl}
-                    alt={featuredKit.name}
-                    label="54-Inch Complete Deck Rebuild Kit"
-                    mpn={featuredKit.mpn}
-                    categoryHint="part"
-                    className="group-hover:scale-105 transition-transform duration-700 ease-out"
-                  />
-                </Link>
-                <div className="p-gutter-lg flex flex-col gap-gutter-xs">
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <span className="font-label text-label-sm text-primary uppercase">
-                      Featured Overhaul Kit
+            {featuredKit && (
+              <div
+                data-gsap="stagger-item"
+                className="group lg:col-span-5 bg-surface border border-outline-variant rounded overflow-hidden flex flex-col justify-between hover:border-primary/60 transition-colors"
+              >
+                <div>
+                  <Link
+                    href={`/products/${featuredKit.slug}`}
+                    className="block aspect-[4/3] bg-surface-container-low border-b border-outline-variant overflow-hidden"
+                  >
+                    <ProductImage
+                      src={featuredKit.imageUrl}
+                      alt={featuredKit.name}
+                      label="54-Inch Complete Deck Rebuild Kit"
+                      mpn={featuredKit.mpn}
+                      categoryHint="part"
+                      className="group-hover:scale-105 transition-transform duration-700 ease-out"
+                    />
+                  </Link>
+                  <div className="p-gutter-lg flex flex-col gap-gutter-xs">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <span className="font-label text-label-sm text-primary uppercase">
+                        Featured Overhaul Kit
+                      </span>
+                      <span className="font-mono text-mono-sm text-on-surface-variant">
+                        MPN: {featuredKit.mpn}
+                      </span>
+                    </div>
+                    <h3 className="font-headline text-headline-sm text-on-surface">
+                      <Link
+                        href={`/products/${featuredKit.slug}`}
+                        className="hover:text-primary"
+                      >
+                        {featuredKit.name}
+                      </Link>
+                    </h3>
+                    <p className="font-body text-body-md text-on-surface-variant mt-gutter-xs">
+                      Everything required to eliminate deck vibration and restore
+                      factory cut quality in one afternoon.
+                    </p>
+                  </div>
+                </div>
+                <div className="px-gutter-lg pb-gutter-lg pt-gutter-sm flex items-center justify-between border-t border-outline-variant">
+                  <div className="flex flex-col">
+                    <span className="font-title text-title-lg text-on-surface tabular-nums">
+                      {formatMoney(getEffectivePriceCents(featuredKit))}
                     </span>
-                    <span className="font-mono text-mono-sm text-on-surface-variant">
-                      MPN: {featuredKit.mpn}
+                    <span className="font-body text-body-sm text-success">
+                      {featuredKit.shippingNote}
                     </span>
                   </div>
-                  <h3 className="font-headline text-headline-sm text-on-surface">
-                    <Link
-                      href={`/products/${featuredKit.slug}`}
-                      className="hover:text-primary"
-                    >
-                      {featuredKit.name}
-                    </Link>
-                  </h3>
-                  <p className="font-body text-body-md text-on-surface-variant mt-gutter-xs">
-                    Everything required to eliminate deck vibration and restore
-                    factory cut quality in one afternoon.
-                  </p>
+                  <AddKitButton productId={featuredKit.id} />
                 </div>
               </div>
-              <div className="px-gutter-lg pb-gutter-lg pt-gutter-sm flex items-center justify-between border-t border-outline-variant">
-                <div className="flex flex-col">
-                  <span className="font-title text-title-lg text-on-surface tabular-nums">
-                    {formatMoney(getEffectivePriceCents(featuredKit))}
-                  </span>
-                  <span className="font-body text-body-sm text-success">
-                    {featuredKit.shippingNote}
-                  </span>
-                </div>
-                <AddKitButton productId={featuredKit.id} />
-              </div>
-            </div>
+            )}
 
-            <div className="lg:col-span-7 flex flex-col gap-gutter-lg">
+            <div
+              className={`${featuredKit ? "lg:col-span-7" : "lg:col-span-12"} flex flex-col gap-gutter-lg`}
+            >
               <div
                 data-gsap="stagger-item"
                 className="flex-1 bg-primary text-on-primary rounded p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg border border-secondary"

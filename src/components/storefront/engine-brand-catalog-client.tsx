@@ -27,7 +27,7 @@ import { useStorefront } from "./storefront-provider";
 import {
   getEngineDisplayName,
   getEngineFamiliesLabel,
-} from "./engines-directory-client";
+} from "@/lib/data/engine-brands";
 
 type ConditionFilter = "all" | "new" | "used";
 type SortKey = "featured" | "price-asc" | "price-desc";

@@ -9,7 +9,7 @@ import { SectionContainer } from "@/components/ui";
 import {
   getEngineDisplayName,
   getEngineFamiliesLabel,
-} from "./engines-directory-client";
+} from "@/lib/data/engine-brands";
 
 interface HomeManufacturersBandProps {
   mowerBrands: StorefrontBrand[];

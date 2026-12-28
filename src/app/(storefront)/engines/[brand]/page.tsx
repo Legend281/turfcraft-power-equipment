@@ -8,7 +8,7 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EngineBrandCatalogClient } from "@/components/storefront/engine-brand-catalog-client";
-import { getEngineDisplayName } from "@/components/storefront/engines-directory-client";
+import { getEngineDisplayName } from "@/lib/data/engine-brands";
 
 export const dynamic = "force-dynamic";
 
