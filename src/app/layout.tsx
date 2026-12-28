@@ -65,7 +65,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const gaId =
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ||
+    (process.env.NODE_ENV === "production" ? "G-0DFVLX47BX" : undefined);
   const [initialProducts, storeSettings] = await Promise.all([
     fetchStorefrontProducts(),
     fetchStoreSettings(),
