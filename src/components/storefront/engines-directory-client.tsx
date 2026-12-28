@@ -3,13 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowRight,
   CheckCircle2,
   ChevronRight,
   Cog,
   Info,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
+  Truck,
   X,
 } from "lucide-react";
 import type {
@@ -30,12 +33,63 @@ interface EnginesDirectoryClientProps {
   products: StorefrontProduct[];
 }
 
+const ENGINE_HERO_SLIDES = [
+  {
+    src: "/images/banners/parts-hero-vtwin-engine.jpg",
+    alt: "Brand-new commercial V-Twin lawn mower crate replacement engine",
+    tag: "Commercial & Residential Crate Engines",
+  },
+  {
+    src: "/images/banners/hero-workshop-parts.jpg",
+    alt: "Small-engine workshop bench with genuine OEM filters, carburetors, and tune-up kits",
+    tag: "Genuine OEM Engine Parts & Tune-Up Kits",
+  },
+  {
+    src: "/images/banners/parts-hero-hydro-service.jpg",
+    alt: "Commercial turf engine service components and maintenance filters",
+    tag: "Gasoline & Compact Diesel Support",
+  },
+];
+
+const ENGINE_PROOF_METRICS = [
+  {
+    icon: Cog,
+    value: "14 Engine Brands",
+    detail: "Gas, diesel & legacy OEM coverage",
+  },
+  {
+    icon: CheckCircle2,
+    value: "Direct to Products",
+    detail: "Pick an engine brand & shop right away",
+  },
+  {
+    icon: ShieldCheck,
+    value: "Spec-Verified Fit",
+    detail: "Crankshaft & spec code support",
+  },
+  {
+    icon: Truck,
+    value: "LTL & Same-Day Parcel",
+    detail: "Crated engines & fast parts dispatch",
+  },
+];
+
 export function EnginesDirectoryClient({
   brands,
   products,
 }: EnginesDirectoryClientProps) {
   const [query, setQuery] = React.useState("");
   const [onlyWithStock, setOnlyWithStock] = React.useState(false);
+  const [activeSlide, setActiveSlide] = React.useState(0);
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % ENGINE_HERO_SLIDES.length);
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const currentSlide = ENGINE_HERO_SLIDES[activeSlide] ?? ENGINE_HERO_SLIDES[0]!;
 
   const countByBrand = React.useMemo(() => {
     const map = new Map<string, number>();
@@ -67,56 +121,133 @@ export function EnginesDirectoryClient({
 
   return (
     <>
-      {/* Editorial Hero */}
-      <section className="relative bg-charcoal text-on-charcoal overflow-hidden border-b border-secondary py-section-sm">
-        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/banners/parts-hero-vtwin-engine.jpg"
-            alt="Lawn Mower Engines & Small Engine Brands"
-            className="w-full h-full object-cover object-center opacity-35"
-          />
-        </div>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/95 via-[#0F2418]/88 to-[#0F2418]/55"
-        />
-
-        <div className="relative z-10">
-          <SectionContainer className="flex flex-col gap-gutter-md">
-            <nav
-              aria-label="Breadcrumb"
-              className="flex items-center gap-gutter-xs font-body text-body-sm text-accent"
-            >
-              <Link href="/" className="hover:underline">
-                Home
-              </Link>
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="text-surface font-medium">Engines</span>
-            </nav>
-
-            <div className="max-w-3xl flex flex-col gap-gutter-xs">
-              <div className="inline-flex items-center gap-gutter-xs self-start px-gutter-sm py-1 bg-primary/95 border border-secondary rounded-sm">
-                <Cog className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span className="font-label text-label-sm uppercase tracking-wider text-surface">
-                  {brands.length} Lawn Mower Engine Manufacturers
-                </span>
+      {/* Full-Bleed Editorial Hero (Matches DepartmentHero Visibility & Scale) */}
+      <div className="border-b border-secondary bg-charcoal">
+        <section
+          aria-label="Lawn Mower Engines"
+          className="relative bg-charcoal text-on-charcoal overflow-hidden min-h-[380px] lg:min-h-[430px] flex items-center py-section-sm"
+        >
+          {ENGINE_HERO_SLIDES.map((slide, index) => {
+            const isActive = index === activeSlide;
+            return (
+              <div
+                key={slide.src}
+                aria-hidden={!isActive}
+                className={cn(
+                  "absolute inset-0 transition-opacity duration-700 ease-out overflow-hidden",
+                  isActive ? "opacity-100" : "opacity-0 pointer-events-none"
+                )}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  key={isActive ? `${slide.src}-${activeSlide}` : slide.src}
+                  src={slide.src}
+                  alt={slide.alt}
+                  className={cn(
+                    "w-full h-full object-cover object-center",
+                    isActive && "animate-hero-ken-burns"
+                  )}
+                />
               </div>
-              <h1 className="font-display text-display-md-mobile md:text-display-lg text-surface text-balance mt-1">
-                Lawn Mower Engines &amp; Engine Parts by Brand
-              </h1>
-              <p className="font-body text-body-lg text-on-charcoal/90 text-pretty">
-                Select an engine brand below to view crate replacement engines,
-                carburetors, starters, tune-up kits, and genuine OEM parts
-                directly — no extra steps.
-              </p>
+            );
+          })}
+
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/94 via-[#0F2418]/78 to-[#0F2418]/20"
+          />
+
+          <div className="relative z-10 w-full">
+            <SectionContainer>
+              <div className="max-w-2xl flex flex-col gap-gutter-md">
+                <nav
+                  aria-label="Breadcrumb"
+                  className="flex items-center gap-gutter-xs font-body text-body-sm text-accent"
+                >
+                  <Link href="/" className="hover:underline">
+                    Home
+                  </Link>
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="text-surface font-medium">Engines</span>
+                </nav>
+
+                <div className="inline-flex items-center gap-gutter-sm self-start px-gutter-sm py-1 bg-primary/95 text-on-primary rounded-sm border border-secondary">
+                  <span className="w-2 h-2 bg-accent rounded-full" />
+                  <span className="font-label text-label-sm uppercase tracking-wider">
+                    {currentSlide.tag}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-gutter-sm">
+                  <h1 className="font-display text-display-md-mobile md:text-display-lg text-surface text-balance">
+                    Lawn Mower Engines &amp; Engine Parts by Brand
+                  </h1>
+                  <p className="font-body text-body-lg text-on-charcoal/95 max-w-xl text-pretty">
+                    Select an engine brand below to view crate replacement
+                    engines, carburetors, starters, tune-up kits, and genuine
+                    OEM parts directly — no extra steps.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+                  <a
+                    href="#choose-engine-brand"
+                    className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 bg-accent text-on-accent font-label text-label-lg rounded hover:bg-accent-container transition-colors"
+                  >
+                    <span>Select an Engine Brand</span>
+                    <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                  <Link
+                    href="/shop"
+                    className="inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 bg-primary/90 text-surface border border-secondary font-label text-label-md rounded hover:bg-secondary transition-colors"
+                  >
+                    <SlidersHorizontal
+                      className="w-4 h-4 text-accent"
+                      aria-hidden="true"
+                    />
+                    <span>Shop All Equipment &amp; Parts</span>
+                  </Link>
+                </div>
+              </div>
+            </SectionContainer>
+          </div>
+        </section>
+
+        {/* Docked Proof Strip */}
+        <div className="bg-charcoal text-on-charcoal border-t border-secondary">
+          <SectionContainer className="py-gutter-md">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md lg:gap-gutter-lg">
+              {ENGINE_PROOF_METRICS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.value}
+                    className="flex items-center gap-gutter-sm"
+                  >
+                    <div className="w-8 h-8 rounded bg-primary/70 border border-secondary text-accent flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-label text-label-md text-surface leading-tight truncate">
+                        {item.value}
+                      </p>
+                      <p className="font-body text-body-sm text-on-charcoal/80 leading-tight truncate">
+                        {item.detail}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </SectionContainer>
         </div>
-      </section>
+      </div>
 
       {/* Engine Brands Directory Grid */}
-      <section className="bg-surface border-b border-outline-variant py-gutter-xl lg:py-section-sm">
+      <section
+        id="choose-engine-brand"
+        className="bg-surface border-b border-outline-variant py-gutter-xl lg:py-section-sm"
+      >
         <SectionContainer className="flex flex-col gap-gutter-lg">
           {/* Header + Search / Availability Controls */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">

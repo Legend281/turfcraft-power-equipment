@@ -102,7 +102,7 @@ const PROOF_BY_DEPARTMENT: Record<
     { icon: CheckCircle2, value: "Full PDI Included", detail: "Assembled, fueled & deck-leveled" },
     { icon: ShieldCheck, value: "Factory Warranty", detail: "Authorized dealer coverage" },
     { icon: Truck, value: "Freight or Pickup", detail: "Insured LTL liftgate or local lot" },
-    { icon: Clock, value: "24 Mower Brands", detail: "Browse by manufacturer below" },
+    { icon: Clock, value: "31 Mower Brands", detail: "Browse by manufacturer below" },
   ],
   "used-mowers": [
     { icon: Gauge, value: "42-Point Inspected", detail: "Compression & hydro pressure tested" },

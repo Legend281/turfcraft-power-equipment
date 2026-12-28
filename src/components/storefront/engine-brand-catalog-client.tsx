@@ -102,18 +102,18 @@ export function EngineBrandCatalogClient({
   return (
     <>
       {/* Editorial Engine Brand Header */}
-      <section className="relative bg-charcoal text-on-charcoal overflow-hidden border-b border-secondary py-section-sm">
+      <section className="relative bg-charcoal text-on-charcoal overflow-hidden border-b border-secondary min-h-[320px] flex items-center py-section-sm">
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/banners/parts-hero-vtwin-engine.jpg"
             alt={`${displayName} Engines & Parts`}
-            className="w-full h-full object-cover object-center opacity-35"
+            className="w-full h-full object-cover object-center"
           />
         </div>
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/95 via-[#0F2418]/88 to-[#0F2418]/55"
+          className="absolute inset-0 bg-gradient-to-r from-[#0B1710]/94 via-[#0F2418]/78 to-[#0F2418]/22"
         />
 
         <div className="relative z-10">
