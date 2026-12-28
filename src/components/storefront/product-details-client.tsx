@@ -27,6 +27,7 @@ import {
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
 import { cn, formatMoney } from "@/lib/utils";
+import { trackViewItem } from "@/lib/analytics/ga4";
 import { Badge, ProductImage, SectionContainer } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { useStorefront } from "./storefront-provider";
@@ -185,6 +186,16 @@ export function ProductDetailsClient({
   const departmentKey = resolveProductDepartment(product);
   const deptConfig = STOREFRONT_DEPARTMENTS[departmentKey];
   const catalogPool = allProducts.length > 0 ? allProducts : DEV_PRODUCTS;
+
+  React.useEffect(() => {
+    trackViewItem({
+      item_id: product.sku || product.id,
+      item_name: product.name,
+      item_brand: product.brandName,
+      item_category: product.categoryName,
+      price: getEffectivePriceCents(product) / 100,
+    });
+  }, [product]);
 
   // Frequently bought together: prefer same-brand or compatible live OEM parts
   const fbtProducts = React.useMemo(() => {
@@ -373,6 +384,7 @@ export function ProductDetailsClient({
                     label={thumbs[activeThumb]?.label}
                     mpn={product.mpn}
                     categoryHint={product.categoryHint}
+                    priority
                     className="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
                   <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-charcoal/85 text-surface rounded-sm border border-secondary font-label text-xs backdrop-blur-xs">

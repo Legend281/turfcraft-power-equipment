@@ -41,10 +41,20 @@ export const metadata: Metadata = {
     shortcut: "/images/turfcraft-favicon.png",
     apple: "/images/turfcraft-favicon.png",
   },
-  ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION
+  ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION ||
+  process.env.NEXT_PUBLIC_BING_VERIFICATION
     ? {
         verification: {
-          google: process.env.NEXT_PUBLIC_GSC_VERIFICATION,
+          ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION
+            ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION }
+            : {}),
+          ...(process.env.NEXT_PUBLIC_BING_VERIFICATION
+            ? {
+                other: {
+                  "msvalidate.01": process.env.NEXT_PUBLIC_BING_VERIFICATION,
+                },
+              }
+            : {}),
         },
       }
     : {}),

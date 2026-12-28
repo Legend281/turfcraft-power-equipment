@@ -122,6 +122,8 @@ export default async function HomePage() {
               <img
                 src="/images/products/zero-turn-commercial.jpg"
                 alt="Brand-New Zero-Turn, Riding & Walk-Behind Lawn Mowers"
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />
               <div
@@ -159,6 +161,8 @@ export default async function HomePage() {
                 <img
                   src="/images/banners/used-fleet-hero-lot.jpg"
                   alt="42-Point Shop-Certified Used Mowers"
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div
@@ -191,6 +195,8 @@ export default async function HomePage() {
                 <img
                   src="/images/products/vtwin-crate-engine.jpg"
                   alt="Brand-New OEM Replacement Parts & Crate Engines"
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div
@@ -200,7 +206,7 @@ export default async function HomePage() {
                 <div className="relative z-10 w-full p-gutter-md flex items-end justify-between gap-gutter-sm">
                   <div>
                     <span className="font-mono text-mono-sm text-accent uppercase">
-                      26 Brands · Same-Day Dispatch
+                      45 Brands · Same-Day Dispatch
                     </span>
                     <h3 className="font-headline text-title-lg text-surface mt-0.5">
                       New Parts
@@ -223,6 +229,8 @@ export default async function HomePage() {
                 <img
                   src="/images/banners/used-parts-hero-bench.jpg"
                   alt="Shop-Tested Used OEM Transaxles, Engines & Spindles"
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div
@@ -255,6 +263,8 @@ export default async function HomePage() {
                 <img
                   src="/images/banners/junkyard-hero-yard.jpg"
                   alt="Mower Junkyard & Salvage Donor Machines"
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div

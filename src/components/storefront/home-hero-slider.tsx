@@ -31,7 +31,7 @@ const HERO_SLIDES: HeroSlide[] = [
     tag: "Brand-New Lawn Mowers by Brand",
     headline: "Built to Cut Hard. Ready to Roll.",
     subcopy:
-      "Commercial zero-turns, riding lawn tractors, and walk-behinds from 24 top brands—shop-prepped with full PDI inspection for freight or local pickup.",
+      "Commercial zero-turns, riding lawn tractors, and walk-behinds from 31 top mower brands—shop-prepped with full PDI inspection for freight or local pickup.",
     ctaLabel: "Shop New Mowers",
     ctaHref: "/new-mowers",
   },
@@ -125,6 +125,9 @@ export function HomeHeroSlider() {
                 key={isActive ? `${slide.src}-${activeIndex}` : slide.src}
                 src={slide.src}
                 alt={slide.alt}
+                loading={index === 0 ? "eager" : "lazy"}
+                decoding="async"
+                fetchPriority={index === 0 ? "high" : "low"}
                 className={cn(
                   "w-full h-full object-cover object-center",
                   isActive && "animate-hero-ken-burns"

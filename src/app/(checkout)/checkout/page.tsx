@@ -14,6 +14,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatMoney } from "@/lib/utils";
+import { trackBeginCheckout } from "@/lib/analytics/ga4";
+import { getEffectivePriceCents } from "@/lib/data/dev-storefront";
 import { ProductImage, SectionContainer } from "@/components/ui";
 import { useStorefront } from "@/components/storefront/storefront-provider";
 import type { ComputedShippingMethod } from "@/lib/commerce/checkout-calc";
@@ -91,6 +93,24 @@ export default function CheckoutPage() {
 
   // Prefill signed-in user fields once
   const prefilledRef = React.useRef(false);
+  const trackedCheckoutRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (trackedCheckoutRef.current || items.length === 0) return;
+    trackedCheckoutRef.current = true;
+    trackBeginCheckout({
+      value: cartSubtotalCents / 100,
+      coupon: couponCode,
+      items: items.map((i) => ({
+        item_id: i.product.sku || i.product.id,
+        item_name: i.product.name,
+        item_brand: i.product.brandName,
+        item_category: i.product.categoryName,
+        price: getEffectivePriceCents(i.product) / 100,
+        quantity: i.quantity,
+      })),
+    });
+  }, [items, cartSubtotalCents, couponCode]);
   React.useEffect(() => {
     if (!currentUser || prefilledRef.current) return;
     prefilledRef.current = true;

@@ -10,6 +10,7 @@ export interface ProductImageProps {
   label?: string;
   mpn?: string | null;
   categoryHint?: "mower" | "engine" | "part";
+  priority?: boolean;
   className?: string;
 }
 
@@ -25,6 +26,7 @@ export function ProductImage({
   label,
   mpn,
   categoryHint = "part",
+  priority = false,
   className,
 }: ProductImageProps) {
   const [hasError, setHasError] = React.useState(false);
@@ -40,6 +42,9 @@ export function ProductImage({
       <img
         src={src}
         alt={alt}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        fetchPriority={priority ? "high" : "auto"}
         onError={() => setHasError(true)}
         className={cn("w-full h-full object-cover", className)}
       />

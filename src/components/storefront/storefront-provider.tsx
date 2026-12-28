@@ -9,6 +9,7 @@ import {
   getEffectivePriceCents,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
+import { trackAddToCart } from "@/lib/analytics/ga4";
 
 export interface ClientStoreSettings {
   storeName: string;
@@ -295,6 +296,14 @@ export function StorefrontProvider({
         productLookup.get(productId) ??
         DEV_PRODUCTS.find((p) => p.id === productId);
       if (product) {
+        trackAddToCart({
+          item_id: product.sku || product.id,
+          item_name: product.name,
+          item_brand: product.brandName,
+          item_category: product.categoryName,
+          price: getEffectivePriceCents(product) / 100,
+          quantity,
+        });
         setLastAddedNotice({
           productName: product.name,
           mpn: product.mpn,

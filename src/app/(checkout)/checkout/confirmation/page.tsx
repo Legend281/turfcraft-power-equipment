@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { SectionContainer } from "@/components/ui";
 import { formatMoney } from "@/lib/utils";
+import { trackPurchase } from "@/lib/analytics/ga4";
 import { useStorefront } from "@/components/storefront/storefront-provider";
 
 interface ConfirmationData {
@@ -88,6 +89,21 @@ function ConfirmationContent() {
       setData(typed);
       if (typed.order.payment_status === "paid") {
         clearCart();
+        trackPurchase({
+          transactionId: typed.order.order_number,
+          value: typed.order.total_cents / 100,
+          tax: typed.order.tax_cents / 100,
+          shipping: typed.order.shipping_cents / 100,
+          items: typed.items.map((item) => ({
+            item_id: item.sku || item.id,
+            item_name: item.product_title,
+            price:
+              item.quantity > 0
+                ? item.line_total_cents / item.quantity / 100
+                : item.line_total_cents / 100,
+            quantity: item.quantity,
+          })),
+        });
       }
     } catch {
       setError("Network error verifying order confirmation.");
