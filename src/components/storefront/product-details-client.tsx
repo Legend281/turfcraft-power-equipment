@@ -474,10 +474,7 @@ export function ProductDetailsClient({
                       className="font-body text-body-sm text-on-surface-variant hover:text-primary underline"
                     >
                       ({product.reviewCount}{" "}
-                      {product.reviewCount === 1
-                        ? "verified review"
-                        : "verified reviews"}
-                      )
+                      {product.reviewCount === 1 ? "review" : "reviews"})
                     </a>
                   </>
                 ) : (

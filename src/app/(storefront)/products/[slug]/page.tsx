@@ -3,6 +3,7 @@ import {
   fetchApprovedReviewsForProduct,
   fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbSchema,
@@ -52,7 +53,36 @@ export default async function ProductDetailsPage({
     notFound();
   }
 
-  const approvedReviews = await fetchApprovedReviewsForProduct(product.id);
+  const [approvedReviews, supabase] = await Promise.all([
+    fetchApprovedReviewsForProduct(product.id),
+    createServerSupabaseClient(),
+  ]);
+
+  let isLoggedIn = false;
+  let initialAuthorName: string | null = null;
+
+  if (supabase) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      isLoggedIn = true;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const metaName =
+        typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name.trim()
+          : "";
+      const emailPrefix = (user.email ?? "").split("@")[0]?.trim() ?? "";
+
+      initialAuthorName =
+        profile?.full_name?.trim() || metaName || emailPrefix || null;
+    }
+  }
 
   return (
     <>
@@ -70,6 +100,8 @@ export default async function ProductDetailsPage({
         productId={product.id}
         productName={product.name}
         initialReviews={approvedReviews}
+        isLoggedIn={isLoggedIn}
+        initialAuthorName={initialAuthorName}
       />
     </>
   );

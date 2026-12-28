@@ -1224,6 +1224,9 @@ export type Database = {
           body: string;
           is_verified_purchase: boolean;
           status: ReviewStatus;
+          rejection_reason: string | null;
+          experience_date: string | null;
+          submitter_ip_hash: string | null;
           moderated_by: string | null;
           moderated_at: string | null;
           created_at: string;
@@ -1239,11 +1242,16 @@ export type Database = {
           body: string;
           is_verified_purchase?: boolean;
           status?: ReviewStatus;
+          rejection_reason?: string | null;
+          experience_date?: string | null;
+          submitter_ip_hash?: string | null;
           moderated_by?: string | null;
           moderated_at?: string | null;
         };
         Update: {
           status?: ReviewStatus;
+          rejection_reason?: string | null;
+          experience_date?: string | null;
           moderated_by?: string | null;
           moderated_at?: string | null;
           title?: string | null;

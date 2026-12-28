@@ -718,6 +718,7 @@ export interface LiveProductReview {
   title: string | null;
   body: string;
   isVerifiedPurchase: boolean;
+  experienceDate: string | null;
   createdAt: string;
 }
 
@@ -728,15 +729,39 @@ export async function fetchApprovedReviewsForProduct(
   if (!supabase) return [];
 
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("reviews")
       .select(
-        "id, author_name, rating, title, body, is_verified_purchase, created_at"
+        "id, author_name, rating, title, body, is_verified_purchase, experience_date, created_at"
       )
       .eq("product_id", productId)
       .eq("status", "approved")
       .order("created_at", { ascending: false })
-      .limit(50);
+      .limit(100);
+
+    if (error) {
+      // Fallback if migration 011 has not yet been applied to the connected database
+      const { data: fallbackData } = await supabase
+        .from("reviews")
+        .select(
+          "id, author_name, rating, title, body, is_verified_purchase, created_at"
+        )
+        .eq("product_id", productId)
+        .eq("status", "approved")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      return (fallbackData ?? []).map((r) => ({
+        id: r.id,
+        authorName: r.author_name,
+        rating: r.rating,
+        title: r.title,
+        body: r.body,
+        isVerifiedPurchase: r.is_verified_purchase,
+        experienceDate: null,
+        createdAt: r.created_at,
+      }));
+    }
 
     return (data ?? []).map((r) => ({
       id: r.id,
@@ -745,6 +770,7 @@ export async function fetchApprovedReviewsForProduct(
       title: r.title,
       body: r.body,
       isVerifiedPurchase: r.is_verified_purchase,
+      experienceDate: r.experience_date ?? null,
       createdAt: r.created_at,
     }));
   } catch {
