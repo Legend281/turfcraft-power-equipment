@@ -358,7 +358,11 @@ export default async function HomePage() {
       </section>
 
       {/* CHAPTER 4: Authoritative OEM Parts Finder Workbench (Single Dedicated Parts Showcase) */}
-      <HomePartsFinder products={allProducts} />
+      <HomePartsFinder
+        products={allProducts}
+        brands={allBrands}
+        engineBrands={engineBrands}
+      />
 
       {/* CHAPTER 5: Authorized Manufacturers Architectural Matrix (Mower Brands + 14 Engine Brands Tabs) */}
       <HomeManufacturersBand
