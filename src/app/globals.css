@@ -143,3 +143,31 @@
     background-color: rgba(165, 199, 106, 0.42);
   }
 }
+
+/* Seamless Left-to-Right Marquee for Homepage Customer Reviews */
+@keyframes marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.reviews-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-ltr var(--marquee-duration, 36s) linear infinite;
+}
+
+.reviews-marquee-viewport:hover .reviews-marquee-track,
+.reviews-marquee-viewport:focus-within .reviews-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reviews-marquee-track {
+    animation: none;
+  }
+}

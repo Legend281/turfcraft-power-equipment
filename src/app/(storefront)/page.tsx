@@ -14,7 +14,6 @@ import {
   fetchStorefrontGuides,
   fetchStorefrontProducts,
 } from "@/lib/data/catalog-repository";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getEffectivePriceCents } from "@/lib/data/dev-storefront";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { formatMoney } from "@/lib/utils";
@@ -26,7 +25,7 @@ import { HomeManufacturersBand } from "@/components/storefront/home-manufacturer
 import { HomeScrollMotion } from "@/components/storefront/home-scroll-motion";
 import { NewsletterBand } from "@/components/storefront/newsletter-band";
 import { AddKitButton } from "@/components/storefront/add-kit-button";
-import { ProductReviewsSection } from "@/components/storefront/product-reviews-section";
+import { HomeReviewsMarquee } from "@/components/storefront/home-reviews-marquee";
 
 const QUICK_SUBCATEGORIES = [
   { label: "Deck Kits & Blades", href: "/categories/blades-spindles" },
@@ -64,38 +63,13 @@ export default async function HomePage() {
     engineBrands,
     allGuides,
     approvedStoreReviews,
-    supabase,
   ] = await Promise.all([
     fetchStorefrontProducts(),
     fetchStorefrontBrands(),
     fetchStorefrontEngineBrands(),
     fetchStorefrontGuides(),
     fetchApprovedStoreReviews(),
-    createServerSupabaseClient(),
   ]);
-
-  let isLoggedIn = false;
-  let initialAuthorName: string | null = null;
-  if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      isLoggedIn = true;
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("id", user.id)
-        .maybeSingle();
-      const metaName =
-        typeof user.user_metadata?.full_name === "string"
-          ? user.user_metadata.full_name.trim()
-          : "";
-      const emailPrefix = (user.email ?? "").split("@")[0]?.trim() ?? "";
-      initialAuthorName =
-        profile?.full_name?.trim() || metaName || emailPrefix || null;
-    }
-  }
   const featuredCandidates = allProducts.filter((p) => p.isFeatured);
   const popularEquipment = (
     featuredCandidates.length >= 4 ? featuredCandidates : allProducts
@@ -620,13 +594,7 @@ export default async function HomePage() {
         </SectionContainer>
       </section>
 
-      <ProductReviewsSection
-        productId={null}
-        productName="TurfCraft Power Equipment"
-        initialReviews={approvedStoreReviews}
-        isLoggedIn={isLoggedIn}
-        initialAuthorName={initialAuthorName}
-      />
+      <HomeReviewsMarquee reviews={approvedStoreReviews} />
 
       <NewsletterBand />
     </HomeScrollMotion>
