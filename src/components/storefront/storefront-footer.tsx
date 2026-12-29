@@ -171,6 +171,11 @@ export function StorefrontFooter({
                 </Link>
               </li>
               <li>
+                <Link href="/financing" className="hover:text-accent">
+                  Mower Financing
+                </Link>
+              </li>
+              <li>
                 <Link href="/contact" className="hover:text-accent">
                   Contact Parts Counter
                 </Link>

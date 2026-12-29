@@ -8,6 +8,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  CreditCard,
   Expand,
   Heart,
   Minus,
@@ -512,6 +513,33 @@ export function ProductDetailsClient({
                   </ul>
                 </div>
               )}
+
+              {/* Financing Callout for Qualifying Mowers & Engines ($500+) */}
+              {(product.categoryHint === "mower" ||
+                product.categoryHint === "engine") &&
+                effectivePrice >= 50000 && (
+                  <Link
+                    href={`/financing?product=${encodeURIComponent(product.name)}&brand=${encodeURIComponent(product.brandName)}&price=${Math.round(effectivePrice / 100)}`}
+                    className="flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-primary/25 bg-primary-container/35 hover:border-primary hover:bg-primary-container/55 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2 font-body text-body-sm text-on-surface">
+                      <CreditCard
+                        className="w-4 h-4 text-primary shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <strong className="font-semibold">
+                          Financing available
+                        </strong>{" "}
+                        — estimate monthly payments &amp; request options
+                      </span>
+                    </span>
+                    <ChevronRight
+                      className="w-4 h-4 text-primary shrink-0"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                )}
 
               {/* Quantity + Primary Actions */}
               <div

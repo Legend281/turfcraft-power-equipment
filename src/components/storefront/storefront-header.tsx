@@ -177,6 +177,12 @@ export function StorefrontHeader({
                 {activeSettings.phone}
               </a>
               <Link
+                href="/financing"
+                className="font-label text-label-sm uppercase tracking-wide text-accent hover:underline transition-colors duration-state-change"
+              >
+                Mower Financing
+              </Link>
+              <Link
                 href="/brands"
                 className="hover:text-accent transition-colors duration-state-change"
               >
@@ -427,6 +433,14 @@ export function StorefrontHeader({
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <Link
+                    href="/financing"
+                    className="block py-1.5 text-primary font-semibold"
+                  >
+                    Mower Financing
+                  </Link>
+                </li>
                 <li>
                   <Link href="/brands" className="block py-1.5">
                     All Brands
