@@ -272,7 +272,7 @@ export async function computeServerCheckoutQuote(params: {
   const willCallEnabled = settings?.will_call_enabled ?? true;
   const defaultTaxBps = settings?.default_tax_rate_bps ?? 725;
   const addressLine =
-    settings?.address_line ?? "66 North Kniffin Street, Greenwich, OH 44837";
+    settings?.address_line ?? "3112 Rangeline St, Columbia, MO 65202";
 
   // Match active zone by state or default
   const upperState = shippingState?.trim().toUpperCase() ?? "";
@@ -399,7 +399,7 @@ export async function computeServerCheckoutQuote(params: {
     storeName: settings?.store_name ?? "TurfCraft Power Equipment",
     supportEmail:
       settings?.support_email ?? "support@turfcraftpowerequipment.store",
-    supportPhone: settings?.support_phone ?? "(419) 555-0184",
+    supportPhone: settings?.support_phone ?? "+1 (213) 852-6751",
     addressLine,
   };
 }

@@ -929,7 +929,7 @@ export function AccountPortalClient({
                             onChange={(e) =>
                               setAddrState(e.target.value.toUpperCase())
                             }
-                            placeholder="OH"
+                            placeholder="MO"
                             className="rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                           />
                         </label>
@@ -942,7 +942,7 @@ export function AccountPortalClient({
                             required
                             value={addrZip}
                             onChange={(e) => setAddrZip(e.target.value)}
-                            placeholder="44837"
+                            placeholder="65202"
                             className="rounded-lg border border-outline-variant bg-surface px-3 py-2 font-mono text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                           />
                         </label>
@@ -1069,7 +1069,7 @@ export function AccountPortalClient({
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="(419) 555-0199"
+                        placeholder="+1 (573) 555-0199"
                         className="rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-[14px] text-on-surface transition-colors focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/15"
                       />
                     </label>

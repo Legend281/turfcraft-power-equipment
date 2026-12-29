@@ -16,6 +16,7 @@ import {
   Wrench,
 } from "lucide-react";
 import type { StorefrontJunkyardUnit } from "@/lib/data/dev-storefront";
+import { parseUsAddress } from "@/lib/seo/address";
 import { cn, formatMoney } from "@/lib/utils";
 import { SectionContainer } from "@/components/ui";
 import { useStorefront } from "./storefront-provider";
@@ -38,7 +39,7 @@ const YARD_METRICS = [
   },
   {
     icon: MapPin,
-    value: "Greenwich, OH Yard",
+    value: "Local Salvage Yard",
     detail: "Local counter pickup available",
   },
 ];
@@ -67,6 +68,7 @@ interface JunkyardClientProps {
 
 export function JunkyardClient({ units }: JunkyardClientProps) {
   const { storeSettings } = useStorefront();
+  const { cityState } = parseUsAddress(storeSettings.address);
   const [query, setQuery] = React.useState("");
   const [selectedBrand, setSelectedBrand] = React.useState("all");
   const [equipType, setEquipType] = React.useState("all");
@@ -275,6 +277,10 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md lg:gap-gutter-lg">
               {YARD_METRICS.map((item) => {
                 const Icon = item.icon;
+                const displayValue =
+                  item.value === "Local Salvage Yard"
+                    ? `${cityState} Yard`
+                    : item.value;
                 return (
                   <div key={item.value} className="flex items-center gap-gutter-sm">
                     <div className="w-8 h-8 rounded bg-primary/70 border border-secondary text-accent flex items-center justify-center shrink-0">
@@ -282,7 +288,7 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
                     </div>
                     <div className="min-w-0">
                       <p className="font-label text-label-md text-surface leading-tight truncate">
-                        {item.value}
+                        {displayValue}
                       </p>
                       <p className="font-body text-body-sm text-on-charcoal/80 leading-tight truncate">
                         {item.detail}
@@ -600,7 +606,7 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
                       required
                       value={requesterContact}
                       onChange={(e) => setRequesterContact(e.target.value)}
-                      placeholder="(419) 555-0192 or email@domain.com"
+                      placeholder="+1 (573) 555-0192 or email@domain.com"
                       className="px-3 py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </label>

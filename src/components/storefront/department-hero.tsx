@@ -108,7 +108,7 @@ const PROOF_BY_DEPARTMENT: Record<
     { icon: Gauge, value: "42-Point Inspected", detail: "Compression & hydro pressure tested" },
     { icon: ShieldCheck, value: "90-Day Guarantee", detail: "Dealer powertrain backing" },
     { icon: Clock, value: "Verified Hours", detail: "Real hour-meter logs posted" },
-    { icon: Truck, value: "Freight or Pickup", detail: "Nationwide LTL or Greenwich yard" },
+    { icon: Truck, value: "Freight or Pickup", detail: "Nationwide LTL or local yard" },
   ],
   "new-parts": [
     { icon: CheckCircle2, value: "100% Genuine OEM", detail: "Matched factory specs & torque" },

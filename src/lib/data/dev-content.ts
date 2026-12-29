@@ -300,7 +300,7 @@ export const DEV_FAQS: StorefrontFaq[] = [
     group: "Mowers & Freight",
     question: "How are complete lawn mowers and crate engines delivered?",
     answer:
-      "Whole mowers and V-Twin crate engines ship crated via insured LTL freight with residential liftgate delivery available, or can be picked up fully assembled and pre-delivery inspected (PDI) at our Greenwich, OH showroom.",
+      "Whole mowers and V-Twin crate engines ship crated via insured LTL freight with residential liftgate delivery available, or can be picked up fully assembled and pre-delivery inspected (PDI) at our showroom.",
   },
   {
     id: "faq-5",

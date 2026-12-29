@@ -464,7 +464,7 @@ export function OrderTrackingClient() {
                 <p className="font-title text-title-md text-on-surface">
                   {result.carrier ??
                     (result.isPickup
-                      ? "Greenwich Yard Will-Call"
+                      ? "Local Yard Will-Call"
                       : "Pending Carrier Assignment")}
                 </p>
                 {(result.serviceLevel || result.shippingMethodName) && (

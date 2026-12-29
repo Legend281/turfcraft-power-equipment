@@ -51,7 +51,7 @@ const HERO_SLIDES: HeroSlide[] = [
     tag: "Certified Used Mowers & Salvage Yard",
     headline: "Mow More. Spend Less!",
     subcopy:
-      "42-point shop-certified used mowers backed by a 90-day powertrain guarantee, plus custom OEM part pulls from our Greenwich mower junkyard.",
+      "42-point shop-certified used mowers backed by a 90-day powertrain guarantee, plus custom OEM part pulls from our mower salvage junkyard.",
     ctaLabel: "Browse Used Mowers",
     ctaHref: "/used-mowers",
   },

@@ -137,7 +137,7 @@ export function ContactFormClient() {
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="(419) 555-0199"
+            placeholder="+1 (573) 555-0199"
             className="w-full px-3 py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
           />
         </label>

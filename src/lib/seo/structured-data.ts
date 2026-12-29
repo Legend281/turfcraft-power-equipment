@@ -8,6 +8,7 @@ import type {
   LiveStoreSettings,
 } from "@/lib/data/catalog-repository";
 import { getSiteUrl, toAbsoluteSeoUrl } from "./metadata";
+import { parseUsAddress } from "./address";
 
 export interface BreadcrumbItem {
   name: string;
@@ -62,6 +63,9 @@ export function buildOrganizationSchema(
   const phone = storeSettings?.phone || STORE_SETTINGS.phone;
   const email = storeSettings?.email || STORE_SETTINGS.email;
   const hours = storeSettings?.hours || STORE_SETTINGS.hours;
+  const parsedAddress = parseUsAddress(
+    storeSettings?.address || STORE_SETTINGS.address
+  );
 
   return {
     "@context": "https://schema.org",
@@ -88,10 +92,10 @@ export function buildOrganizationSchema(
         },
         address: {
           "@type": "PostalAddress",
-          streetAddress: "66 North Kniffin Street",
-          addressLocality: "Greenwich",
-          addressRegion: "OH",
-          postalCode: "44837",
+          streetAddress: parsedAddress.streetAddress,
+          addressLocality: parsedAddress.addressLocality,
+          addressRegion: parsedAddress.addressRegion,
+          postalCode: parsedAddress.postalCode,
           addressCountry: "US",
         },
         contactPoint: [

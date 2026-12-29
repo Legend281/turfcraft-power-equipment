@@ -81,7 +81,7 @@ const USED_PARTS_PROOF = [
   {
     icon: Recycle,
     value: "Direct Yard Pulls",
-    detail: "Disassembled in our Greenwich shop",
+    detail: "Disassembled in our service shop",
   },
 ];
 

@@ -16,6 +16,7 @@ import {
 import { fetchStoreSettings } from "@/lib/data/catalog-repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema } from "@/lib/seo/structured-data";
+import { parseUsAddress } from "@/lib/seo/address";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SectionContainer } from "@/components/ui";
 
@@ -30,7 +31,7 @@ const MILESTONES = [
   {
     year: "2014",
     title: "Founded Online & In the Shop",
-    body: "Opened in Greenwich, Ohio as a hands-on commercial mower shop and online OEM parts counter built to eliminate fitment guesswork.",
+    body: "Opened as a hands-on commercial mower shop and online OEM parts counter built to eliminate fitment guesswork.",
   },
   {
     year: "2017",
@@ -45,13 +46,14 @@ const MILESTONES = [
   {
     year: "Today",
     title: "Nationwide Brand-First Dealer",
-    body: "Shipping same-day OEM parcel parts and insured LTL liftgate mowers across 26+ leading manufacturers from coast to coast.",
+    body: "Shipping same-day OEM parcel parts and insured LTL liftgate mowers across 31 mower brands and 14 engine brands from coast to coast.",
   },
 ] as const;
 
 export default async function AboutPage() {
   const settings = await fetchStoreSettings();
   const phoneHref = `tel:${settings.phone.replace(/[^+\d]/g, "")}`;
+  const { cityState } = parseUsAddress(settings.address);
 
   return (
     <>
@@ -67,7 +69,7 @@ export default async function AboutPage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/images/banners/about-dealership-hero.jpg"
-          alt="TurfCraft Power Equipment brick and steel dealership building in Ohio with commercial mowers"
+          alt={`TurfCraft Power Equipment dealership showroom in ${cityState} with commercial mowers`}
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
         <div

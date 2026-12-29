@@ -390,7 +390,7 @@ export default function CheckoutPage() {
                 </span>
                 <input
                   type="tel"
-                  placeholder="(419) 555-0199"
+                  placeholder="+1 (573) 555-0199"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -491,7 +491,7 @@ export default function CheckoutPage() {
                     type="text"
                     required
                     maxLength={2}
-                    placeholder="OH"
+                    placeholder="MO"
                     value={stateCode}
                     onChange={(e) => setStateCode(e.target.value.toUpperCase())}
                     className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-body text-body-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
@@ -504,7 +504,7 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     required
-                    placeholder="44837"
+                    placeholder="65202"
                     value={zip}
                     onChange={(e) => setZip(e.target.value)}
                     className="w-full px-gutter-md py-2.5 bg-surface-container-low text-on-surface font-mono text-mono-md border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"

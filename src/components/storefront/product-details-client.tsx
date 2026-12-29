@@ -28,6 +28,7 @@ import {
 } from "@/lib/data/dev-storefront";
 import { cn, formatMoney } from "@/lib/utils";
 import { trackViewItem } from "@/lib/analytics/ga4";
+import { parseUsAddress } from "@/lib/seo/address";
 import { Badge, ProductImage, SectionContainer } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { useStorefront } from "./storefront-provider";
@@ -175,7 +176,9 @@ export function ProductDetailsClient({
   allProducts?: StorefrontProduct[];
 }) {
   const router = useRouter();
-  const { addToCart, toggleWishlist, isWishlisted } = useStorefront();
+  const { addToCart, toggleWishlist, isWishlisted, storeSettings } =
+    useStorefront();
+  const { cityState } = parseUsAddress(storeSettings.address);
   const [qty, setQty] = React.useState(1);
   const [activeThumb, setActiveThumb] = React.useState(0);
   const [addedToast, setAddedToast] = React.useState(false);
@@ -621,7 +624,7 @@ export function ProductDetailsClient({
                         : "Same-Day Ground Dispatch"}
                     </strong>
                     <span className="text-on-surface-variant">
-                      Ships from Greenwich, OH
+                      Ships from {cityState}
                     </span>
                   </div>
                 </div>

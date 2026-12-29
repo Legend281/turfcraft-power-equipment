@@ -424,7 +424,7 @@ export function CategoryLandingClient({
                 Don&apos;t See Your Exact {category.name} Item Listed?
               </h2>
               <p className="font-body text-body-md text-on-charcoal">
-                Our Greenwich small-engine counter stocks thousands of OEM SKUs
+                Our small-engine counter stocks thousands of OEM SKUs
                 and special-order factory parts across 26+ manufacturers. Send
                 us your model or part number for fast verification.
               </p>

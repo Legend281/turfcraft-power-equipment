@@ -68,7 +68,7 @@ const USED_PROOF_METRICS = [
   {
     icon: Truck,
     value: "Freight or Lot Pickup",
-    detail: "Insured LTL liftgate or Greenwich OH yard",
+    detail: "Insured LTL liftgate or local yard pickup",
   },
 ];
 

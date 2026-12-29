@@ -61,7 +61,7 @@ const QUICK_REPLIES = [
   },
   {
     label: "In stock & ready",
-    text: "Yes, this unit/part is in stock and ready to ship from our Greenwich, OH warehouse. Let me know if you'd like help placing the order or confirming accessories.",
+    text: "Yes, this unit/part is in stock and ready to ship from our warehouse. Let me know if you'd like help placing the order or confirming accessories.",
   },
   {
     label: "LTL Freight info",
