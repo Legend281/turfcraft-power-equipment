@@ -117,7 +117,7 @@ export default async function AboutPage() {
           <div className="grid grid-cols-2 gap-4 border-t border-white/15 pt-6 sm:grid-cols-4">
             {[
               { value: "Est. 2014", label: "Over a decade online" },
-              { value: "26+ Brands", label: "Mowers & OEM parts" },
+              { value: "45 Brands", label: "31 mower & 14 engine brands" },
               { value: "42-Pt PDI", label: "Shop-inspected units" },
               { value: "3 PM EST", label: "Same-day parts cutoff" },
             ].map((stat) => (
@@ -263,7 +263,7 @@ export default async function AboutPage() {
               {
                 icon: Wrench,
                 title: "Genuine OEM Parts",
-                desc: "Forged blades, Kevlar aramid belts, cast spindles, crate engines, and Hydro-Gear assemblies across 26+ brands.",
+                desc: "Forged blades, Kevlar aramid belts, cast spindles, crate engines, and Hydro-Gear assemblies across 45 mower and engine brands.",
               },
               {
                 icon: Recycle,

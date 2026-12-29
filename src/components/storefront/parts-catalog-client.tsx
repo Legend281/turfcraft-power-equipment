@@ -541,7 +541,7 @@ export function PartsCatalogClient({ products }: PartsCatalogClientProps) {
                 Looking for a Specific Manufacturer?
               </span>
               <h2 className="font-headline text-headline-md text-surface">
-                Browse Parts &amp; Engines Across 26+ Authorized Brands
+                Browse Parts &amp; Engines Across 45 Authorized Brands
               </h2>
               <p className="font-body text-body-md text-on-charcoal">
                 Jump straight into John Deere, Cub Cadet, Toro, Husqvarna,

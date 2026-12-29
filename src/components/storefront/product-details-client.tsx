@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  DEV_BRANDS,
   DEV_EQUIPMENT_MODELS,
   DEV_PRODUCTS,
   STOREFRONT_DEPARTMENTS,
@@ -25,6 +26,7 @@ import {
   type StorefrontDepartmentKey,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
+import { getStaticModelsBySlugs } from "@/lib/data/brand-models-catalog";
 import { cn, formatMoney } from "@/lib/utils";
 import { trackViewItem } from "@/lib/analytics/ga4";
 import { parseUsAddress } from "@/lib/seo/address";
@@ -205,13 +207,62 @@ export function ProductDetailsClient({
     product.salePriceCents < product.priceCents;
   const saved = isWishlisted(product.id);
 
-  const compatibleModels = React.useMemo(
-    () =>
-      DEV_EQUIPMENT_MODELS.filter((m) =>
-        product.compatibleModelSlugs.includes(m.slug)
-      ),
-    [product.compatibleModelSlugs]
-  );
+  const compatibleModels = React.useMemo(() => {
+    const slugs = product.compatibleModelSlugs ?? [];
+    if (slugs.length === 0) return [];
+
+    const brandNameBySlug = new Map(DEV_BRANDS.map((b) => [b.slug, b.name]));
+    const devModelBySlug = new Map(DEV_EQUIPMENT_MODELS.map((m) => [m.slug, m]));
+    const staticMatched = getStaticModelsBySlugs(slugs);
+
+    const bySlug = new Map<
+      string,
+      {
+        slug: string;
+        brandSlug: string;
+        brandName: string;
+        modelNumber: string;
+        equipmentType: string;
+        specLabel: string;
+      }
+    >();
+
+    for (const m of staticMatched) {
+      const devSpec = devModelBySlug.get(m.slug);
+      bySlug.set(m.slug, {
+        slug: m.slug,
+        brandSlug: m.brandSlug,
+        brandName:
+          brandNameBySlug.get(m.brandSlug) ??
+          m.brandSlug
+            .split("-")
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(" "),
+        modelNumber: m.modelNumber,
+        equipmentType: m.equipmentType,
+        specLabel: devSpec
+          ? `${devSpec.deckSpec} · ${devSpec.engineSpec}`
+          : m.seriesName,
+      });
+    }
+
+    for (const slug of slugs) {
+      if (bySlug.has(slug)) continue;
+      const devM = devModelBySlug.get(slug);
+      if (devM) {
+        bySlug.set(slug, {
+          slug: devM.slug,
+          brandSlug: devM.brandSlug,
+          brandName: devM.brandName,
+          modelNumber: devM.modelNumber,
+          equipmentType: devM.equipmentType,
+          specLabel: `${devM.deckSpec} · ${devM.engineSpec}`,
+        });
+      }
+    }
+
+    return Array.from(bySlug.values());
+  }, [product.compatibleModelSlugs]);
 
   const relatedProducts = React.useMemo(() => {
     const sameDept = catalogPool.filter(
@@ -660,7 +711,7 @@ export function ProductDetailsClient({
                       <th className="py-3 px-gutter-md">Manufacturer</th>
                       <th className="py-3 px-gutter-md">Model Number</th>
                       <th className="py-3 px-gutter-md">Equipment Type</th>
-                      <th className="py-3 px-gutter-md">Deck / Engine Spec</th>
+                      <th className="py-3 px-gutter-md">Series / Spec</th>
                       <th className="py-3 px-gutter-md">Status</th>
                     </tr>
                   </thead>
@@ -672,7 +723,7 @@ export function ProductDetailsClient({
                         </td>
                         <td className="py-3 px-gutter-md font-mono text-mono-sm text-primary">
                           <Link
-                            href={`/new-parts/${m.brandSlug}`}
+                            href={`${deptConfig.basePath}/${m.brandSlug}/${m.slug}`}
                             className="hover:underline"
                           >
                             {m.modelNumber}
@@ -682,7 +733,7 @@ export function ProductDetailsClient({
                           {m.equipmentType}
                         </td>
                         <td className="py-3 px-gutter-md text-on-surface-variant">
-                          {m.deckSpec} · {m.engineSpec}
+                          {m.specLabel}
                         </td>
                         <td className="py-3 px-gutter-md">
                           <Badge variant="primary">Verified Fit</Badge>

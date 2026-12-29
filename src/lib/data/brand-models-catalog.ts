@@ -73,3 +73,33 @@ export function getStaticModelBrandBySlug(): Map<string, string> {
   }
   return map;
 }
+
+export function getStaticModelsBySlugs(
+  slugs: readonly string[]
+): StorefrontBrandModel[] {
+  if (!slugs || slugs.length === 0) return [];
+  const wanted = new Set(slugs);
+  const found: StorefrontBrandModel[] = [];
+
+  for (const [brandSlug, tuples] of Object.entries(COMPACT_BRAND_MODELS)) {
+    for (let idx = 0; idx < tuples.length; idx++) {
+      const tuple = tuples[idx];
+      if (!tuple) continue;
+      const [modelNumber, slug, seriesName, code] = tuple;
+      if (wanted.has(slug)) {
+        found.push({
+          id: slug,
+          slug,
+          brandSlug,
+          modelNumber,
+          modelName: modelNumber,
+          seriesName,
+          equipmentType: TYPE_CODE_LABELS[code],
+          sortOrder: idx + 1,
+        });
+      }
+    }
+  }
+
+  return found;
+}

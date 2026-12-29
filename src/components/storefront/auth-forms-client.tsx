@@ -376,7 +376,7 @@ export function AuthFormsClient({ mode }: { mode: AuthMode }) {
                 Catalog
               </span>
               <span className="mt-1 block font-title text-title-sm text-white">
-                26+ Top Brands
+                45 Mower &amp; Engine Brands
               </span>
             </div>
             <div>

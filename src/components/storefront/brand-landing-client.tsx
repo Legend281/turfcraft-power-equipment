@@ -443,7 +443,7 @@ export function BrandLandingClient({
                 href="/brands"
                 className="font-label text-label-sm text-primary hover:underline"
               >
-                View All 26+ Brands →
+                View All 45 Brands →
               </Link>
             </div>
             <div className="flex flex-wrap gap-gutter-xs">
