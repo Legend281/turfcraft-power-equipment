@@ -129,8 +129,8 @@ function TrustStarRow({
 }
 
 interface ProductReviewsSectionProps {
-  productId: string;
-  productName: string;
+  productId?: string | null;
+  productName?: string;
   initialReviews: LiveProductReview[];
   isLoggedIn?: boolean;
   initialAuthorName?: string | null;
@@ -139,8 +139,8 @@ interface ProductReviewsSectionProps {
 type SortOption = "newest" | "oldest" | "highest" | "lowest";
 
 export function ProductReviewsSection({
-  productId,
-  productName,
+  productId = null,
+  productName = "TurfCraft Power Equipment",
   initialReviews,
   isLoggedIn = false,
   initialAuthorName = null,
@@ -266,7 +266,7 @@ export function ProductReviewsSection({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          productId,
+          ...(productId ? { productId } : {}),
           authorName: authorName.trim() || null,
           rating,
           title: title.trim() || null,

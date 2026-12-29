@@ -84,6 +84,7 @@ export async function GET() {
   lines.push(
     "## Policies & Support",
     `- [About TurfCraft](${siteUrl}/about)`,
+    `- [Customer Reviews](${siteUrl}/reviews)`,
     `- [Shipping & 30-Day Returns](${siteUrl}/shipping-returns)`,
     `- [Frequently Asked Questions](${siteUrl}/faq)`,
     `- [Contact a Small-Engine Specialist](${siteUrl}/contact)`

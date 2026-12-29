@@ -17,7 +17,11 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const submitReviewSchema = z.object({
-  productId: z.string().uuid("Invalid product identifier."),
+  productId: z
+    .string()
+    .uuid("Invalid product identifier.")
+    .optional()
+    .nullable(),
   authorName: z
     .string()
     .trim()
@@ -51,13 +55,14 @@ const submitReviewSchema = z.object({
 });
 
 /**
- * Public endpoint: returns ONLY approved reviews for a product.
- * Supports: GET /api/reviews?productId=...&status=approved&rating=5&verifiedOnly=true&sort=newest
+ * Public endpoint: returns ONLY approved reviews (general storewide by default,
+ * or filtered to a product when ?productId=<uuid> is passed).
+ * Supports: GET /api/reviews?status=approved&rating=5&verifiedOnly=true&sort=newest
  */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const productId = searchParams.get("productId")?.trim();
+    const productId = searchParams.get("productId")?.trim() || null;
     const requestedStatus = searchParams.get("status")?.trim();
 
     if (requestedStatus && requestedStatus !== "approved") {
@@ -71,7 +76,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (!productId || !UUID_REGEX.test(productId)) {
+    if (productId && !UUID_REGEX.test(productId)) {
       return NextResponse.json({
         reviews: [],
         summary: computeReviewSummary([]),
@@ -87,16 +92,19 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Always query strictly approved reviews for the product
-    const primaryRes = await db
+    // Always query strictly approved reviews
+    let primaryQuery = db
       .from("reviews")
       .select(
         "id, author_name, rating, title, body, is_verified_purchase, experience_date, created_at"
       )
-      .eq("product_id", productId)
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .limit(200);
+    if (productId) {
+      primaryQuery = primaryQuery.eq("product_id", productId);
+    }
+    const primaryRes = await primaryQuery;
 
     let allApproved: Array<{
       id: string;
@@ -111,15 +119,18 @@ export async function GET(request: NextRequest) {
 
     if (primaryRes.error) {
       // Graceful fallback if migration 011 columns are not yet applied
-      const fallbackRes = await db
+      let fallbackQuery = db
         .from("reviews")
         .select(
           "id, author_name, rating, title, body, is_verified_purchase, created_at"
         )
-        .eq("product_id", productId)
         .eq("status", "approved")
         .order("created_at", { ascending: false })
         .limit(200);
+      if (productId) {
+        fallbackQuery = fallbackQuery.eq("product_id", productId);
+      }
+      const fallbackRes = await fallbackQuery;
       allApproved = (fallbackRes.data ?? []).map((row) => ({
         ...row,
         experience_date: null,
@@ -226,19 +237,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Confirm the product exists and is published
-    const { data: productRow } = await db
-      .from("products")
-      .select("id")
-      .eq("id", parsed.data.productId)
-      .eq("status", "published")
-      .maybeSingle();
+    // If tied to a specific product, confirm the product exists and is published.
+    // Otherwise allow general storewide customer reviews (product_id = null).
+    const targetProductId = parsed.data.productId ?? null;
+    if (targetProductId) {
+      const { data: productRow } = await db
+        .from("products")
+        .select("id")
+        .eq("id", targetProductId)
+        .eq("status", "published")
+        .maybeSingle();
 
-    if (!productRow) {
-      return NextResponse.json(
-        { error: "Product not found or unavailable for reviews." },
-        { status: 404 }
-      );
+      if (!productRow) {
+        return NextResponse.json(
+          { error: "Product not found or unavailable for reviews." },
+          { status: 404 }
+        );
+      }
     }
 
     // Resolve authenticated user & delivered-order verified purchase status
@@ -272,7 +287,7 @@ export async function POST(request: NextRequest) {
             profile?.full_name?.trim() || metaName || emailPrefix || "Customer";
         }
 
-        // Check if this user has a matching DELIVERED order containing this product
+        // Check if this user has a matching DELIVERED order (specific product or any store order)
         const { data: deliveredOrders } = await db
           .from("orders")
           .select("id")
@@ -281,14 +296,20 @@ export async function POST(request: NextRequest) {
 
         const deliveredOrderIds = (deliveredOrders ?? []).map((o) => o.id);
         if (deliveredOrderIds.length > 0) {
-          const { data: matchingItem } = await db
-            .from("order_items")
-            .select("id")
-            .in("order_id", deliveredOrderIds)
-            .eq("product_id", parsed.data.productId)
-            .limit(1);
+          if (targetProductId) {
+            const { data: matchingItem } = await db
+              .from("order_items")
+              .select("id")
+              .in("order_id", deliveredOrderIds)
+              .eq("product_id", targetProductId)
+              .limit(1);
 
-          isVerifiedPurchase = Boolean(matchingItem && matchingItem.length > 0);
+            isVerifiedPurchase = Boolean(
+              matchingItem && matchingItem.length > 0
+            );
+          } else {
+            isVerifiedPurchase = true;
+          }
         }
       }
     }
@@ -365,14 +386,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Also check exact same product + recent identical body even if IP header wasn't available
-    const { data: productRecent } = await db
+    // Also check recent identical body even if IP header wasn't available
+    let recentQuery = db
       .from("reviews")
       .select("body")
-      .eq("product_id", parsed.data.productId)
       .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
       .order("created_at", { ascending: false })
       .limit(25);
+    if (targetProductId) {
+      recentQuery = recentQuery.eq("product_id", targetProductId);
+    }
+    const { data: productRecent } = await recentQuery;
     for (const row of productRecent ?? []) {
       recentBodies.push(row.body);
     }
@@ -395,7 +419,7 @@ export async function POST(request: NextRequest) {
     const primaryInsert = await db
       .from("reviews")
       .insert({
-        product_id: parsed.data.productId,
+        product_id: targetProductId,
         user_id: userId,
         author_name: resolvedDisplayName,
         rating: parsed.data.rating,
@@ -421,7 +445,7 @@ export async function POST(request: NextRequest) {
       const fallbackInsert = await db
         .from("reviews")
         .insert({
-          product_id: parsed.data.productId,
+          product_id: targetProductId,
           user_id: userId,
           author_name: resolvedDisplayName,
           rating: parsed.data.rating,
@@ -437,8 +461,15 @@ export async function POST(request: NextRequest) {
     }
 
     if (insertError || !inserted) {
+      const isNullConstraint =
+        !targetProductId &&
+        insertError?.message.toLowerCase().includes("null value in column");
       return NextResponse.json(
-        { error: insertError?.message ?? "Could not submit review." },
+        {
+          error: isNullConstraint
+            ? "General store reviews require migration 015_general_storewide_reviews.sql to be applied in Supabase."
+            : insertError?.message ?? "Could not submit review.",
+        },
         { status: 400 }
       );
     }

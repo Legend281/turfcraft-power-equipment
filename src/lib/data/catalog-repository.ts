@@ -184,6 +184,7 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
 
     const reviewStats = new Map<string, { sum: number; count: number }>();
     for (const r of approvedReviews ?? []) {
+      if (!r.product_id) continue;
       const prev = reviewStats.get(r.product_id) ?? { sum: 0, count: 0 };
       prev.sum += Number(r.rating) || 0;
       prev.count += 1;
@@ -836,6 +837,57 @@ export async function fetchApprovedReviewsForProduct(
         .eq("status", "approved")
         .order("created_at", { ascending: false })
         .limit(100);
+
+      return (fallbackData ?? []).map((r) => ({
+        id: r.id,
+        authorName: r.author_name,
+        rating: r.rating,
+        title: r.title,
+        body: r.body,
+        isVerifiedPurchase: r.is_verified_purchase,
+        experienceDate: null,
+        createdAt: r.created_at,
+      }));
+    }
+
+    return (data ?? []).map((r) => ({
+      id: r.id,
+      authorName: r.author_name,
+      rating: r.rating,
+      title: r.title,
+      body: r.body,
+      isVerifiedPurchase: r.is_verified_purchase,
+      experienceDate: r.experience_date ?? null,
+      createdAt: r.created_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchApprovedStoreReviews(): Promise<LiveProductReview[]> {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return [];
+
+  try {
+    const { data, error } = await supabase
+      .from("reviews")
+      .select(
+        "id, author_name, rating, title, body, is_verified_purchase, experience_date, created_at"
+      )
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    if (error) {
+      const { data: fallbackData } = await supabase
+        .from("reviews")
+        .select(
+          "id, author_name, rating, title, body, is_verified_purchase, created_at"
+        )
+        .eq("status", "approved")
+        .order("created_at", { ascending: false })
+        .limit(200);
 
       return (fallbackData ?? []).map((r) => ({
         id: r.id,

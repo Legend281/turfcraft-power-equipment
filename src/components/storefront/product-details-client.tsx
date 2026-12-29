@@ -14,7 +14,6 @@ import {
   Plus,
   ShieldCheck,
   ShoppingCart,
-  Star,
   Truck,
   X,
 } from "lucide-react";
@@ -461,45 +460,6 @@ export function ProductDetailsClient({
                       {product.crossReferenceMpns.slice(0, 3).join(", ")}
                     </strong>
                   </span>
-                )}
-              </div>
-
-              {/* Rating (Live Approved Reviews) */}
-              <div className="flex items-center gap-gutter-sm">
-                {product.reviewCount > 0 ? (
-                  <>
-                    <div className="flex items-center gap-0.5 text-primary">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`w-4 h-4 ${
-                            i < Math.round(product.rating)
-                              ? "fill-primary text-primary"
-                              : "text-outline"
-                          }`}
-                          aria-hidden="true"
-                        />
-                      ))}
-                    </div>
-                    <span className="font-label text-label-md text-on-surface tabular-nums">
-                      {product.rating.toFixed(1)}
-                    </span>
-                    <a
-                      href="#reviews"
-                      className="font-body text-body-sm text-on-surface-variant hover:text-primary underline"
-                    >
-                      ({product.reviewCount}{" "}
-                      {product.reviewCount === 1 ? "review" : "reviews"})
-                    </a>
-                  </>
-                ) : (
-                  <a
-                    href="#reviews"
-                    className="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant hover:text-primary underline"
-                  >
-                    <Star className="w-4 h-4 text-outline" aria-hidden="true" />
-                    <span>Be the first to review this item</span>
-                  </a>
                 )}
               </div>
 

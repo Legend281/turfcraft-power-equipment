@@ -1222,7 +1222,7 @@ export type Database = {
       reviews: {
         Row: {
           id: string;
-          product_id: string;
+          product_id: string | null;
           user_id: string | null;
           author_name: string;
           rating: number;
@@ -1240,7 +1240,7 @@ export type Database = {
         };
         Insert: {
           id?: string;
-          product_id: string;
+          product_id?: string | null;
           user_id?: string | null;
           author_name: string;
           rating: number;

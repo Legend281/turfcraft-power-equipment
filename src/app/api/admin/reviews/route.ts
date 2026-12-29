@@ -127,12 +127,12 @@ export async function GET(request: NextRequest) {
       }
 
       if (searchQuery) {
-        const prod = prodMap.get(r.product_id);
+        const prod = r.product_id ? prodMap.get(r.product_id) : undefined;
         const haystack = [
           r.author_name,
           r.title ?? "",
           r.body,
-          prod?.name ?? "",
+          prod?.name ?? "General Store Review",
           prod?.sku ?? "",
         ]
           .join(" ")
@@ -150,16 +150,18 @@ export async function GET(request: NextRequest) {
     const pageSlice = filtered.slice(start, start + pageSize);
 
     const enriched = pageSlice.map((r) => {
-      const prod = prodMap.get(r.product_id);
+      const prod = r.product_id ? prodMap.get(r.product_id) : undefined;
       const rowWithExtras = r as typeof r & {
         rejection_reason?: string | null;
         experience_date?: string | null;
       };
       return {
         id: r.id,
-        productId: r.product_id,
-        productName: prod?.name ?? "Product",
-        productSku: prod?.sku ?? "—",
+        productId: r.product_id ?? "general",
+        productName: r.product_id
+          ? prod?.name ?? "Product"
+          : "General Store Review",
+        productSku: r.product_id ? prod?.sku ?? "—" : "STOREWIDE",
         productSlug: prod?.slug ?? null,
         authorName: r.author_name,
         rating: r.rating,

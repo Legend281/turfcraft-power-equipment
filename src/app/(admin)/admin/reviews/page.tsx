@@ -60,16 +60,18 @@ export default async function AdminReviewsPage() {
   const rows: AdminReviewRow[] = allReviews
     .slice(0, INITIAL_PAGE_SIZE)
     .map((r) => {
-      const prod = prodMap.get(r.product_id);
+      const prod = r.product_id ? prodMap.get(r.product_id) : undefined;
       const rowExtras = r as typeof r & {
         rejection_reason?: string | null;
         experience_date?: string | null;
       };
       return {
         id: r.id,
-        productId: r.product_id,
-        productName: prod?.name ?? "Product",
-        productSku: prod?.sku ?? "—",
+        productId: r.product_id ?? "general",
+        productName: r.product_id
+          ? prod?.name ?? "Product"
+          : "General Store Review",
+        productSku: r.product_id ? prod?.sku ?? "—" : "STOREWIDE",
         productSlug: prod?.slug ?? null,
         authorName: r.author_name,
         rating: r.rating,
