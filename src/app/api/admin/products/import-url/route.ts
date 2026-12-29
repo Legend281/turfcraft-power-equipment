@@ -11,6 +11,10 @@ import {
   type ExtractedProductDraft,
 } from "@/lib/admin/product-url-extractor";
 import { parseRawPastedProductText } from "@/lib/admin/raw-product-parser";
+import {
+  detectCompatibleModelSlugs,
+  syncProductCompatibilityRows,
+} from "@/lib/admin/import-intelligence";
 import { slugify } from "@/lib/utils";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 
@@ -22,7 +26,14 @@ const previewRequestSchema = z.object({
   defaults: z
     .object({
       department: z
-        .enum(["auto", "new-mowers", "used-mowers", "new-parts", "used-parts"])
+        .enum([
+          "auto",
+          "new-mowers",
+          "used-mowers",
+          "new-parts",
+          "used-parts",
+          "engines",
+        ])
         .default("auto"),
       condition: z.enum(["new", "used", "refurbished"]).default("new"),
       status: z.enum(["draft", "published"]).default("draft"),
@@ -45,7 +56,14 @@ const parseTextRequestSchema = z.object({
   defaults: z
     .object({
       department: z
-        .enum(["auto", "new-mowers", "used-mowers", "new-parts", "used-parts"])
+        .enum([
+          "auto",
+          "new-mowers",
+          "used-mowers",
+          "new-parts",
+          "used-parts",
+          "engines",
+        ])
         .default("auto"),
       brandSlug: z.string().trim().max(120).optional().default("auto"),
       condition: z.enum(["new", "used", "refurbished"]).default("new"),
@@ -82,6 +100,7 @@ const commitItemSchema = z.object({
   description: z.string().trim().max(8000).optional().default(""),
   specifications: z.record(z.string(), z.string()).optional().default({}),
   imageUrls: z.array(z.string().trim().min(1).max(2000)).max(6).optional().default([]),
+  compatibleModelSlugs: z.array(z.string().trim().min(1).max(160)).max(50).optional().default([]),
 });
 
 const commitRequestSchema = z.object({
@@ -214,6 +233,14 @@ export async function POST(request: NextRequest) {
 
       if (d.brandSlug && d.brandSlug !== "auto") {
         draft.brandSlug = d.brandSlug;
+        draft.compatibleModelSlugs = detectCompatibleModelSlugs({
+          brandSlug: d.brandSlug,
+          name: draft.name,
+          mpn: draft.mpn,
+          sku: draft.sku,
+          description: draft.description,
+          specifications: draft.specifications,
+        });
       }
 
       return NextResponse.json({ item: draft });
@@ -259,6 +286,7 @@ export async function POST(request: NextRequest) {
       let createdCount = 0;
       let updatedCount = 0;
       let mirroredImageCount = 0;
+      let linkedModelsCount = 0;
       const publishedPaths: string[] = [];
       const errors: Array<{ sku: string; name: string; error: string }> = [];
 
@@ -348,6 +376,26 @@ export async function POST(request: NextRequest) {
 
         if (item.status === "published") {
           publishedPaths.push(`/products/${resolvedSlug}`);
+        }
+
+        // Automatically link compatible equipment models (explicit or auto-detected)
+        const resolvedModelSlugs =
+          item.compatibleModelSlugs && item.compatibleModelSlugs.length > 0
+            ? item.compatibleModelSlugs
+            : detectCompatibleModelSlugs({
+                brandSlug: item.brandSlug,
+                name: item.name,
+                mpn: item.mpn || upperSku,
+                sku: upperSku,
+                description: item.description || item.shortDescription,
+                specifications: item.specifications,
+              });
+        if (resolvedModelSlugs.length > 0) {
+          linkedModelsCount += await syncProductCompatibilityRows(
+            db,
+            productId,
+            resolvedModelSlugs
+          );
         }
 
         const prevQty = existingQtyById.get(productId) ?? 0;
@@ -448,6 +496,7 @@ export async function POST(request: NextRequest) {
         createdCount,
         updatedCount,
         mirroredImageCount,
+        linkedModelsCount,
         errors,
       });
     }

@@ -11,6 +11,7 @@ import {
   type ExtractedProductDraft,
   type ImportDepartmentTarget,
 } from "@/lib/admin/product-url-extractor";
+import { detectCompatibleModelSlugs } from "@/lib/admin/import-intelligence";
 import type { ProductCondition } from "@/types/database";
 
 const BREADCRUMB_CATEGORY_PATTERNS = [
@@ -904,11 +905,13 @@ export function parseRawPastedProductText(params: {
     structuredDescription || title
   ).slice(0, 260);
 
-  // 6. Match Brand, Department, Category & Shipping Class
+  // 6. Match Brand, Department, Category, Shipping Class & Compatible Models
   const brandSlug = matchBrandSlug(
     specBrand,
-    `${title} ${shortDescription}`,
-    params.brands
+    title,
+    params.brands,
+    structuredDescription || shortDescription,
+    params.departmentTarget
   );
 
   const inferred = inferCategoryAndShipping(
@@ -931,6 +934,16 @@ export function parseRawPastedProductText(params: {
     .toUpperCase()
     .slice(0, 64);
 
+  const finalMpn = (detectedMpn || finalSku).toUpperCase().slice(0, 64);
+  const compatibleModelSlugs = detectCompatibleModelSlugs({
+    brandSlug,
+    name: title,
+    mpn: finalMpn,
+    sku: finalSku,
+    description: structuredDescription,
+    specifications,
+  });
+
   const cleanImages = (params.imageUrls ?? [])
     .map((u) => u.trim())
     .filter((u) => /^https?:\/\//i.test(u) || u.startsWith("/"))
@@ -943,7 +956,7 @@ export function parseRawPastedProductText(params: {
     extractionMethod: "open-graph",
     name: title.slice(0, 220),
     sku: finalSku,
-    mpn: (detectedMpn || finalSku).toUpperCase().slice(0, 64),
+    mpn: finalMpn,
     brandSlug,
     brandNameDetected: specBrand,
     categorySlug,
@@ -957,5 +970,6 @@ export function parseRawPastedProductText(params: {
     description: structuredDescription,
     specifications,
     imageUrls: cleanImages,
+    compatibleModelSlugs,
   };
 }

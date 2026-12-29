@@ -45,9 +45,15 @@ interface ExtractedDraftItem {
   description: string;
   specifications: Record<string, string>;
   imageUrls: string[];
+  compatibleModelSlugs?: string[];
 }
 
-type DepartmentKey = "new-mowers" | "used-mowers" | "new-parts" | "used-parts";
+type DepartmentKey =
+  | "new-mowers"
+  | "used-mowers"
+  | "new-parts"
+  | "used-parts"
+  | "engines";
 type DefaultDepartmentChoice = "auto" | DepartmentKey;
 
 const MOWER_CAT_SLUGS = new Set([
@@ -64,6 +70,7 @@ function inferItemDepartment(
   condition: ProductCondition
 ): DepartmentKey {
   const s = categorySlug.toLowerCase();
+  if (s === "replacement-engines") return "engines";
   const isMower =
     MOWER_CAT_SLUGS.has(s) || (s.includes("mower") && !s.includes("part"));
   if (isMower) return condition === "new" ? "new-mowers" : "used-mowers";
@@ -80,6 +87,8 @@ function getDepartmentLabel(dept: DepartmentKey): string {
       return "New Parts";
     case "used-parts":
       return "Used Parts";
+    case "engines":
+      return "Engines";
   }
 }
 
@@ -116,6 +125,20 @@ function resolveCategoryForDepartment(
           ? "zero-turn-mowers"
           : currentCategorySlug;
     return { categorySlug, condition: "used", shippingClass: "freight_ltl" };
+  }
+
+  if (dept === "engines") {
+    const categorySlug = hasCat("replacement-engines")
+      ? "replacement-engines"
+      : hasCat("mower-engine-parts")
+        ? "mower-engine-parts"
+        : currentCategorySlug;
+    return {
+      categorySlug,
+      condition: "new",
+      shippingClass:
+        categorySlug === "replacement-engines" ? "freight_ltl" : "parcel",
+    };
   }
 
   const categorySlug = !currentIsMower && currentCategorySlug
@@ -348,6 +371,7 @@ export function UrlImportPanel({
             description: d.description.trim(),
             specifications: d.specifications,
             imageUrls: d.imageUrls,
+            compatibleModelSlugs: d.compatibleModelSlugs ?? [],
           })),
         }),
       });
@@ -453,6 +477,7 @@ export function UrlImportPanel({
                 <option value="used-mowers">Used Mowers (/used-mowers)</option>
                 <option value="new-parts">New Parts (/new-parts)</option>
                 <option value="used-parts">Used Parts (/used-parts)</option>
+                <option value="engines">Engines (/engines)</option>
               </select>
             </label>
 

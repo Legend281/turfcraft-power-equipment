@@ -5,6 +5,13 @@ import {
   recordAuditLog,
   requireAdminApi,
 } from "@/lib/admin/server";
+import { inferCategoryAndShipping } from "@/lib/admin/product-url-extractor";
+import {
+  detectCompatibleModelSlugs,
+  matchSmartBrandSlug,
+  syncProductCompatibilityRows,
+} from "@/lib/admin/import-intelligence";
+import { pingIndexNow } from "@/lib/seo/indexnow";
 import { slugify } from "@/lib/utils";
 
 const CSV_HEADERS = [
@@ -23,6 +30,7 @@ const CSV_HEADERS = [
   "reorder_point",
   "short_description",
   "image_url",
+  "compatible_models",
 ] as const;
 
 const MOWER_CAT_SLUGS = new Set([
@@ -112,6 +120,7 @@ const csvRowSchema = z.object({
   warehouse_bin: z.preprocess(cleanString, z.string().optional()),
   short_description: z.preprocess(cleanString, z.string().optional()),
   image_url: z.preprocess(cleanString, z.string().optional()),
+  compatible_models: z.preprocess(cleanString, z.string().optional()),
 });
 
 function escapeCsvCell(value: unknown): string {
@@ -276,17 +285,20 @@ export async function POST(request: NextRequest) {
       db.from("inventory").select("product_id, quantity_on_hand"),
     ]);
 
+    const allBrandsList = brandsRes.data ?? [];
+    const allCategoriesList = catsRes.data ?? [];
+
     // Allow matching brands & categories by slug OR display name OR slugified name
-    const brandLookup = new Map<string, { id: string; name: string }>();
-    for (const b of brandsRes.data ?? []) {
-      const entry = { id: b.id, name: b.name };
+    const brandLookup = new Map<string, { id: string; name: string; slug: string }>();
+    for (const b of allBrandsList) {
+      const entry = { id: b.id, name: b.name, slug: b.slug };
       brandLookup.set(b.slug.toLowerCase(), entry);
       brandLookup.set(b.name.toLowerCase(), entry);
       brandLookup.set(slugify(b.name), entry);
     }
 
     const catLookup = new Map<string, { id: string; name: string; slug: string }>();
-    for (const c of catsRes.data ?? []) {
+    for (const c of allCategoriesList) {
       const entry = { id: c.id, name: c.name, slug: c.slug };
       catLookup.set(c.slug.toLowerCase(), entry);
       catLookup.set(c.name.toLowerCase(), entry);
@@ -323,6 +335,7 @@ export async function POST(request: NextRequest) {
       slug: string;
       data: z.infer<typeof csvRowSchema>;
       brandId: string | null;
+      brandSlug: string | null;
       categoryId: string | null;
       existingId: string | null;
     }> = [];
@@ -406,12 +419,33 @@ export async function POST(request: NextRequest) {
         errors.push("Sale price cannot be higher than regular price.");
       }
 
-      let brandMatch: { id: string; name: string } | undefined;
+      let brandMatch: { id: string; name: string; slug?: string } | undefined;
       if (d.brand_slug) {
         const key = d.brand_slug.toLowerCase();
         brandMatch = brandLookup.get(key) ?? brandLookup.get(slugify(d.brand_slug));
         if (!brandMatch) {
+          const smartSlug = matchSmartBrandSlug({
+            detectedBrand: d.brand_slug,
+            title: d.name,
+            description: d.short_description,
+            brands: allBrandsList,
+          });
+          if (smartSlug) {
+            brandMatch = brandLookup.get(smartSlug.toLowerCase());
+          }
+        }
+        if (!brandMatch) {
           errors.push(`Unknown brand "${d.brand_slug}".`);
+        }
+      } else {
+        const autoSlug = matchSmartBrandSlug({
+          detectedBrand: null,
+          title: d.name,
+          description: d.short_description,
+          brands: allBrandsList,
+        });
+        if (autoSlug) {
+          brandMatch = brandLookup.get(autoSlug.toLowerCase());
         }
       }
 
@@ -421,6 +455,16 @@ export async function POST(request: NextRequest) {
         catMatch = catLookup.get(key) ?? catLookup.get(slugify(d.category_slug));
         if (!catMatch) {
           errors.push(`Unknown category "${d.category_slug}".`);
+        }
+      } else {
+        const inferred = inferCategoryAndShipping(
+          d.name,
+          d.short_description ?? "",
+          d.condition,
+          allCategoriesList
+        );
+        if (inferred.categorySlug) {
+          catMatch = catLookup.get(inferred.categorySlug.toLowerCase());
         }
       }
 
@@ -475,6 +519,7 @@ export async function POST(request: NextRequest) {
         slug: resolvedSlug,
         data: d,
         brandId: brandMatch?.id ?? null,
+        brandSlug: brandMatch?.slug ?? null,
         categoryId: catMatch?.id ?? null,
         existingId: existing?.id ?? null,
       });
@@ -496,6 +541,8 @@ export async function POST(request: NextRequest) {
 
     let createdCount = 0;
     let updatedCount = 0;
+    let linkedModelsCount = 0;
+    const publishedPaths: string[] = [];
     const importErrors: Array<{ rowNumber: number; sku: string; error: string }> =
       [];
 
@@ -585,6 +632,40 @@ export async function POST(request: NextRequest) {
         });
       }
 
+      if (rec.data.status === "published") {
+        publishedPaths.push(`/products/${rec.slug}`);
+      }
+
+      const explicitModels = (rec.data.compatible_models ?? "")
+        .split(/[|,;]+/)
+        .map((s) => slugify(s))
+        .filter(Boolean);
+      const resolvedBrandSlug =
+        rec.brandSlug ??
+        matchSmartBrandSlug({
+          detectedBrand: rec.data.brand_slug ?? null,
+          title: rec.data.name,
+          description: rec.data.short_description,
+          brands: allBrandsList,
+        });
+      const modelSlugs =
+        explicitModels.length > 0
+          ? explicitModels
+          : detectCompatibleModelSlugs({
+              brandSlug: resolvedBrandSlug,
+              name: rec.data.name,
+              mpn: rec.data.mpn || rec.sku,
+              sku: rec.sku,
+              description: rec.data.short_description,
+            });
+      if (modelSlugs.length > 0) {
+        linkedModelsCount += await syncProductCompatibilityRows(
+          db,
+          productId,
+          modelSlugs
+        );
+      }
+
       if (rec.data.image_url) {
         const { data: existingImgs } = await db
           .from("product_images")
@@ -618,10 +699,15 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    if (publishedPaths.length > 0) {
+      void pingIndexNow(publishedPaths);
+    }
+
     return NextResponse.json({
       dryRun: false,
       createdCount,
       updatedCount,
+      linkedModelsCount,
       importErrors,
       results,
     });

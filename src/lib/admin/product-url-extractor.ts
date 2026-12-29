@@ -5,12 +5,18 @@ import { slugify } from "@/lib/utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, ProductCondition, ShippingClass } from "@/types/database";
 
+import {
+  detectCompatibleModelSlugs,
+  matchSmartBrandSlug,
+} from "@/lib/admin/import-intelligence";
+
 export type ImportDepartmentTarget =
   | "auto"
   | "new-mowers"
   | "used-mowers"
   | "new-parts"
-  | "used-parts";
+  | "used-parts"
+  | "engines";
 
 export interface CatalogBrandRef {
   id: string;
@@ -47,6 +53,7 @@ export interface ExtractedProductDraft {
   description: string;
   specifications: Record<string, string>;
   imageUrls: string[];
+  compatibleModelSlugs?: string[];
 }
 
 const FETCH_TIMEOUT_MS = 12_000;
@@ -557,38 +564,17 @@ export function buildCleanShortDescription(structuredDesc: string): string {
 export function matchBrandSlug(
   detectedBrand: string | null,
   title: string,
-  brands: CatalogBrandRef[]
+  brands: CatalogBrandRef[],
+  description = "",
+  departmentTarget?: ImportDepartmentTarget
 ): string {
-  const normDetected = (detectedBrand ?? "").trim().toLowerCase();
-  const titleLower = title.toLowerCase();
-
-  if (normDetected) {
-    const exact = brands.find(
-      (b) =>
-        b.name.toLowerCase() === normDetected ||
-        b.slug.toLowerCase() === normDetected ||
-        slugify(b.name) === slugify(normDetected)
-    );
-    if (exact) return exact.slug;
-
-    const partial = brands.find(
-      (b) =>
-        normDetected.includes(b.name.toLowerCase()) ||
-        b.name.toLowerCase().includes(normDetected)
-    );
-    if (partial) return partial.slug;
-  }
-
-  // Scan product title for longest brand name match
-  const sorted = [...brands].sort((a, b) => b.name.length - a.name.length);
-  for (const b of sorted) {
-    const escaped = b.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    if (new RegExp(`\\b${escaped}\\b`, "i").test(titleLower)) {
-      return b.slug;
-    }
-  }
-
-  return "";
+  return matchSmartBrandSlug({
+    detectedBrand,
+    title,
+    description,
+    departmentTarget,
+    brands,
+  });
 }
 
 export function inferCategoryAndShipping(
@@ -606,15 +592,17 @@ export function inferCategoryAndShipping(
     );
 
   const isCrateEngine =
-    /\b(crate engine|replacement engine|vertical shaft engine|horizontal shaft engine|v-twin engine|command pro.*engine|7000 series.*engine|vanguard.*engine)\b/.test(
+    /\b(crate engine|replacement engine|vertical shaft engine|horizontal shaft engine|small engine|short block|long block|repower kit|diesel engine|v-?twin engine|kawasaki\s+(?:fx|fs|fr|fj)\d+|kohler\s+(?:command pro|confidant|courage|7000|kt\d+|ch\d+|cv\d+).*engine|vanguard.*engine|honda\s+(?:gx|gcv|gxv)\d+|predator\s+(?:212|301|420|670)|kubota\s+(?:d\d{3,4}|z\d{3})|yanmar.*engine|loncin.*engine|subaru\s*\/?\s*robin.*engine|tecumseh.*engine|onan.*engine)\b/.test(
       text
     );
 
-  if (isCrateEngine) {
+  if (isCrateEngine && !/\b(filter|spark plug|carburetor|gasket|starter|coil|belt|blade|spindle|kit)\b/.test(title.toLowerCase())) {
     return {
       categorySlug: hasCat("replacement-engines")
         ? "replacement-engines"
-        : categories[0]?.slug ?? "",
+        : hasCat("mower-engine-parts")
+          ? "mower-engine-parts"
+          : categories[0]?.slug ?? "",
       shippingClass: "freight_ltl",
     };
   }
@@ -840,6 +828,19 @@ export function applyDepartmentOverride(
     };
   }
 
+  if (target === "engines") {
+    const cat = hasCat("replacement-engines")
+      ? "replacement-engines"
+      : hasCat("mower-engine-parts")
+        ? "mower-engine-parts"
+        : inferred.categorySlug;
+    return {
+      categorySlug: cat,
+      shippingClass: cat === "replacement-engines" ? "freight_ltl" : "parcel",
+      condition: defaultCondition,
+    };
+  }
+
   // new-parts or used-parts
   const keepPartCat = !mowerCats.has(inferred.categorySlug)
     ? inferred.categorySlug
@@ -902,7 +903,13 @@ export async function extractProductFromUrl(
     // Strategy 1: Native Shopify JSON endpoint (fastest & cleanest for Shopify partners)
     const shopify = await tryShopifyJson(parsedUrl);
     if (shopify) {
-      const brandSlug = matchBrandSlug(shopify.brand, shopify.name, options.brands);
+      const brandSlug = matchBrandSlug(
+        shopify.brand,
+        shopify.name,
+        options.brands,
+        shopify.description,
+        options.departmentTarget
+      );
       const inferred = inferCategoryAndShipping(
         shopify.name,
         shopify.description,
@@ -926,6 +933,15 @@ export async function extractProductFromUrl(
           : null;
       const sku =
         shopify.sku || generateFallbackSku(brandSlug, shopify.name, parsedUrl.toString());
+      const mpnValue = (shopify.mpn || sku).toUpperCase();
+      const compatibleModelSlugs = detectCompatibleModelSlugs({
+        brandSlug,
+        name: shopify.name,
+        mpn: mpnValue,
+        sku: sku.toUpperCase(),
+        description: shopify.description,
+        specifications: shopify.specifications,
+      });
 
       return {
         sourceUrl: parsedUrl.toString(),
@@ -934,7 +950,7 @@ export async function extractProductFromUrl(
         extractionMethod: "shopify-json",
         name: shopify.name,
         sku: sku.toUpperCase(),
-        mpn: (shopify.mpn || sku).toUpperCase(),
+        mpn: mpnValue,
         brandSlug,
         brandNameDetected: shopify.brand,
         categorySlug,
@@ -951,6 +967,7 @@ export async function extractProductFromUrl(
         description: shopify.description.slice(0, 4000),
         specifications: shopify.specifications,
         imageUrls: shopify.images,
+        compatibleModelSlugs,
       };
     }
 
@@ -1139,7 +1156,13 @@ export async function extractProductFromUrl(
       name,
       Object.keys(specs).length > 0
     );
-    const brandSlug = matchBrandSlug(detectedBrand, name, options.brands);
+    const brandSlug = matchBrandSlug(
+      detectedBrand,
+      name,
+      options.brands,
+      structuredDesc || description,
+      options.departmentTarget
+    );
     const inferred = inferCategoryAndShipping(
       name,
       structuredDesc || description,
@@ -1157,8 +1180,17 @@ export async function extractProductFromUrl(
       mpn ||
       generateFallbackSku(brandSlug, name, parsedUrl.toString())
     ).toUpperCase();
+    const finalMpn = (mpn || sku || finalSku).toUpperCase().slice(0, 64);
     const adjustedPrice = applyPriceAdjustment(price, options.priceAdjustPercent);
     const imageUrls = dedupeImageUrls(rawImages, res.finalUrl);
+    const compatibleModelSlugs = detectCompatibleModelSlugs({
+      brandSlug,
+      name,
+      mpn: finalMpn,
+      sku: finalSku,
+      description: structuredDesc || description,
+      specifications: specs,
+    });
 
     return {
       sourceUrl: parsedUrl.toString(),
@@ -1167,7 +1199,7 @@ export async function extractProductFromUrl(
       extractionMethod: ld ? "json-ld" : "open-graph",
       name: name.slice(0, 220),
       sku: finalSku.slice(0, 64),
-      mpn: (mpn || sku || finalSku).toUpperCase().slice(0, 64),
+      mpn: finalMpn,
       brandSlug,
       brandNameDetected: detectedBrand,
       categorySlug,
@@ -1181,6 +1213,7 @@ export async function extractProductFromUrl(
       description: (structuredDesc || description).slice(0, 4000),
       specifications: specs,
       imageUrls,
+      compatibleModelSlugs,
     };
   } catch (err) {
     const isAbort =

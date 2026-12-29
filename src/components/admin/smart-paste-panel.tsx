@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import type { ProductCondition, ShippingClass } from "@/types/database";
 
-type DepartmentKey = "new-mowers" | "used-mowers" | "new-parts" | "used-parts";
+type DepartmentKey =
+  | "new-mowers"
+  | "used-mowers"
+  | "new-parts"
+  | "used-parts"
+  | "engines";
 type DefaultDepartmentChoice = "auto" | DepartmentKey;
 
 interface SmartPasteDraft {
@@ -37,6 +42,7 @@ interface SmartPasteDraft {
   description: string;
   specRows: Array<{ key: string; value: string }>;
   imageUrls: string[];
+  compatibleModelSlugs: string[];
 }
 
 interface SmartPastePanelProps {
@@ -58,6 +64,7 @@ function inferDepartment(
   condition: ProductCondition
 ): DepartmentKey {
   const s = categorySlug.toLowerCase();
+  if (s === "replacement-engines") return "engines";
   const isMower =
     MOWER_CAT_SLUGS.has(s) || (s.includes("mower") && !s.includes("part"));
   if (isMower) return condition === "new" ? "new-mowers" : "used-mowers";
@@ -96,6 +103,19 @@ function resolveCategoryForDepartment(
           ? "zero-turn-mowers"
           : currentCategorySlug;
     return { categorySlug, condition: "used", shippingClass: "freight_ltl" };
+  }
+  if (dept === "engines") {
+    const categorySlug = hasCat("replacement-engines")
+      ? "replacement-engines"
+      : hasCat("mower-engine-parts")
+        ? "mower-engine-parts"
+        : currentCategorySlug;
+    return {
+      categorySlug,
+      condition: "new",
+      shippingClass:
+        categorySlug === "replacement-engines" ? "freight_ltl" : "parcel",
+    };
   }
   const categorySlug =
     !currentIsMower && currentCategorySlug
@@ -251,6 +271,9 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
         description: item.description ?? "",
         specRows: specEntries,
         imageUrls: Array.isArray(item.imageUrls) ? item.imageUrls : [],
+        compatibleModelSlugs: Array.isArray(item.compatibleModelSlugs)
+          ? item.compatibleModelSlugs
+          : [],
       });
     } catch {
       setError("Network error while analyzing pasted text.");
@@ -303,6 +326,7 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
               description: draft.description.trim(),
               specifications,
               imageUrls: draft.imageUrls,
+              compatibleModelSlugs: draft.compatibleModelSlugs,
             },
           ],
         }),
@@ -485,6 +509,7 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                 <option value="used-mowers">Used Mowers (/used-mowers)</option>
                 <option value="new-parts">New Parts (/new-parts)</option>
                 <option value="used-parts">Used Parts (/used-parts)</option>
+                <option value="engines">Engines (/engines)</option>
               </select>
             </label>
 
