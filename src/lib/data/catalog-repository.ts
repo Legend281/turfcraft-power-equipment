@@ -4,7 +4,6 @@ import {
   DEV_BRANDS,
   DEV_CATEGORIES,
   DEV_EQUIPMENT_MODELS,
-  DEV_JUNKYARD_UNITS,
   STORE_SETTINGS,
   getBrandsForDepartment,
   type StorefrontBrand,
@@ -342,7 +341,7 @@ export async function fetchStorefrontJunkyardUnits(): Promise<
   StorefrontJunkyardUnit[]
 > {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return DEV_JUNKYARD_UNITS;
+  if (!supabase) return [];
 
   try {
     const { data, error } = await supabase
@@ -351,7 +350,7 @@ export async function fetchStorefrontJunkyardUnits(): Promise<
       .eq("status", "active")
       .order("arrived_at", { ascending: false });
 
-    if (error || !data || data.length === 0) return DEV_JUNKYARD_UNITS;
+    if (error || !data) return [];
 
     return data.map((u) => ({
       id: u.id,
@@ -378,7 +377,7 @@ export async function fetchStorefrontJunkyardUnits(): Promise<
       imageUrl: u.image_url,
     }));
   } catch {
-    return DEV_JUNKYARD_UNITS;
+    return [];
   }
 }
 

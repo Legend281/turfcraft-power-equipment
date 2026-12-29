@@ -380,7 +380,9 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
           {filteredUnits.length === 0 ? (
             <div className="bg-surface border border-outline-variant rounded-md p-section-sm text-center flex flex-col items-center gap-gutter-md">
               <h3 className="font-headline text-headline-sm text-on-surface">
-                No Listed Donor Machine Matches That Search
+                {units.length === 0
+                  ? "Fresh Donor Machines Are Being Logged Into the Yard"
+                  : "No Listed Donor Machine Matches That Search"}
               </h3>
               <p className="font-body text-body-md text-on-surface-variant max-w-md">
                 Not every mower on the yard is cataloged online yet. Submit your
