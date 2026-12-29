@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const trackSchema = z.object({
   orderNumber: z.string().trim().min(3).max(64),
@@ -32,6 +33,14 @@ function formatDateLabel(iso: string | null | undefined): string | null {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = enforceRateLimit(request, {
+    key: "order-track",
+    limit: 20,
+    windowMs: 10 * 60 * 1000,
+    message: "Too many order lookup attempts. Please wait a few minutes and try again.",
+  });
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
   const parsed = trackSchema.safeParse(body);
   if (!parsed.success) {

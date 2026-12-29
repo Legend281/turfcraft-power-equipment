@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getAuthenticatedSession } from "@/lib/auth/rbac";
 import { parseMoonPayConfig } from "@/lib/commerce/checkout-calc";
 import { resolvePaymentProvider } from "@/lib/payments/registry";
 import { signSandboxWebhookPayload } from "@/lib/payments/sandbox-provider";
@@ -15,18 +16,40 @@ const sandboxTriggerSchema = z.object({
 
 /**
  * Development / Sandbox Webhook Simulator.
- * Refuses to run when PAYMENT_PROVIDER_MODE=live in production.
+ * Fails CLOSED in production unless:
+ *  - PAYMENT_PROVIDER_MODE is not "live", AND
+ *  - Either ALLOW_PRODUCTION_SANDBOX_PAYMENTS=true OR the caller is an authenticated Admin.
  * Signs a real HMAC-SHA256 payload and routes through provider.verifyWebhook()
  * and processVerifiedPaymentWebhook() so every security & inventory invariant is exercised.
  */
 export async function POST(request: NextRequest) {
   try {
     const mode = (process.env.PAYMENT_PROVIDER_MODE ?? "sandbox").toLowerCase();
-    if (mode === "live" && process.env.NODE_ENV === "production") {
-      return NextResponse.json(
-        { error: "Sandbox payment triggers are disabled in live production mode." },
-        { status: 403 }
-      );
+    if (process.env.NODE_ENV === "production") {
+      if (mode === "live") {
+        return NextResponse.json(
+          {
+            error:
+              "Sandbox payment triggers are disabled in live production mode.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const explicitlyAllowed =
+        process.env.ALLOW_PRODUCTION_SANDBOX_PAYMENTS === "true";
+      if (!explicitlyAllowed) {
+        const session = await getAuthenticatedSession();
+        if (!session?.isAdmin) {
+          return NextResponse.json(
+            {
+              error:
+                "Sandbox payment simulation is restricted to authenticated admins in production.",
+            },
+            { status: 403 }
+          );
+        }
+      }
     }
 
     const parsed = sandboxTriggerSchema.safeParse(await request.json());

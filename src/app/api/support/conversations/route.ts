@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const startConversationSchema = z.object({
   action: z.literal("start"),
@@ -193,6 +194,14 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "support-chat",
+      limit: 25,
+      windowMs: 10 * 60 * 1000,
+      message: "Too many messages sent. Please wait a moment before sending another.",
+    });
+    if (limited) return limited;
+
     const db = createAdminSupabaseClient();
     if (!db) {
       return NextResponse.json(

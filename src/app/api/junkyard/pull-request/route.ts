@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const pullRequestSchema = z.object({
   requesterName: z.string().trim().min(2).max(120),
@@ -13,6 +14,14 @@ const pullRequestSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const limited = enforceRateLimit(request, {
+    key: "junkyard-pull",
+    limit: 8,
+    windowMs: 10 * 60 * 1000,
+    message: "Too many part pull requests submitted. Please wait a few minutes.",
+  });
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
   const parsed = pullRequestSchema.safeParse(body);
   if (!parsed.success) {

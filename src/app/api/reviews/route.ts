@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import {
   REVIEW_MAX_AUTHOR_LENGTH,
   REVIEW_MAX_BODY_LENGTH,
@@ -198,6 +199,14 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "reviews-post",
+      limit: 6,
+      windowMs: 15 * 60 * 1000,
+      message: "Too many review submissions. Please try again later.",
+    });
+    if (limited) return limited;
+
     const rawBody = await request.json().catch(() => null);
     const parsed = submitReviewSchema.safeParse(rawBody);
     if (!parsed.success) {

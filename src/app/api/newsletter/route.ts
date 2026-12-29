@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const newsletterSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address."),
@@ -9,6 +10,14 @@ const newsletterSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const limited = enforceRateLimit(request, {
+    key: "newsletter",
+    limit: 10,
+    windowMs: 10 * 60 * 1000,
+    message: "Too many signup attempts. Please wait a few minutes and try again.",
+  });
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
   const parsed = newsletterSchema.safeParse(body);
   if (!parsed.success) {

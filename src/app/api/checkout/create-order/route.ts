@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { computeServerCheckoutQuote } from "@/lib/commerce/checkout-calc";
 import { resolvePaymentProvider } from "@/lib/payments/registry";
 import { getSiteUrl } from "@/lib/seo/metadata";
@@ -49,6 +50,14 @@ const createOrderSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "checkout-create-order",
+      limit: 12,
+      windowMs: 10 * 60 * 1000,
+      message: "Too many checkout attempts. Please wait a moment and try again.",
+    });
+    if (limited) return limited;
+
     const parsed = createOrderSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json(

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const contactSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
@@ -13,6 +14,14 @@ const contactSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const limited = enforceRateLimit(request, {
+    key: "contact",
+    limit: 8,
+    windowMs: 10 * 60 * 1000,
+    message: "Too many contact inquiries submitted. Please try again in a few minutes.",
+  });
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
   const parsed = contactSchema.safeParse(body);
   if (!parsed.success) {
