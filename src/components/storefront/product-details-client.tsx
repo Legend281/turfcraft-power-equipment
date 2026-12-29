@@ -199,29 +199,6 @@ export function ProductDetailsClient({
     });
   }, [product]);
 
-  // Frequently bought together: prefer same-brand or compatible live OEM parts
-  const fbtProducts = React.useMemo(() => {
-    const sameBrandParts = catalogPool.filter(
-      (p) =>
-        p.id !== product.id &&
-        p.categoryHint !== "mower" &&
-        p.condition === "new" &&
-        p.brandSlug === product.brandSlug
-    );
-    const fallbackParts = catalogPool.filter(
-      (p) =>
-        p.id !== product.id &&
-        p.categoryHint !== "mower" &&
-        p.condition === "new" &&
-        !sameBrandParts.some((sb) => sb.id === p.id)
-    );
-    return [...sameBrandParts, ...fallbackParts].slice(0, 2);
-  }, [catalogPool, product.id, product.brandSlug]);
-
-  const [selectedFbt, setSelectedFbt] = React.useState<string[]>(() =>
-    fbtProducts.map((p) => p.id)
-  );
-
   const effectivePrice = getEffectivePriceCents(product);
   const hasSale =
     product.salePriceCents != null &&
@@ -313,24 +290,6 @@ export function ProductDetailsClient({
     addToCart(product.id, qty);
     router.push("/checkout");
   }
-
-  function toggleFbt(id: string) {
-    setSelectedFbt((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  }
-
-  function addSelectedBundle() {
-    addToCart(product.id, 1);
-    selectedFbt.forEach((id) => addToCart(id, 1));
-    router.push("/cart");
-  }
-
-  const bundleTotal =
-    effectivePrice +
-    fbtProducts
-      .filter((p) => selectedFbt.includes(p.id))
-      .reduce((sum, p) => sum + getEffectivePriceCents(p), 0);
 
   return (
     <>
@@ -610,84 +569,6 @@ export function ProductDetailsClient({
           </div>
         </SectionContainer>
       </section>
-
-      {/* Frequently Bought Together */}
-      {fbtProducts.length > 0 && (
-        <section className="py-gutter-xl border-b border-outline-variant bg-background">
-          <SectionContainer>
-            <div className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-              <h2 className="font-headline text-headline-sm text-on-surface">
-                Frequently Bought Together
-              </h2>
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
-                <div className="lg:col-span-8 flex flex-col gap-gutter-sm">
-                  <label className="flex items-center justify-between gap-gutter-md p-gutter-sm bg-surface-container-low rounded border border-primary">
-                    <div className="flex items-center gap-gutter-sm">
-                      <input
-                        type="checkbox"
-                        checked
-                        readOnly
-                        className="rounded-sm border-outline text-primary"
-                      />
-                      <span className="font-title text-title-sm text-on-surface">
-                        This item: {product.name}
-                      </span>
-                    </div>
-                    <span className="font-mono text-mono-md text-on-surface tabular-nums shrink-0">
-                      {formatMoney(effectivePrice)}
-                    </span>
-                  </label>
-
-                  {fbtProducts.map((p) => (
-                    <label
-                      key={p.id}
-                      className="flex items-center justify-between gap-gutter-md p-gutter-sm bg-surface rounded border border-outline-variant cursor-pointer hover:border-primary"
-                    >
-                      <div className="flex items-center gap-gutter-sm">
-                        <input
-                          type="checkbox"
-                          checked={selectedFbt.includes(p.id)}
-                          onChange={() => toggleFbt(p.id)}
-                          className="rounded-sm border-outline text-primary focus:ring-primary"
-                        />
-                        <div>
-                          <span className="font-title text-title-sm text-on-surface block">
-                            {p.name}
-                          </span>
-                          <span className="font-mono text-mono-sm text-on-surface-variant">
-                            MPN: {p.mpn}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="font-mono text-mono-md text-on-surface tabular-nums shrink-0">
-                        {formatMoney(getEffectivePriceCents(p))}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-
-                <div className="lg:col-span-4 bg-surface-container-low border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
-                  <div>
-                    <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                      Bundle Total ({1 + selectedFbt.length} items)
-                    </span>
-                    <span className="font-headline text-headline-md text-on-surface tabular-nums block mt-0.5">
-                      {formatMoney(bundleTotal)}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={addSelectedBundle}
-                    className="w-full py-2.5 bg-primary text-on-primary rounded font-label text-label-md hover:bg-secondary active:scale-[0.97] transition-[transform,background-color]"
-                  >
-                    Add Selected to Cart
-                  </button>
-                </div>
-              </div>
-            </div>
-          </SectionContainer>
-        </section>
-      )}
 
       {/* Description, Technical Specifications & Verified Compatible Models */}
       <section className="py-gutter-xl lg:py-section-sm bg-surface border-b border-outline-variant">
