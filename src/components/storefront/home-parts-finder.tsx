@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import {
   DEV_BRANDS,
-  DEV_PRODUCTS,
   getEffectivePriceCents,
   type StorefrontBrand,
   type StorefrontProduct,
@@ -57,7 +56,7 @@ interface HomePartsFinderProps {
 }
 
 export function HomePartsFinder({
-  products = DEV_PRODUCTS,
+  products = [],
   brands = DEV_BRANDS,
   engineBrands,
 }: HomePartsFinderProps = {}) {
@@ -145,7 +144,7 @@ export function HomePartsFinder({
 
   // Live top-3 matching products for instant preview inside the workbench
   const { previewParts, isExactMatch } = React.useMemo(() => {
-    const livePool = products.length > 0 ? products : DEV_PRODUCTS;
+    const livePool = products;
 
     if (isEngineSelection && selectedEngineBrand) {
       const displayLower = getEngineDisplayName(selectedEngineBrand).toLowerCase();

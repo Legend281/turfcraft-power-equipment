@@ -344,16 +344,44 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          <div
-            data-gsap="product-grid"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch"
-          >
-            {popularEquipment.map((product) => (
-              <div key={product.id} data-gsap="product-card" className="h-full">
-                <ProductCard product={product} />
+          {popularEquipment.length > 0 ? (
+            <div
+              data-gsap="product-grid"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch"
+            >
+              {popularEquipment.map((product) => (
+                <div key={product.id} data-gsap="product-card" className="h-full">
+                  <ProductCard product={product} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded border border-outline-variant bg-surface p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+              <p className="font-title text-title-md text-on-surface">
+                Fresh equipment &amp; OEM parts inventory is being loaded
+              </p>
+              <p className="font-body text-body-md text-on-surface-variant max-w-xl">
+                Browse all 31 mower brands, 14 engine manufacturers, and 1,835+
+                supported models—or call our parts counter directly for live
+                yard availability.
+              </p>
+              <div className="mt-gutter-xs flex flex-wrap items-center justify-center gap-gutter-sm">
+                <Link
+                  href="/new-mowers"
+                  className="inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary transition-colors"
+                >
+                  <span>Browse Brands</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded border border-outline text-on-surface font-label text-label-md hover:border-primary hover:text-primary transition-colors"
+                >
+                  <span>Request a Quote</span>
+                </Link>
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </SectionContainer>
       </section>
 

@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { Ruler, Wrench } from "lucide-react";
 import {
-  DEV_PRODUCTS,
   getEffectivePriceCents,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
@@ -57,7 +56,7 @@ const ACREAGE_GUIDE = [
 ];
 
 export function MowersCatalogClient({
-  products = DEV_PRODUCTS,
+  products = [],
 }: {
   products?: StorefrontProduct[];
 } = {}) {

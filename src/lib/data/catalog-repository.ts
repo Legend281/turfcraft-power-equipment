@@ -5,11 +5,8 @@ import {
   DEV_CATEGORIES,
   DEV_EQUIPMENT_MODELS,
   DEV_JUNKYARD_UNITS,
-  DEV_PRODUCTS,
   STORE_SETTINGS,
   getBrandsForDepartment,
-  getProductsForDepartment,
-  getProductsForDepartmentAndBrand,
   type StorefrontBrand,
   type StorefrontCategory,
   type StorefrontDepartmentKey,
@@ -127,7 +124,7 @@ function inferPartGroup(
  */
 export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return DEV_PRODUCTS;
+  if (!supabase) return [];
 
   try {
     const [
@@ -172,7 +169,7 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
     ]);
 
     if (prodErr || !products) {
-      return DEV_PRODUCTS;
+      return [];
     }
 
     const eqModels = [...(eqModelsP1 ?? []), ...(eqModelsP2 ?? [])];
@@ -299,7 +296,7 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
       };
     });
   } catch {
-    return DEV_PRODUCTS;
+    return [];
   }
 }
 
@@ -421,9 +418,7 @@ export async function fetchStorefrontDepartmentProducts(
 ): Promise<StorefrontProduct[]> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return brandSlug
-      ? getProductsForDepartmentAndBrand(department, brandSlug)
-      : getProductsForDepartment(department);
+    return [];
   }
 
   const all = await fetchStorefrontProducts();

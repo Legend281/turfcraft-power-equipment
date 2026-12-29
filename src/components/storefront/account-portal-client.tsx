@@ -24,7 +24,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  DEV_PRODUCTS,
   getEffectivePriceCents,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
@@ -183,8 +182,7 @@ export function AccountPortalClient({
       .finally(() => setLoadingSupport(false));
   }, [isLiveSupabase]);
 
-  const productPool =
-    catalogProducts.length > 0 ? catalogProducts : DEV_PRODUCTS;
+  const productPool = catalogProducts;
   const savedProducts = productPool.filter((p) => wishlistIds.includes(p.id));
 
   const initials = (fullName || initialProfile.email || "TC")

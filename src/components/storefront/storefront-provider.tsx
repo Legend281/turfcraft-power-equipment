@@ -4,7 +4,6 @@ import * as React from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import {
-  DEV_PRODUCTS,
   STORE_SETTINGS,
   getEffectivePriceCents,
   type StorefrontProduct,
@@ -85,7 +84,7 @@ const StorefrontContext = React.createContext<StorefrontContextValue | null>(
 
 export function StorefrontProvider({
   children,
-  initialProducts = DEV_PRODUCTS,
+  initialProducts = [],
   initialStoreSettings,
 }: {
   children: React.ReactNode;
@@ -113,7 +112,6 @@ export function StorefrontProvider({
   >(() => new Map(initialProducts.map((p) => [p.id, p])));
 
   React.useEffect(() => {
-    if (initialProducts.length === 0) return;
     setProductLookup(new Map(initialProducts.map((p) => [p.id, p])));
   }, [initialProducts]);
 
@@ -292,9 +290,7 @@ export function StorefrontProvider({
 
       syncCartApi({ action: "add", productId, quantity });
 
-      const product =
-        productLookup.get(productId) ??
-        DEV_PRODUCTS.find((p) => p.id === productId);
+      const product = productLookup.get(productId);
       if (product) {
         trackAddToCart({
           item_id: product.sku || product.id,
@@ -371,9 +367,7 @@ export function StorefrontProvider({
   const getCartItemsDetailed = React.useCallback(() => {
     return cart
       .map((entry) => {
-        const product =
-          productLookup.get(entry.productId) ??
-          DEV_PRODUCTS.find((p) => p.id === entry.productId);
+        const product = productLookup.get(entry.productId);
         if (!product) return null;
         const unitPriceCents = getEffectivePriceCents(product);
         return {

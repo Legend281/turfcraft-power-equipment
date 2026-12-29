@@ -21,7 +21,6 @@ import {
 import {
   DEV_BRANDS,
   DEV_EQUIPMENT_MODELS,
-  DEV_PRODUCTS,
   STOREFRONT_DEPARTMENTS,
   getEffectivePriceCents,
   type StorefrontDepartmentKey,
@@ -172,7 +171,7 @@ function FormattedProductDescription({ description }: { description: string }) {
 
 export function ProductDetailsClient({
   product,
-  allProducts = DEV_PRODUCTS,
+  allProducts = [],
 }: {
   product: StorefrontProduct;
   allProducts?: StorefrontProduct[];
@@ -190,7 +189,7 @@ export function ProductDetailsClient({
 
   const departmentKey = resolveProductDepartment(product);
   const deptConfig = STOREFRONT_DEPARTMENTS[departmentKey];
-  const catalogPool = allProducts.length > 0 ? allProducts : DEV_PRODUCTS;
+  const catalogPool = allProducts;
 
   React.useEffect(() => {
     trackViewItem({

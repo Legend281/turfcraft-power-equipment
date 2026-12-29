@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import {
   DEV_BRANDS,
-  DEV_PRODUCTS,
   getEffectivePriceCents,
   type StorefrontBrand,
   type StorefrontProduct,
@@ -136,7 +135,7 @@ function FilterAccordion({
 }
 
 export function ShopCatalogClient({
-  products = DEV_PRODUCTS,
+  products = [],
   brands = DEV_BRANDS,
 }: {
   products?: StorefrontProduct[];
@@ -312,7 +311,7 @@ export function ShopCatalogClient({
   // Filter predicate helper
   const matchesFilters = React.useCallback(
     (
-      p: (typeof DEV_PRODUCTS)[number],
+      p: StorefrontProduct,
       omit?: "category" | "brand" | "condition" | "fulfillment"
     ) => {
       if (omit !== "category" && !matchesShopCategory(p, category)) {
