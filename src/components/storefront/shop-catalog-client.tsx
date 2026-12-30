@@ -21,7 +21,7 @@ import {
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
 import { cn, normalizePartNumber } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
 
@@ -405,10 +405,19 @@ export function ShopCatalogClient({
     });
   }, [matchesFilters, sortBy, products]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    paginatedItems: paginatedProducts,
+  } = usePagination(filteredProducts, 24);
+
   // Snappy staggered product ripple on initial load, filter change, sort, or Grid/List switch
   const resultSignature = React.useMemo(
-    () => `${viewMode}:${filteredProducts.map((p) => p.id).join(",")}`,
-    [viewMode, filteredProducts]
+    () => `${viewMode}:${page}:${paginatedProducts.map((p) => p.id).join(",")}`,
+    [viewMode, page, paginatedProducts]
   );
 
   React.useEffect(() => {
@@ -1084,7 +1093,7 @@ export function ShopCatalogClient({
                   </div>
                 ) : viewMode === "list" ? (
                   <div className="flex flex-col gap-gutter-md">
-                    {filteredProducts.map((product) => (
+                    {paginatedProducts.map((product) => (
                       <div key={product.id} data-shop-gsap="result-item">
                         <ProductListRow product={product} />
                       </div>
@@ -1092,7 +1101,7 @@ export function ShopCatalogClient({
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-stretch">
-                    {filteredProducts.map((product) => (
+                    {paginatedProducts.map((product) => (
                       <div
                         key={product.id}
                         data-shop-gsap="result-item"
@@ -1103,6 +1112,19 @@ export function ShopCatalogClient({
                     ))}
                   </div>
                 )}
+
+                <PaginationBar
+                  page={page}
+                  totalPages={totalPages}
+                  totalItems={filteredProducts.length}
+                  pageSize={pageSize}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                  pageSizeOptions={[12, 24, 48]}
+                  itemLabel="products"
+                  scrollTargetRef={resultsRef}
+                  className="mt-gutter-lg"
+                />
               </div>
             </div>
           </div>

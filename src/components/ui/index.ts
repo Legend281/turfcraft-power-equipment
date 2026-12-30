@@ -33,3 +33,4 @@ export {
   type SectionContainerProps,
 } from "./section-container";
 export { Reveal, type RevealProps } from "./reveal";
+export { PaginationBar, usePagination } from "./pagination";

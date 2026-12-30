@@ -23,7 +23,7 @@ import {
 } from "@/lib/data/dev-storefront";
 import type { StorefrontBrandModel } from "@/lib/data/brand-models-catalog";
 import { cn, normalizePartNumber } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
 import { useStorefront } from "./storefront-provider";
@@ -66,6 +66,7 @@ export function DepartmentBrandCatalogClient({
   const [subFilter, setSubFilter] = React.useState("all");
   const [sortBy, setSortBy] = React.useState<SortKey>("featured");
   const [viewMode, setViewMode] = React.useState<"grid" | "list">("grid");
+  const listRef = React.useRef<HTMLDivElement>(null);
 
   // Counts for switching across departments for this same brand (live Supabase counts)
   const otherDeptCounts = React.useMemo<Record<StorefrontDepartmentKey, number>>(
@@ -128,6 +129,15 @@ export function DepartmentBrandCatalogClient({
       return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
     });
   }, [products, subFilter, isMowerDept, query, sortBy]);
+
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    paginatedItems,
+  } = usePagination(filtered, 24);
 
   return (
     <>
@@ -277,7 +287,7 @@ export function DepartmentBrandCatalogClient({
       </section>
 
       {/* Brand + Department Filtered Catalog */}
-      <section className="py-gutter-xl lg:py-section-sm">
+      <section ref={listRef} className="py-gutter-xl lg:py-section-sm">
         <SectionContainer className="flex flex-col gap-gutter-lg">
           {products.length > 0 ? (
             <>
@@ -396,7 +406,7 @@ export function DepartmentBrandCatalogClient({
                 </div>
               ) : viewMode === "grid" ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-                  {filtered.map((item) => (
+                  {paginatedItems.map((item) => (
                     <div key={item.id} className="h-full">
                       <ProductCard product={item} showShortDescription />
                     </div>
@@ -404,11 +414,23 @@ export function DepartmentBrandCatalogClient({
                 </div>
               ) : (
                 <div className="flex flex-col gap-gutter-md">
-                  {filtered.map((item) => (
+                  {paginatedItems.map((item) => (
                     <ProductListRow key={item.id} product={item} />
                   ))}
                 </div>
               )}
+
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={filtered.length}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[12, 24, 48]}
+                itemLabel="listings"
+                scrollTargetRef={listRef}
+              />
             </>
           ) : (
             /* Honest Dealer Sourcing & Cross-Department State when 0 online units are currently listed for this brand+department */

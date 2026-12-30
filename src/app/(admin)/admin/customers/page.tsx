@@ -7,23 +7,43 @@ import {
 
 export const dynamic = "force-dynamic";
 
+async function fetchAllBatched<T>(
+  fetchBatch: (from: number, to: number) => PromiseLike<{ data: T[] | null }>,
+  batchSize = 1000,
+  maxRows = 10000
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let offset = 0; offset < maxRows; offset += batchSize) {
+    const { data } = await fetchBatch(offset, offset + batchSize - 1);
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < batchSize) break;
+  }
+  return all;
+}
+
 export default async function AdminCustomersPage() {
   await requireAdminPage("customers.read");
   const { db } = await getAdminDb();
   if (!db) return null;
 
-  const [profilesRes, ordersRes, adminRolesRes] = await Promise.all([
-    db
-      .from("profiles")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200),
-    db
-      .from("orders")
-      .select(
-        "id, user_id, order_number, total_cents, fulfillment_status, payment_status, created_at"
-      )
-      .order("created_at", { ascending: false }),
+  const [profilesData, ordersData, adminRolesRes] = await Promise.all([
+    fetchAllBatched((from, to) =>
+      db
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .range(from, to)
+    ),
+    fetchAllBatched((from, to) =>
+      db
+        .from("orders")
+        .select(
+          "id, user_id, order_number, total_cents, fulfillment_status, payment_status, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .range(from, to)
+    ),
     db.from("user_roles").select("user_id"),
   ]);
 
@@ -36,7 +56,7 @@ export default async function AdminCustomersPage() {
     string,
     { count: number; spent: number; recentOrders: AdminCustomerOrderSummary[] }
   >();
-  for (const o of ordersRes.data ?? []) {
+  for (const o of ordersData) {
     if (!o.user_id) continue;
     const prev = statsByUser.get(o.user_id) ?? {
       count: 0,
@@ -58,7 +78,7 @@ export default async function AdminCustomersPage() {
     statsByUser.set(o.user_id, prev);
   }
 
-  const rows: AdminCustomerRow[] = (profilesRes.data ?? [])
+  const rows: AdminCustomerRow[] = profilesData
     .filter((p) => !adminUserIds.has(p.id))
     .map((p) => {
       const st = statsByUser.get(p.id);

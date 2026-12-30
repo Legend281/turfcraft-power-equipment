@@ -6,6 +6,35 @@ import {
 
 export const dynamic = "force-dynamic";
 
+async function fetchAllBatched<T>(
+  fetchBatch: (from: number, to: number) => PromiseLike<{ data: T[] | null }>,
+  batchSize = 1000,
+  maxRows = 5000
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let offset = 0; offset < maxRows; offset += batchSize) {
+    const { data } = await fetchBatch(offset, offset + batchSize - 1);
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < batchSize) break;
+  }
+  return all;
+}
+
+async function fetchByIdsChunked<T>(
+  ids: string[],
+  fetchChunk: (chunk: string[]) => PromiseLike<{ data: T[] | null }>,
+  chunkSize = 200
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let i = 0; i < ids.length; i += chunkSize) {
+    const chunk = ids.slice(i, i + chunkSize);
+    const { data } = await fetchChunk(chunk);
+    if (data && data.length > 0) all.push(...data);
+  }
+  return all;
+}
+
 export default async function AdminOrdersPage({
   searchParams,
 }: {
@@ -16,24 +45,30 @@ export default async function AdminOrdersPage({
   const { db } = await getAdminDb();
   if (!db) return null;
 
-  const { data: orders } = await db
-    .from("orders")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const orders = await fetchAllBatched((from, to) =>
+    db
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .range(from, to)
+  );
 
-  const orderIds = (orders ?? []).map((o) => o.id);
-  const [itemsRes, shipmentsRes] = await Promise.all([
+  const orderIds = orders.map((o) => o.id);
+  const [itemsData, shipmentsData] = await Promise.all([
     orderIds.length > 0
-      ? db.from("order_items").select("*").in("order_id", orderIds)
-      : Promise.resolve({ data: [] }),
+      ? fetchByIdsChunked(orderIds, (chunk) =>
+          db.from("order_items").select("*").in("order_id", chunk)
+        )
+      : Promise.resolve([]),
     orderIds.length > 0
-      ? db.from("shipments").select("*").in("order_id", orderIds)
-      : Promise.resolve({ data: [] }),
+      ? fetchByIdsChunked(orderIds, (chunk) =>
+          db.from("shipments").select("*").in("order_id", chunk)
+        )
+      : Promise.resolve([]),
   ]);
 
   const itemsByOrder = new Map<string, AdminOrderView["items"]>();
-  for (const item of itemsRes.data ?? []) {
+  for (const item of itemsData) {
     const arr = itemsByOrder.get(item.order_id) ?? [];
     arr.push({
       id: item.id,
@@ -47,11 +82,9 @@ export default async function AdminOrdersPage({
     itemsByOrder.set(item.order_id, arr);
   }
 
-  const shipmentByOrder = new Map(
-    (shipmentsRes.data ?? []).map((s) => [s.order_id, s])
-  );
+  const shipmentByOrder = new Map(shipmentsData.map((s) => [s.order_id, s]));
 
-  const views: AdminOrderView[] = (orders ?? []).map((o) => {
+  const views: AdminOrderView[] = orders.map((o) => {
     const ship = shipmentByOrder.get(o.id);
     return {
       id: o.id,

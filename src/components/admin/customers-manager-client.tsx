@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
   Pencil,
   ExternalLink,
 } from "lucide-react";
+import { PaginationBar, usePagination } from "@/components/ui";
 import { formatMoney } from "@/lib/utils";
 import type { CustomerSegment } from "@/types/database";
 
@@ -89,6 +90,7 @@ export function CustomersManagerClient({
   >("all");
   const [selected, setSelected] = useState<AdminCustomerRow | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
 
   // Edit drawer state
   const [fullName, setFullName] = useState("");
@@ -147,6 +149,21 @@ export function CustomersManagerClient({
       );
     });
   }, [customers, query, filter]);
+
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filtered, 25);
+
+  useEffect(() => {
+    resetPage();
+  }, [query, filter, resetPage]);
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -322,7 +339,10 @@ export function CustomersManagerClient({
       </div>
 
       {/* Band 2: Search & Filter Strip */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-outline-variant/90 bg-surface p-3.5 shadow-[0_1px_2px_rgba(16,24,20,0.04)] sm:flex-row sm:items-center">
+      <div
+        ref={listTopRef}
+        className="flex flex-col justify-between gap-3 rounded-xl border border-outline-variant/90 bg-surface p-3.5 shadow-[0_1px_2px_rgba(16,24,20,0.04)] sm:flex-row sm:items-center"
+      >
         <div className="relative max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
           <input
@@ -391,7 +411,7 @@ export function CustomersManagerClient({
         <>
           {/* Mobile Customer Cards */}
           <div className="flex flex-col gap-3 md:hidden">
-            {filtered.map((c) => {
+            {paginatedItems.map((c) => {
               const seg = SEGMENT_META[c.segment];
               return (
                 <div
@@ -460,7 +480,7 @@ export function CustomersManagerClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/70">
-                  {filtered.map((c) => {
+                  {paginatedItems.map((c) => {
                     const seg = SEGMENT_META[c.segment];
                     return (
                       <tr
@@ -531,6 +551,21 @@ export function CustomersManagerClient({
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-outline-variant/90 bg-surface px-4 py-3 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+            <PaginationBar
+              page={page}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[25, 50, 100]}
+              itemLabel="customers"
+              scrollTargetRef={listTopRef}
+              alwaysShow
+            />
           </div>
         </>
       )}

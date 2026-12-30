@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type { StorefrontProduct } from "@/lib/data/dev-storefront";
 import { cn, formatMoney, normalizePartNumber } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
 
@@ -169,6 +169,21 @@ export function UsedPartsCatalogClient({
     });
   }, [products, group, selectedBrand, query, sortBy]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filtered, 24);
+
+  React.useEffect(() => {
+    resetPage();
+  }, [group, selectedBrand, query, sortBy, resetPage]);
+
   React.useEffect(() => {
     let active = true;
     if (
@@ -200,7 +215,7 @@ export function UsedPartsCatalogClient({
     return () => {
       active = false;
     };
-  }, [group, selectedBrand, query, sortBy, viewMode]);
+  }, [group, selectedBrand, query, sortBy, viewMode, page]);
 
   const hasActiveFilters =
     group !== "all" || selectedBrand !== "all" || query.trim().length > 0;
@@ -611,23 +626,49 @@ export function UsedPartsCatalogClient({
               </div>
             </div>
           ) : viewMode === "grid" ? (
-            <div
-              ref={gridRef}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
-            >
-              {filtered.map((item) => (
-                <div key={item.id} data-used-part-card className="h-full">
-                  <ProductCard product={item} showShortDescription />
-                </div>
-              ))}
+            <div className="flex flex-col gap-gutter-lg">
+              <div
+                ref={gridRef}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
+              >
+                {paginatedItems.map((item) => (
+                  <div key={item.id} data-used-part-card className="h-full">
+                    <ProductCard product={item} showShortDescription />
+                  </div>
+                ))}
+              </div>
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[12, 24, 48]}
+                itemLabel="used parts"
+                scrollTargetRef={catalogRef}
+              />
             </div>
           ) : (
-            <div ref={gridRef} className="flex flex-col gap-gutter-md">
-              {filtered.map((item) => (
-                <div key={item.id} data-used-part-card>
-                  <ProductListRow product={item} />
-                </div>
-              ))}
+            <div className="flex flex-col gap-gutter-lg">
+              <div ref={gridRef} className="flex flex-col gap-gutter-md">
+                {paginatedItems.map((item) => (
+                  <div key={item.id} data-used-part-card>
+                    <ProductListRow product={item} />
+                  </div>
+                ))}
+              </div>
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[12, 24, 48]}
+                itemLabel="used parts"
+                scrollTargetRef={catalogRef}
+              />
             </div>
           )}
 

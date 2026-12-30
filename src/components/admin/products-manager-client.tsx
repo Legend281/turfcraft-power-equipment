@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
   X,
   Package,
 } from "lucide-react";
+import { PaginationBar, usePagination } from "@/components/ui";
 import { formatMoney } from "@/lib/utils";
 import type { ProductCondition, ProductStatus } from "@/types/database";
 
@@ -24,7 +25,8 @@ export type ProductDepartmentKey =
   | "new-mowers"
   | "used-mowers"
   | "new-parts"
-  | "used-parts";
+  | "used-parts"
+  | "engines";
 
 export interface AdminProductRow {
   id: string;
@@ -58,6 +60,7 @@ const DEPARTMENT_TABS: Array<{
   { key: "used-mowers", label: "Used Mowers" },
   { key: "new-parts", label: "New OEM Parts" },
   { key: "used-parts", label: "Used OEM Parts" },
+  { key: "engines", label: "Engines" },
 ];
 
 const DEPARTMENT_LABELS: Record<ProductDepartmentKey, string> = {
@@ -65,6 +68,7 @@ const DEPARTMENT_LABELS: Record<ProductDepartmentKey, string> = {
   "used-mowers": "Used Mowers",
   "new-parts": "New Parts",
   "used-parts": "Used Parts",
+  engines: "Engines",
 };
 
 interface ProductsManagerClientProps {
@@ -114,12 +118,15 @@ export function ProductsManagerClient({
       "used-mowers": 0,
       "new-parts": 0,
       "used-parts": 0,
+      engines: 0,
     };
     for (const p of products) {
       counts[p.department] = (counts[p.department] ?? 0) + 1;
     }
     return counts;
   }, [products]);
+
+  const listTopRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -149,14 +156,31 @@ export function ProductsManagerClient({
     categoryFilter,
   ]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filtered, 25);
+
+  useEffect(() => {
+    resetPage();
+  }, [departmentFilter, query, statusFilter, brandFilter, categoryFilter, resetPage]);
+
   const allVisibleSelected =
-    filtered.length > 0 && filtered.every((p) => selectedIds.includes(p.id));
+    paginatedItems.length > 0 &&
+    paginatedItems.every((p) => selectedIds.includes(p.id));
 
   const toggleSelectAll = () => {
+    const pageIds = paginatedItems.map((p) => p.id);
     if (allVisibleSelected) {
-      setSelectedIds([]);
+      setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
     } else {
-      setSelectedIds(filtered.map((p) => p.id));
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
     }
   };
 
@@ -390,7 +414,10 @@ export function ProductsManagerClient({
       )}
 
       {/* Search & Filter Container + Bulk Actions Strip */}
-      <div className="overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+      <div
+        ref={listTopRef}
+        className="overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04)]"
+      >
         <div className="grid grid-cols-1 gap-2.5 border-b border-outline-variant/80 p-3.5 md:grid-cols-12">
           <div className="relative md:col-span-5">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
@@ -528,7 +555,7 @@ export function ProductsManagerClient({
           <>
             {/* Mobile Product Cards (< md) — Zero Horizontal Scroll */}
             <div className="divide-y divide-outline-variant/70 md:hidden">
-              {filtered.map((row) => {
+              {paginatedItems.map((row) => {
                 const isLow = row.quantityOnHand <= row.reorderPoint;
                 return (
                   <div key={row.id} className="flex flex-col gap-3 p-4">
@@ -658,7 +685,7 @@ export function ProductsManagerClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/65 font-body text-[13px]">
-                  {filtered.map((row) => {
+                  {paginatedItems.map((row) => {
                     const isLow = row.quantityOnHand <= row.reorderPoint;
                     const checked = selectedIds.includes(row.id);
                     return (
@@ -804,6 +831,21 @@ export function ProductsManagerClient({
                   })}
                 </tbody>
               </table>
+            </div>
+
+            <div className="border-t border-outline-variant/80 px-4 py-3">
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[25, 50, 100]}
+                itemLabel="products"
+                scrollTargetRef={listTopRef}
+                alwaysShow
+              />
             </div>
           </>
         )}

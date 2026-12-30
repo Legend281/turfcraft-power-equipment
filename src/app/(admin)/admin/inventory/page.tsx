@@ -22,6 +22,9 @@ function resolveDepartment(
   condition: string
 ): InventoryDepartment {
   const slug = (categorySlug ?? "").toLowerCase();
+  if (slug === "replacement-engines") {
+    return "engines";
+  }
   const isMower =
     MOWER_CAT_SLUGS.has(slug) ||
     (slug.includes("mower") && !slug.includes("part"));
@@ -31,48 +34,69 @@ function resolveDepartment(
   return condition === "new" ? "new-parts" : "used-parts";
 }
 
+async function fetchAllBatched<T>(
+  fetchBatch: (from: number, to: number) => PromiseLike<{ data: T[] | null }>,
+  batchSize = 1000,
+  maxRows = 15000
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let offset = 0; offset < maxRows; offset += batchSize) {
+    const { data } = await fetchBatch(offset, offset + batchSize - 1);
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < batchSize) break;
+  }
+  return all;
+}
+
 export default async function AdminInventoryPage() {
   await requireAdminPage("inventory.read");
   const { db } = await getAdminDb();
   if (!db) return null;
 
-  const [productsRes, brandsRes, categoriesRes, imagesRes, invRes, movementsRes] =
+  const [productsData, brandsRes, categoriesRes, imagesData, invData, movementsRes] =
     await Promise.all([
-      db
-        .from("products")
-        .select(
-          "id, sku, mpn, name, slug, condition, status, price_cents, brand_id, category_id"
-        )
-        .order("name", { ascending: true }),
+      fetchAllBatched((from, to) =>
+        db
+          .from("products")
+          .select(
+            "id, sku, mpn, name, slug, condition, status, price_cents, brand_id, category_id"
+          )
+          .order("name", { ascending: true })
+          .range(from, to)
+      ),
       db.from("brands").select("id, name"),
       db.from("categories").select("id, name, slug"),
-      db
-        .from("product_images")
-        .select("product_id, url, is_primary, sort_order")
-        .order("sort_order", { ascending: true }),
-      db.from("inventory").select("*"),
+      fetchAllBatched((from, to) =>
+        db
+          .from("product_images")
+          .select("product_id, url, is_primary, sort_order")
+          .order("sort_order", { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllBatched((from, to) => db.from("inventory").select("*").range(from, to)),
       db
         .from("inventory_movements")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(40),
+        .limit(200),
     ]);
 
   const brandMap = new Map((brandsRes.data ?? []).map((b) => [b.id, b.name]));
   const categoryMap = new Map(
     (categoriesRes.data ?? []).map((c) => [c.id, c])
   );
-  const invById = new Map((invRes.data ?? []).map((i) => [i.product_id, i]));
-  const productById = new Map((productsRes.data ?? []).map((p) => [p.id, p]));
+  const invById = new Map(invData.map((i) => [i.product_id, i]));
+  const productById = new Map(productsData.map((p) => [p.id, p]));
 
   const primaryImageMap = new Map<string, string>();
-  for (const img of imagesRes.data ?? []) {
+  for (const img of imagesData) {
     if (!primaryImageMap.has(img.product_id) || img.is_primary) {
       primaryImageMap.set(img.product_id, img.url);
     }
   }
 
-  const items: InventoryItemRow[] = (productsRes.data ?? []).map((p) => {
+  const items: InventoryItemRow[] = productsData.map((p) => {
     const inv = invById.get(p.id);
     const cat = p.category_id ? categoryMap.get(p.category_id) : undefined;
     return {

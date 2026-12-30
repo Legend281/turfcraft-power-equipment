@@ -18,7 +18,7 @@ import type {
 } from "@/lib/data/dev-storefront";
 import { getEffectivePriceCents } from "@/lib/data/dev-storefront";
 import { cn, normalizePartNumber } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
 
@@ -82,6 +82,15 @@ export function CategoryLandingClient({
     });
   }, [products, selectedBrand, condition, query, sortBy]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalPages,
+    paginatedItems,
+  } = usePagination(filtered, 24);
+
   // Snappy browser-only GSAP card reveal ripple
   React.useEffect(() => {
     let active = true;
@@ -116,7 +125,7 @@ export function CategoryLandingClient({
     return () => {
       active = false;
     };
-  }, [selectedBrand, condition, query, sortBy, viewMode]);
+  }, [selectedBrand, condition, query, sortBy, viewMode, page]);
 
   const hasActiveFilters =
     selectedBrand !== "all" || condition !== "all" || query.trim().length > 0;
@@ -398,7 +407,7 @@ export function CategoryLandingClient({
               ref={gridRef}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
             >
-              {filtered.map((product) => (
+              {paginatedItems.map((product) => (
                 <div key={product.id} data-cat-card className="h-full">
                   <ProductCard product={product} showShortDescription />
                 </div>
@@ -406,13 +415,25 @@ export function CategoryLandingClient({
             </div>
           ) : (
             <div ref={gridRef} className="flex flex-col gap-gutter-md">
-              {filtered.map((product) => (
+              {paginatedItems.map((product) => (
                 <div key={product.id} data-cat-card>
                   <ProductListRow product={product} />
                 </div>
               ))}
             </div>
           )}
+
+          <PaginationBar
+            page={page}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[12, 24, 48]}
+            itemLabel="items"
+            scrollTargetRef={gridRef}
+          />
 
           {/* Direct Parts Counter Assistance Band */}
           <div className="bg-primary text-on-primary border border-secondary rounded-md p-gutter-lg lg:p-gutter-xl flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg mt-gutter-md">

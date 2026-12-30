@@ -18,7 +18,7 @@ import {
 import type { StorefrontJunkyardUnit } from "@/lib/data/dev-storefront";
 import { parseUsAddress } from "@/lib/seo/address";
 import { cn, formatMoney } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { useStorefront } from "./storefront-provider";
 
 const YARD_METRICS = [
@@ -115,6 +115,21 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
       );
     });
   }, [units, selectedBrand, equipType, query]);
+
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filteredUnits, 12);
+
+  React.useEffect(() => {
+    resetPage();
+  }, [selectedBrand, equipType, query, resetPage]);
 
   function selectDonorForPull(unit: StorefrontJunkyardUnit) {
     setDonorStock(unit.yardStockNumber);
@@ -398,8 +413,9 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
               </a>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-              {filteredUnits.map((unit) => (
+            <div className="flex flex-col gap-gutter-lg">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                {paginatedItems.map((unit) => (
                 <article
                   key={unit.id}
                   className="bg-surface border border-outline-variant rounded-md overflow-hidden flex flex-col hover:border-primary transition-colors"
@@ -502,6 +518,18 @@ export function JunkyardClient({ units }: JunkyardClientProps) {
                   </div>
                 </article>
               ))}
+              </div>
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[12, 24, 36]}
+                itemLabel="donor machines"
+                scrollTargetRef={yardRef}
+              />
             </div>
           )}
 

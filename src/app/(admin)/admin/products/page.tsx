@@ -22,6 +22,7 @@ function inferDepartment(
   name: string
 ): ProductDepartmentKey {
   const slug = (categorySlug ?? "").toLowerCase();
+  if (slug === "replacement-engines") return "engines";
   const lower = name.toLowerCase();
   const isMower =
     MOWER_CATEGORY_SLUGS.has(slug) ||
@@ -36,6 +37,25 @@ function inferDepartment(
   if (isMower && !isNew) return "used-mowers";
   if (!isMower && isNew) return "new-parts";
   return "used-parts";
+}
+
+async function fetchAllBatched<T>(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  maxRows = 15000
+): Promise<{ data: T[] }> {
+  const PAGE = 1000;
+  const all: T[] = [];
+  for (let from = 0; from < maxRows; from += PAGE) {
+    const res = await fetchPage(from, from + PAGE - 1);
+    if (res.error) break;
+    const chunk = res.data ?? [];
+    all.push(...chunk);
+    if (chunk.length < PAGE) break;
+  }
+  return { data: all };
 }
 
 export default async function AdminProductsPage({
@@ -53,20 +73,29 @@ export default async function AdminProductsPage({
 
   const [productsRes, imagesRes, invRes, brandsRes, catsRes] =
     await Promise.all([
-      db
-        .from("products")
-        .select(
-          "id, sku, mpn, name, slug, brand_id, category_id, condition, status, price_cents, sale_price_cents, shipping_class, updated_at"
-        )
-        .order("updated_at", { ascending: false }),
-      db
-        .from("product_images")
-        .select("product_id, url, is_primary, sort_order")
-        .order("is_primary", { ascending: false })
-        .order("sort_order", { ascending: true }),
-      db
-        .from("inventory")
-        .select("product_id, quantity_on_hand, reorder_point"),
+      fetchAllBatched((from, to) =>
+        db
+          .from("products")
+          .select(
+            "id, sku, mpn, name, slug, brand_id, category_id, condition, status, price_cents, sale_price_cents, shipping_class, updated_at"
+          )
+          .order("updated_at", { ascending: false })
+          .range(from, to)
+      ),
+      fetchAllBatched((from, to) =>
+        db
+          .from("product_images")
+          .select("product_id, url, is_primary, sort_order")
+          .order("is_primary", { ascending: false })
+          .order("sort_order", { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllBatched((from, to) =>
+        db
+          .from("inventory")
+          .select("product_id, quantity_on_hand, reorder_point")
+          .range(from, to)
+      ),
       db.from("brands").select("id, name, slug").order("name", { ascending: true }),
       db
         .from("categories")
@@ -117,6 +146,7 @@ export default async function AdminProductsPage({
   const validDept =
     dept === "new-mowers" ||
     dept === "used-mowers" ||
+    dept === "engines" ||
     dept === "new-parts" ||
     dept === "used-parts"
       ? dept

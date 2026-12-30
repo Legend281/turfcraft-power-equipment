@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -27,6 +29,7 @@ import {
   Tag,
   Archive,
 } from "lucide-react";
+import { PaginationBar, usePagination } from "@/components/ui";
 import { formatMoney } from "@/lib/utils";
 import type { Database, JunkyardUnitStatus } from "@/types/database";
 
@@ -74,6 +77,7 @@ export function JunkyardManagerClient({
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
 
   // Slide-over drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -373,6 +377,21 @@ export function JunkyardManagerClient({
     });
   }, [units, statusFilter, typeFilter, query]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filtered, 18);
+
+  useEffect(() => {
+    resetPage();
+  }, [statusFilter, typeFilter, query, resetPage]);
+
   return (
     <div className="flex flex-col gap-5">
       {/* Clean Page Header */}
@@ -520,7 +539,7 @@ export function JunkyardManagerClient({
       </div>
 
       {/* Band 2: Status Tabs + Search & Equipment Filter */}
-      <div className="flex flex-col gap-3">
+      <div ref={listTopRef} className="flex flex-col gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {(
             [
@@ -622,8 +641,9 @@ export function JunkyardManagerClient({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((u) => {
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {paginatedItems.map((u) => {
             const parts = u.good_parts ?? [];
             const busy = busyId === u.id;
             const isActive = u.status === "active";
@@ -753,6 +773,21 @@ export function JunkyardManagerClient({
               </article>
             );
           })}
+          </div>
+          <div className="rounded-xl border border-outline-variant/90 bg-surface px-4 py-3 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+            <PaginationBar
+              page={page}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[12, 18, 36]}
+              itemLabel="donor machines"
+              scrollTargetRef={listTopRef}
+              alwaysShow
+            />
+          </div>
         </div>
       )}
 

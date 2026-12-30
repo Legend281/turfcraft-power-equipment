@@ -19,7 +19,7 @@ import type {
 } from "@/lib/data/dev-storefront";
 import { getEffectivePriceCents } from "@/lib/data/dev-storefront";
 import { cn, normalizePartNumber } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
 
@@ -55,6 +55,7 @@ export function BrandLandingClient({
   const [query, setQuery] = React.useState("");
   const [sortBy, setSortBy] = React.useState<SortMode>("featured");
   const [viewMode, setViewMode] = React.useState<"grid" | "list">("grid");
+  const catalogRef = React.useRef<HTMLElement>(null);
   const gridRef = React.useRef<HTMLDivElement>(null);
 
   const deptCounts = React.useMemo(() => {
@@ -110,6 +111,21 @@ export function BrandLandingClient({
     });
   }, [products, dept, query, sortBy]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filtered, 24);
+
+  React.useEffect(() => {
+    resetPage();
+  }, [dept, query, sortBy, resetPage]);
+
   React.useEffect(() => {
     let active = true;
     const container = gridRef.current;
@@ -143,7 +159,7 @@ export function BrandLandingClient({
     return () => {
       active = false;
     };
-  }, [dept, query, sortBy, viewMode]);
+  }, [dept, query, sortBy, viewMode, page]);
 
   const hasFilters = dept !== "all" || query.trim().length > 0;
 
@@ -221,7 +237,7 @@ export function BrandLandingClient({
       </section>
 
       {/* Brand Catalog Workspace */}
-      <section className="py-gutter-xl lg:py-section-sm">
+      <section ref={catalogRef} className="py-gutter-xl lg:py-section-sm">
         <SectionContainer className="flex flex-col gap-gutter-xl">
           {products.length > 0 && (
             <div className="bg-surface border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
@@ -413,23 +429,49 @@ export function BrandLandingClient({
               </div>
             </div>
           ) : viewMode === "grid" ? (
-            <div
-              ref={gridRef}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
-            >
-              {filtered.map((product) => (
-                <div key={product.id} data-brand-card className="h-full">
-                  <ProductCard product={product} showShortDescription />
-                </div>
-              ))}
+            <div className="flex flex-col gap-gutter-lg">
+              <div
+                ref={gridRef}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
+              >
+                {paginatedItems.map((product) => (
+                  <div key={product.id} data-brand-card className="h-full">
+                    <ProductCard product={product} showShortDescription />
+                  </div>
+                ))}
+              </div>
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[12, 24, 48]}
+                itemLabel="products"
+                scrollTargetRef={catalogRef}
+              />
             </div>
           ) : (
-            <div ref={gridRef} className="flex flex-col gap-gutter-md">
-              {filtered.map((product) => (
-                <div key={product.id} data-brand-card>
-                  <ProductListRow product={product} />
-                </div>
-              ))}
+            <div className="flex flex-col gap-gutter-lg">
+              <div ref={gridRef} className="flex flex-col gap-gutter-md">
+                {paginatedItems.map((product) => (
+                  <div key={product.id} data-brand-card>
+                    <ProductListRow product={product} />
+                  </div>
+                ))}
+              </div>
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[12, 24, 48]}
+                itemLabel="products"
+                scrollTargetRef={catalogRef}
+              />
             </div>
           )}
 

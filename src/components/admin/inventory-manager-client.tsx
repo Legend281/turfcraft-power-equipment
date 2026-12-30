@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, type FormEvent } from "react";
+import { useEffect, useState, useMemo, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -19,12 +19,14 @@ import {
   ExternalLink,
   Layers,
 } from "lucide-react";
+import { PaginationBar, usePagination } from "@/components/ui";
 
 export type InventoryDepartment =
   | "new-mowers"
   | "used-mowers"
   | "new-parts"
-  | "used-parts";
+  | "used-parts"
+  | "engines";
 
 export interface InventoryItemRow {
   productId: string;
@@ -69,6 +71,7 @@ const DEPT_TABS: Array<{
   { key: "used-mowers", label: "Used Mowers", shortLabel: "Used Mowers" },
   { key: "new-parts", label: "New OEM Parts", shortLabel: "New Parts" },
   { key: "used-parts", label: "Used OEM Parts", shortLabel: "Used Parts" },
+  { key: "engines", label: "Engines", shortLabel: "Engines" },
 ];
 
 const DEPT_META: Record<
@@ -90,6 +93,10 @@ const DEPT_META: Record<
   "used-parts": {
     label: "Used Parts",
     badgeClass: "bg-stone-100 text-stone-700 border border-stone-200",
+  },
+  engines: {
+    label: "Engines",
+    badgeClass: "bg-sky-50 text-sky-900 border border-sky-200/80",
   },
 };
 
@@ -165,12 +172,16 @@ export function InventoryManagerClient({
       "used-mowers": 0,
       "new-parts": 0,
       "used-parts": 0,
+      engines: 0,
     };
     for (const item of items) {
       counts[item.department] += 1;
     }
     return counts;
   }, [items]);
+
+  const stockTopRef = useRef<HTMLDivElement>(null);
+  const historyTopRef = useRef<HTMLElement>(null);
 
   // Global KPI stats
   const totalProducts = items.length;
@@ -208,6 +219,14 @@ export function InventoryManagerClient({
       );
     });
   }, [items, deptFilter, healthFilter, query]);
+
+  const stockPagination = usePagination(filtered, 25);
+  const { resetPage: resetStockPage } = stockPagination;
+  const historyPagination = usePagination(movements, 25);
+
+  useEffect(() => {
+    resetStockPage();
+  }, [deptFilter, healthFilter, query, resetStockPage]);
 
   // Fast inline -1 / +1 stepper right in the row or mobile card
   const handleQuickStep = async (item: InventoryItemRow, stepDelta: number) => {
@@ -517,8 +536,8 @@ export function InventoryManagerClient({
       </div>
 
       {activeView === "stock" ? (
-        <div className="flex flex-col gap-4">
-          {/* 4-Department Filter Bar (Horizontally Scrollable on Phones) */}
+        <div ref={stockTopRef} className="flex flex-col gap-4">
+          {/* 5-Department Filter Bar (Horizontally Scrollable on Phones) */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {DEPT_TABS.map((tab) => {
               const active = deptFilter === tab.key;
@@ -615,7 +634,7 @@ export function InventoryManagerClient({
             <>
               {/* Mobile Stock Cards (Zero Horizontal Scroll) */}
               <div className="flex flex-col gap-3 md:hidden">
-                {filtered.map((item) => {
+                {stockPagination.paginatedItems.map((item) => {
                   const dept = DEPT_META[item.department];
                   const isOut = item.quantityOnHand === 0;
                   const isLow = !isOut && item.quantityOnHand <= item.reorderPoint;
@@ -742,7 +761,7 @@ export function InventoryManagerClient({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-outline-variant/70 font-body text-[13.5px]">
-                      {filtered.map((item) => {
+                      {stockPagination.paginatedItems.map((item) => {
                         const dept = DEPT_META[item.department];
                         const isOut = item.quantityOnHand === 0;
                         const isLow =
@@ -873,12 +892,30 @@ export function InventoryManagerClient({
                   </table>
                 </div>
               </div>
+
+              <div className="rounded-xl border border-outline-variant/90 bg-surface px-4 py-3 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+                <PaginationBar
+                  page={stockPagination.page}
+                  totalPages={stockPagination.totalPages}
+                  totalItems={stockPagination.totalItems}
+                  pageSize={stockPagination.pageSize}
+                  onPageChange={stockPagination.setPage}
+                  onPageSizeChange={stockPagination.setPageSize}
+                  pageSizeOptions={[25, 50, 100]}
+                  itemLabel="products"
+                  scrollTargetRef={stockTopRef}
+                  alwaysShow
+                />
+              </div>
             </>
           )}
         </div>
       ) : (
         /* Stock History View */
-        <section className="overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+        <section
+          ref={historyTopRef}
+          className="overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04)]"
+        >
           <div className="flex items-center justify-between border-b border-outline-variant/80 px-5 py-4">
             <div>
               <h2 className="font-headline text-[16px] font-semibold text-on-surface">
@@ -904,7 +941,7 @@ export function InventoryManagerClient({
             <>
               {/* Mobile History List */}
               <div className="divide-y divide-outline-variant/70 md:hidden">
-                {movements.map((m) => (
+                {historyPagination.paginatedItems.map((m) => (
                   <div key={m.id} className="flex items-start justify-between gap-3 p-4">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-body text-[13.5px] font-semibold text-on-surface">
@@ -954,7 +991,7 @@ export function InventoryManagerClient({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant/70">
-                    {movements.map((m) => (
+                    {historyPagination.paginatedItems.map((m) => (
                       <tr
                         key={m.id}
                         className="hover:bg-surface-container-low/60"
@@ -996,6 +1033,21 @@ export function InventoryManagerClient({
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="border-t border-outline-variant/80 px-4 py-3">
+                <PaginationBar
+                  page={historyPagination.page}
+                  totalPages={historyPagination.totalPages}
+                  totalItems={historyPagination.totalItems}
+                  pageSize={historyPagination.pageSize}
+                  onPageChange={historyPagination.setPage}
+                  onPageSizeChange={historyPagination.setPageSize}
+                  pageSizeOptions={[25, 50, 100]}
+                  itemLabel="movements"
+                  scrollTargetRef={historyTopRef}
+                  alwaysShow
+                />
               </div>
             </>
           )}

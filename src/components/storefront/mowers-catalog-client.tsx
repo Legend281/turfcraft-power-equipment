@@ -8,7 +8,7 @@ import {
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
 import { cn } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { ProductCard } from "./product-card";
 
 const MOWER_TABS = [
@@ -72,6 +72,7 @@ export function MowersCatalogClient({
   const [deckFilter, setDeckFilter] = React.useState<DeckFilter>("all");
   const [brandSlug, setBrandSlug] = React.useState("all");
   const [sortBy, setSortBy] = React.useState<SortKey>("featured");
+  const catalogRef = React.useRef<HTMLElement>(null);
   const gridRef = React.useRef<HTMLDivElement | null>(null);
 
   const mowerBrands = React.useMemo(
@@ -134,8 +135,23 @@ export function MowersCatalogClient({
     });
   }, [allMowers, tab, deckFilter, brandSlug, sortBy]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filteredMowers, 24);
+
+  React.useEffect(() => {
+    resetPage();
+  }, [tab, deckFilter, brandSlug, sortBy, resetPage]);
+
   // Snappy browser-only GSAP card ripple on filter/tab change
-  const signature = filteredMowers.map((m) => m.id).join(",");
+  const signature = `${page}|${paginatedItems.map((m) => m.id).join(",")}`;
   React.useEffect(() => {
     if (
       typeof window === "undefined" ||
@@ -263,7 +279,7 @@ export function MowersCatalogClient({
       </div>
 
       {/* Complete Machines Grid + Deck Size Guide */}
-      <section className="py-gutter-xl lg:py-section-sm">
+      <section ref={catalogRef} className="py-gutter-xl lg:py-section-sm">
         <SectionContainer className="flex flex-col gap-section-sm">
           <div ref={gridRef}>
             {filteredMowers.length === 0 ? (
@@ -284,16 +300,29 @@ export function MowersCatalogClient({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-                {filteredMowers.map((mower) => (
-                  <div
-                    key={mower.id}
-                    data-mower-gsap="card"
-                    className="h-full"
-                  >
-                    <ProductCard product={mower} showShortDescription />
-                  </div>
-                ))}
+              <div className="flex flex-col gap-gutter-lg">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                  {paginatedItems.map((mower) => (
+                    <div
+                      key={mower.id}
+                      data-mower-gsap="card"
+                      className="h-full"
+                    >
+                      <ProductCard product={mower} showShortDescription />
+                    </div>
+                  ))}
+                </div>
+                <PaginationBar
+                  page={page}
+                  totalPages={totalPages}
+                  totalItems={totalItems}
+                  pageSize={pageSize}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                  pageSizeOptions={[12, 24, 48]}
+                  itemLabel="mowers"
+                  scrollTargetRef={catalogRef}
+                />
               </div>
             )}
           </div>

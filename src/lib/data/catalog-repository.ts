@@ -117,9 +117,32 @@ function inferPartGroup(
 }
 
 /**
+ * Safely fetches all rows from a PostgREST table beyond Supabase's 1,000-row
+ * single-query limit by paging in 1,000-row batches.
+ */
+async function fetchAllBatched<T>(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  maxRows = 15000
+): Promise<{ data: T[]; error: unknown }> {
+  const PAGE = 1000;
+  const all: T[] = [];
+  for (let from = 0; from < maxRows; from += PAGE) {
+    const res = await fetchPage(from, from + PAGE - 1);
+    if (res.error) return { data: all, error: res.error };
+    const chunk = res.data ?? [];
+    all.push(...chunk);
+    if (chunk.length < PAGE) break;
+  }
+  return { data: all, error: null };
+}
+
+/**
  * Fetch all published storefront products from Supabase PostgreSQL.
- * Automatically falls back to DEV_PRODUCTS when Supabase env vars are not set
- * or the catalog has not yet been seeded.
+ * Automatically batches past Supabase's 1,000-row PostgREST cap so catalogs
+ * with thousands of products, photos, and compatibility rows never truncate.
  */
 export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
   const supabase = await createServerSupabaseClient();
@@ -133,34 +156,46 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
       { data: images },
       { data: inventoryRows },
       { data: compatRows },
-      { data: eqModelsP1 },
-      { data: eqModelsP2 },
+      { data: eqModels },
       { data: approvedReviews },
     ] = await Promise.all([
-      supabase
-        .from("products")
-        .select("*")
-        .eq("status", "published")
-        .order("is_featured", { ascending: false })
-        .order("created_at", { ascending: false }),
+      fetchAllBatched((from, to) =>
+        supabase
+          .from("products")
+          .select("*")
+          .eq("status", "published")
+          .order("is_featured", { ascending: false })
+          .order("created_at", { ascending: false })
+          .range(from, to)
+      ),
       supabase.from("brands").select("id, slug, name").eq("is_active", true),
       supabase
         .from("categories")
         .select("id, slug, name, parent_id")
         .eq("is_active", true),
-      supabase
-        .from("product_images")
-        .select("product_id, url, is_primary, sort_order")
-        .order("is_primary", { ascending: false })
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("inventory")
-        .select("product_id, quantity_on_hand, quantity_reserved"),
-      supabase
-        .from("product_compatibility")
-        .select("product_id, equipment_model_id"),
-      supabase.from("equipment_models").select("id, slug").range(0, 999),
-      supabase.from("equipment_models").select("id, slug").range(1000, 1999),
+      fetchAllBatched((from, to) =>
+        supabase
+          .from("product_images")
+          .select("product_id, url, is_primary, sort_order")
+          .order("is_primary", { ascending: false })
+          .order("sort_order", { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllBatched((from, to) =>
+        supabase
+          .from("inventory")
+          .select("product_id, quantity_on_hand, quantity_reserved")
+          .range(from, to)
+      ),
+      fetchAllBatched((from, to) =>
+        supabase
+          .from("product_compatibility")
+          .select("product_id, equipment_model_id")
+          .range(from, to)
+      ),
+      fetchAllBatched((from, to) =>
+        supabase.from("equipment_models").select("id, slug").range(from, to)
+      ),
       supabase
         .from("reviews")
         .select("product_id, rating")
@@ -170,8 +205,6 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
     if (prodErr || !products) {
       return [];
     }
-
-    const eqModels = [...(eqModelsP1 ?? []), ...(eqModelsP2 ?? [])];
 
     const brandMap = new Map((brands ?? []).map((b) => [b.id, b]));
     const catMap = new Map((categories ?? []).map((c) => [c.id, c]));

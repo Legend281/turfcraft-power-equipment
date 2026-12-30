@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +20,7 @@ import {
   Check,
   ExternalLink,
 } from "lucide-react";
+import { PaginationBar, usePagination } from "@/components/ui";
 import { formatMoney } from "@/lib/utils";
 import type {
   OrderFulfillmentStatus,
@@ -159,6 +160,7 @@ export function OrdersManagerClient({
   const [copiedAddr, setCopiedAddr] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -233,6 +235,21 @@ export function OrdersManagerClient({
       );
     });
   }, [orders, query, queueTab, paymentFilter]);
+
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filtered, 25);
+
+  useEffect(() => {
+    resetPage();
+  }, [query, queueTab, paymentFilter, resetPage]);
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -438,7 +455,7 @@ export function OrdersManagerClient({
       </div>
 
       {/* Band 2: Queue Tabs + Search & Payment Filter */}
-      <div className="flex flex-col gap-3">
+      <div ref={listTopRef} className="flex flex-col gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {(
             [
@@ -524,7 +541,7 @@ export function OrdersManagerClient({
         <>
           {/* Mobile Order Cards */}
           <div className="flex flex-col gap-3 md:hidden">
-            {filtered.map((order) => {
+            {paginatedItems.map((order) => {
               const unitCount = order.items.reduce((s, i) => s + i.quantity, 0);
               return (
                 <div
@@ -603,7 +620,7 @@ export function OrdersManagerClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/70">
-                  {filtered.map((order) => {
+                  {paginatedItems.map((order) => {
                     const unitCount = order.items.reduce(
                       (s, i) => s + i.quantity,
                       0
@@ -681,6 +698,21 @@ export function OrdersManagerClient({
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-outline-variant/90 bg-surface px-4 py-3 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+            <PaginationBar
+              page={page}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[25, 50, 100]}
+              itemLabel="orders"
+              scrollTargetRef={listTopRef}
+              alwaysShow
+            />
           </div>
         </>
       )}

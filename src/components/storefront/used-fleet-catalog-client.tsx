@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import type { StorefrontProduct } from "@/lib/data/dev-storefront";
 import { cn, formatMoney } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { UsedFleetHeroSlider } from "@/components/storefront/used-fleet-hero-slider";
 import { ProductCard } from "@/components/storefront/product-card";
 import { ProductListRow } from "@/components/storefront/product-list-row";
@@ -149,6 +149,21 @@ export function UsedFleetCatalogClient({
     });
   }, [products, tab, selectedBrand, searchQuery, sortBy]);
 
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage,
+  } = usePagination(filteredDeals, 24);
+
+  React.useEffect(() => {
+    resetPage();
+  }, [tab, selectedBrand, searchQuery, sortBy, resetPage]);
+
   // Client-only GSAP card reveal ripple on filter/view change
   React.useEffect(() => {
     let active = true;
@@ -183,7 +198,7 @@ export function UsedFleetCatalogClient({
     return () => {
       active = false;
     };
-  }, [tab, selectedBrand, searchQuery, sortBy, viewMode]);
+  }, [tab, selectedBrand, searchQuery, sortBy, viewMode, page]);
 
   const hasActiveFilters =
     tab !== "all" ||
@@ -531,27 +546,53 @@ export function UsedFleetCatalogClient({
               </div>
             </div>
           ) : viewMode === "grid" ? (
-            <div
-              ref={gridRef}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
-            >
-              {filteredDeals.map((item) => (
-                <div key={item.id} data-deal-card className="h-full">
-                  <ProductCard
-                    product={item}
-                    ctaLabel={item.condition === "new" ? "Add" : "Reserve"}
-                    showShortDescription
-                  />
-                </div>
-              ))}
+            <div className="flex flex-col gap-gutter-lg">
+              <div
+                ref={gridRef}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
+              >
+                {paginatedItems.map((item) => (
+                  <div key={item.id} data-deal-card className="h-full">
+                    <ProductCard
+                      product={item}
+                      ctaLabel={item.condition === "new" ? "Add" : "Reserve"}
+                      showShortDescription
+                    />
+                  </div>
+                ))}
+              </div>
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[12, 24, 48]}
+                itemLabel="units"
+                scrollTargetRef={catalogRef}
+              />
             </div>
           ) : (
-            <div ref={gridRef} className="flex flex-col gap-gutter-md">
-              {filteredDeals.map((item) => (
-                <div key={item.id} data-deal-card>
-                  <ProductListRow product={item} />
-                </div>
-              ))}
+            <div className="flex flex-col gap-gutter-lg">
+              <div ref={gridRef} className="flex flex-col gap-gutter-md">
+                {paginatedItems.map((item) => (
+                  <div key={item.id} data-deal-card>
+                    <ProductListRow product={item} />
+                  </div>
+                ))}
+              </div>
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[12, 24, 48]}
+                itemLabel="units"
+                scrollTargetRef={catalogRef}
+              />
             </div>
           )}
 
