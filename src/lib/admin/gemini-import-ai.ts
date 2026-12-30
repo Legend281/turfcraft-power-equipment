@@ -315,12 +315,19 @@ export interface AiProductClassification {
   modelHints: string[];
 }
 
+export interface AiBatchClassificationResult {
+  enabled: boolean;
+  map: Map<number, AiProductClassification>;
+  appliedCount: number;
+  error: string | null;
+}
+
 /**
- * Ultra-fast single-call Gemini batch classifier used automatically during URL
- * Import preview and Smart Paste so mowers, engines, and OEM parts are NEVER
- * misclassified (e.g. a complete walk-behind or front-mount mower with a Honda
- * or Kawasaki engine stays in New Mowers, not Engines or Parts).
- * Fails silently (returns empty map) if GEMINI_API_KEY is missing or rate-limited.
+ * Ultra-fast chunked Gemini batch classifier (20 items/chunk in parallel) used
+ * automatically during URL Import preview and Smart Paste so mowers, engines,
+ * accessories, and OEM parts are NEVER misclassified.
+ * Returns transparent status (`enabled`, `appliedCount`, `error`) so the Admin
+ * UI always shows clearly whether Gemini AI classified the batch.
  */
 export async function classifyProductsBatchWithGemini(input: {
   items: Array<{
@@ -334,9 +341,19 @@ export async function classifyProductsBatchWithGemini(input: {
   }>;
   brands: Array<{ slug: string; name: string }>;
   categories: Array<{ slug: string; name: string }>;
-}): Promise<Map<number, AiProductClassification>> {
+}): Promise<AiBatchClassificationResult> {
   const out = new Map<number, AiProductClassification>();
-  if (!isGeminiConfigured() || input.items.length === 0) return out;
+  if (!isGeminiConfigured()) {
+    return {
+      enabled: false,
+      map: out,
+      appliedCount: 0,
+      error: "GEMINI_API_KEY is not set in this environment.",
+    };
+  }
+  if (input.items.length === 0) {
+    return { enabled: true, map: out, appliedCount: 0, error: null };
+  }
 
   const validBrandSlugs = new Set(input.brands.map((b) => b.slug));
   const validCatSlugs = new Set(input.categories.map((c) => c.slug));
@@ -349,22 +366,41 @@ export async function classifyProductsBatchWithGemini(input: {
   ]);
   const validConds = new Set(["new", "used", "refurbished"]);
 
-  const prompt = `You are the catalog classification engine for TurfCraft Power Equipment (lawn mowers, small engines, and OEM replacement parts).
+  const CHUNK_SIZE = 18;
+  const chunks: Array<typeof input.items> = [];
+  for (let i = 0; i < input.items.length; i += CHUNK_SIZE) {
+    chunks.push(input.items.slice(i, i + CHUNK_SIZE));
+  }
+
+  const chunkErrors: string[] = [];
+
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      const prompt = `You are the catalog classification engine for TurfCraft Power Equipment (lawn mowers, small engines, OEM parts, and outdoor power accessories).
 Classify each product accurately into its exact department, categorySlug, condition, shippingClass, brandSlug, and modelHints.
 
 STRICT RULES:
-1. A COMPLETE LAWN MOWER (zero-turn, stand-on, front-mount, riding lawn tractor, walk-behind, push, battery/electric mower, slope mower) is ALWAYS "new-mowers" (or "used-mowers" if used/pre-owned/refurbished), with shippingClass "freight_ltl".
-   - NEVER classify a complete mower as "engines" or "new-parts" just because its title mentions its engine (e.g. "Honda GXV390", "Kawasaki FX801V", "Vanguard Big Block"), or mentions "rear-wheel drive", "battery & charger included", "dual-blade", or "suspension".
-   - Use the MOWER brandSlug (e.g. "ferris", "exmark", "toro", "john-deere"), NOT the engine brandSlug!
-   - Category slugs for mowers:
-     * "zero-turn-mowers": Zero-turn & stand-on zero-turn mowers (ISX 2200, IS 700Z, 300S, SRS Z3X, Lazer Z, TimeCutter, etc.)
-     * "walk-behind-mowers": Walk-behind, push, & commercial walk-behind mowers (FW15, FW45, TimeMaster, TurfMaster, etc.)
-     * "riding-mowers": Riding lawn tractors & garden tractors (X350, XT1, TS 142, etc.)
+1. COMPLETE LAWN MOWER -> department "new-mowers" (or "used-mowers" if used/pre-owned/refurbished), shippingClass "freight_ltl".
+   - Includes zero-turns, stand-on mowers, front-mount mowers, riding lawn tractors, walk-behind mowers, push mowers, electric/cordless mowers, and slope mowers — EVEN IF the title omits the word "mower" (e.g. "Hustler TrimStar 54", "Hustler Surfer Pro 34", "Scag Liberty Z 52", "Ferris ProCut S") or mentions its engine ("Honda GXV390", "Kawasaki FX801V", "Vanguard Big Block"), "rear-wheel drive", "dual-blade", or "battery & charger included".
+   - ALWAYS pick the MOWER brandSlug (e.g. "ferris", "hustler", "exmark", "toro", "john-deere"), NEVER the engine brandSlug!
+   - Pick the exact mower categorySlug:
+     * "zero-turn-mowers": Zero-turn & stand-on zero-turn mowers (ISX 2200, IS 700Z, 300S, SRS Z3X, Raptor, FasTrak, Dash XD, X-Ride, Super 104, Super S, Super Z, Lazer Z, TimeCutter, etc.)
+     * "walk-behind-mowers": Walk-behind, push & commercial walk-behind mowers (FW15, FW45, TrimStar, TimeMaster, TurfMaster, Recycler, etc.)
+     * "riding-mowers": Riding lawn tractors & garden tractors (X350, XT1, TS 142, S100, etc.)
      * "lawn-mowers": Specialty mowers like Front-Mount mowers (ProCut S), remote-control slope mowers (FRC7), robotic mowers
      * "used-equipment": Used/pre-owned complete mowers
-2. A STANDALONE ENGINE ("engines", categorySlug "replacement-engines", shippingClass "freight_ltl") is ONLY when the product being sold IS a standalone replacement/crate engine itself (not a mower that happens to have that engine). Use an engine brandSlug ("kawasaki-engines", "kohler-engines", "honda-engines", "briggs-stratton", "vanguard", "kubota-engines", "yanmar", "yamaha-engines", "subaru-robin", "mtd-powermore", "loncin", "tecumseh", "onan", "predator").
-3. PARTS & ACCESSORIES ("new-parts" or "used-parts", shippingClass "parcel") are ONLY replacement parts or kits (blades, spindles, belts, pulleys, filters, tune-up kits, clutches, transaxles, carburetors, batteries sold alone, mulch kits, baggers, tires/wheels sold alone).
-4. "modelHints": Array of 1–5 short mower model codes this product IS or FITS (e.g. ["FW15"], ["ISX 2200"], ["ProCut S"], ["SRS Z3X"], ["Z930M"]).
+2. STANDALONE ENGINE -> department "engines", categorySlug "replacement-engines", shippingClass "freight_ltl". ONLY when the product being sold IS a standalone engine itself (not a mower). Use an engine brandSlug ("kawasaki-engines", "kohler-engines", "honda-engines", "briggs-stratton", "vanguard", "kubota-engines", "yanmar", "yamaha-engines", "subaru-robin", "mtd-powermore", "loncin", "tecumseh", "onan", "predator").
+3. NON-MOWER POWER EQUIPMENT (generators, blowers, trimmers, pressure washers, chainsaws) -> department "new-parts", categorySlug "accessories" (NOT "mower-engine-parts").
+4. OEM PARTS & ATTACHMENTS -> department "new-parts" (or "used-parts"), shippingClass "parcel":
+   - "blades-spindles": blades, spindles, deck rebuild kits
+   - "belts-pulleys": belts, pulleys, idlers, PTO clutches
+   - "filters-tune-up": filters, spark plugs, tune-up / maintenance kits
+   - "drivetrain-transaxles": transaxles, Hydro-Gear pumps, wheel motors
+   - "tires-wheels": tires, wheels, casters, rims sold alone
+   - "batteries": batteries & chargers sold alone
+   - "attachments": mulch kits, baggers, striping kits, hitches, chutes
+   - "mower-engine-parts": carburetors, starters, coils, switches, seats, general OEM parts
+5. "modelHints": Array of 1–5 short mower model codes this product IS or FITS (e.g. ["FW15"], ["ProCut S"], ["Raptor XD"], ["FasTrak"], ["Z930M"]).
 
 AVAILABLE BRAND SLUGS:
 ${input.brands.map((b) => `${b.slug} (${b.name})`).join(", ")}
@@ -374,68 +410,77 @@ ${input.categories.map((c) => `${c.slug} (${c.name})`).join(", ")}
 
 PRODUCTS TO CLASSIFY:
 ${JSON.stringify(
-  input.items.map((it) => ({
+  chunk.map((it) => ({
     index: it.index,
     name: it.name,
     priceDollars: it.priceDollars,
     brandDetected: it.brandDetected ?? "",
     sku: it.sku ?? "",
     mpn: it.mpn ?? "",
-    summary: it.shortDescription.slice(0, 220),
+    summary: it.shortDescription.slice(0, 200),
   }))
 )}
 
 Return ONLY valid JSON: { "classifications": [ { "index": 0, "department": "...", "categorySlug": "...", "condition": "new", "shippingClass": "freight_ltl", "brandSlug": "...", "modelHints": ["..."] } ] }`;
 
-  try {
-    const raw = await callGeminiJson<{
-      classifications?: Array<Partial<AiProductClassification>>;
-    }>(prompt);
+      try {
+        const raw = await callGeminiJson<{
+          classifications?: Array<Partial<AiProductClassification>>;
+        }>(prompt);
 
-    for (const row of raw.classifications ?? []) {
-      if (typeof row.index !== "number") continue;
-      if (!row.department || !validDepts.has(row.department)) continue;
-      const catSlug =
-        row.categorySlug && validCatSlugs.has(row.categorySlug)
-          ? row.categorySlug
-          : "";
-      const brandSlug =
-        row.brandSlug && validBrandSlugs.has(row.brandSlug)
-          ? row.brandSlug
-          : "";
-      const cond =
-        row.condition && validConds.has(row.condition)
-          ? row.condition
-          : row.department === "used-mowers" || row.department === "used-parts"
-            ? "used"
-            : "new";
-      const ship: "parcel" | "freight_ltl" =
-        row.shippingClass === "freight_ltl" ||
-        row.department === "new-mowers" ||
-        row.department === "used-mowers" ||
-        row.department === "engines"
-          ? "freight_ltl"
-          : "parcel";
+        for (const row of raw.classifications ?? []) {
+          if (typeof row.index !== "number") continue;
+          if (!row.department || !validDepts.has(row.department)) continue;
+          const catSlug =
+            row.categorySlug && validCatSlugs.has(row.categorySlug)
+              ? row.categorySlug
+              : "";
+          const brandSlug =
+            row.brandSlug && validBrandSlugs.has(row.brandSlug)
+              ? row.brandSlug
+              : "";
+          const cond =
+            row.condition && validConds.has(row.condition)
+              ? row.condition
+              : row.department === "used-mowers" || row.department === "used-parts"
+                ? "used"
+                : "new";
+          const ship: "parcel" | "freight_ltl" =
+            row.shippingClass === "freight_ltl" ||
+            row.department === "new-mowers" ||
+            row.department === "used-mowers" ||
+            row.department === "engines"
+              ? "freight_ltl"
+              : "parcel";
 
-      out.set(row.index, {
-        index: row.index,
-        department: row.department,
-        categorySlug: catSlug,
-        condition: cond,
-        shippingClass: ship,
-        brandSlug,
-        modelHints: Array.isArray(row.modelHints)
-          ? row.modelHints
-              .map((m) => String(m).trim())
-              .filter((m) => m.length >= 2 && m.length <= 60)
-              .slice(0, 10)
-          : [],
-      });
-    }
-  } catch {
-    // Graceful fallback to deterministic rules if Gemini is temporarily unavailable
-  }
+          out.set(row.index, {
+            index: row.index,
+            department: row.department,
+            categorySlug: catSlug,
+            condition: cond,
+            shippingClass: ship,
+            brandSlug,
+            modelHints: Array.isArray(row.modelHints)
+              ? row.modelHints
+                  .map((m) => String(m).trim())
+                  .filter((m) => m.length >= 2 && m.length <= 60)
+                  .slice(0, 10)
+              : [],
+          });
+        }
+      } catch (err) {
+        chunkErrors.push(
+          err instanceof Error ? err.message : "Gemini classification failed."
+        );
+      }
+    })
+  );
 
-  return out;
+  return {
+    enabled: true,
+    map: out,
+    appliedCount: out.size,
+    error: chunkErrors.length > 0 ? chunkErrors[0]! : null,
+  };
 }
 

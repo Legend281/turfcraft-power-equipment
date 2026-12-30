@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   Sparkles,
   Star,
+  Trash2,
   Wand2,
   X,
 } from "lucide-react";
@@ -61,6 +62,7 @@ interface ExtractedDraftItem {
   usedYear?: number | null;
   usedHours?: number | null;
   existingProduct?: { id: string; name: string; slug: string } | null;
+  aiClassified?: boolean;
   aiEnhanced?: boolean;
 }
 
@@ -225,6 +227,12 @@ export function UrlImportPanel({
   const [bulkPricePct, setBulkPricePct] = useState<string>("0");
   const [bulkStockInput, setBulkStockInput] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const [aiStatus, setAiStatus] = useState<{
+    enabled: boolean;
+    appliedCount: number;
+    totalReady: number;
+    error: string | null;
+  } | null>(null);
   const [drafts, setDrafts] = useState<ExtractedDraftItem[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [filterMode, setFilterMode] = useState<
@@ -248,6 +256,10 @@ export function UrlImportPanel({
   const issueDrafts = useMemo(() => drafts.filter((d) => !d.ok), [drafts]);
   const selectedDrafts = useMemo(
     () => drafts.filter((d) => d.ok && d.selected),
+    [drafts]
+  );
+  const unselectedReadyDrafts = useMemo(
+    () => drafts.filter((d) => d.ok && !d.selected),
     [drafts]
   );
 
@@ -356,6 +368,7 @@ export function UrlImportPanel({
         })
       );
       setDrafts(items);
+      setAiStatus(json.aiStatus ?? null);
       setFilterMode("all");
       setExpandedId(null);
     } catch {
@@ -369,6 +382,58 @@ export function UrlImportPanel({
     setDrafts((prev) =>
       prev.map((d) => (d.id === id ? { ...d, ...patch } : d))
     );
+  }
+
+  function removeDraft(id: string) {
+    const target = drafts.find((d) => d.id === id);
+    setDrafts((prev) => prev.filter((d) => d.id !== id));
+    if (expandedId === id) setExpandedId(null);
+    if (target?.sourceUrl) {
+      const remainingUrls = extractUrlsFromText(urlText).filter(
+        (u) => u !== target.sourceUrl
+      );
+      setUrlText(remainingUrls.join("\n"));
+    }
+  }
+
+  function removeUnselectedDrafts() {
+    const removedUrls = new Set(
+      drafts.filter((d) => d.ok && !d.selected).map((d) => d.sourceUrl)
+    );
+    setDrafts((prev) => prev.filter((d) => !d.ok || d.selected));
+    if (removedUrls.size > 0) {
+      const remainingUrls = extractUrlsFromText(urlText).filter(
+        (u) => !removedUrls.has(u)
+      );
+      setUrlText(remainingUrls.join("\n"));
+    }
+  }
+
+  function removeSelectedDrafts() {
+    const removedUrls = new Set(
+      drafts.filter((d) => d.ok && d.selected).map((d) => d.sourceUrl)
+    );
+    setDrafts((prev) => prev.filter((d) => !(d.ok && d.selected)));
+    if (removedUrls.size > 0) {
+      const remainingUrls = extractUrlsFromText(urlText).filter(
+        (u) => !removedUrls.has(u)
+      );
+      setUrlText(remainingUrls.join("\n"));
+    }
+  }
+
+  function removeFailedDrafts() {
+    const removedUrls = new Set(
+      drafts.filter((d) => !d.ok).map((d) => d.sourceUrl)
+    );
+    setDrafts((prev) => prev.filter((d) => d.ok));
+    if (filterMode === "issues") setFilterMode("all");
+    if (removedUrls.size > 0) {
+      const remainingUrls = extractUrlsFromText(urlText).filter(
+        (u) => !removedUrls.has(u)
+      );
+      setUrlText(remainingUrls.join("\n"));
+    }
   }
 
   function toggleAllSelected(checked: boolean) {
@@ -1064,9 +1129,29 @@ export function UrlImportPanel({
         <section className="overflow-hidden rounded-xl border border-outline-variant/90 bg-surface shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
           <div className="flex flex-col justify-between gap-4 border-b border-outline-variant/80 p-5 lg:flex-row lg:items-center">
             <div>
-              <h2 className="font-headline text-[17px] font-bold text-on-surface">
-                2. Review &amp; Edit Captured Products ({drafts.length})
-              </h2>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-headline text-[17px] font-bold text-on-surface">
+                  2. Review &amp; Edit Captured Products ({drafts.length})
+                </h2>
+                {aiStatus && (
+                  aiStatus.appliedCount > 0 ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-charcoal px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
+                      <Sparkles className="h-3 w-3" />
+                      Gemini AI Classified ({aiStatus.appliedCount}/{aiStatus.totalReady})
+                    </span>
+                  ) : (
+                    <span
+                      title={aiStatus.error ?? "Gemini AI did not run"}
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-body text-[11.5px] font-semibold text-amber-900"
+                    >
+                      <AlertCircle className="h-3 w-3" />
+                      {!aiStatus.enabled
+                        ? "Gemini AI Inactive — Add GEMINI_API_KEY in Hostinger"
+                        : `Gemini AI Fallback: ${aiStatus.error ?? "Rule-based mode"}`}
+                    </span>
+                  )
+                )}
+              </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1130,6 +1215,26 @@ export function UrlImportPanel({
                     {selectedDrafts.length < readyDrafts.length
                       ? "Select All Ready"
                       : "Deselect All"}
+                  </button>
+                )}
+                {unselectedReadyDrafts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={removeUnselectedDrafts}
+                    className="inline-flex items-center gap-1 rounded-md border border-error/30 bg-surface px-2.5 py-1 font-body text-[11.5px] font-semibold text-error hover:bg-error-container"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Remove Unchecked ({unselectedReadyDrafts.length})
+                  </button>
+                )}
+                {issueDrafts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={removeFailedDrafts}
+                    className="inline-flex items-center gap-1 rounded-md border border-error/30 bg-surface px-2.5 py-1 font-body text-[11.5px] font-semibold text-error hover:bg-error-container"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Remove Failed ({issueDrafts.length})
                   </button>
                 )}
               </div>
@@ -1252,6 +1357,15 @@ export function UrlImportPanel({
                       AI Enhance SEO ({Math.min(selectedDrafts.length, 15)})
                     </span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={removeSelectedDrafts}
+                    className="inline-flex items-center gap-1 rounded-md border border-error/35 bg-surface px-2.5 py-1 font-body text-[11.5px] font-semibold text-error hover:bg-error-container"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Delete Selected ({selectedDrafts.length})</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -1309,16 +1423,27 @@ export function UrlImportPanel({
                         </p>
                       </div>
                     </div>
-                    {onSwitchToSmartPaste && (
+                    <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
+                      {onSwitchToSmartPaste && (
+                        <button
+                          type="button"
+                          onClick={onSwitchToSmartPaste}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-primary/35 bg-surface px-3 py-1.5 font-body text-[12px] font-semibold text-primary hover:bg-primary hover:text-white"
+                        >
+                          <span>Use Smart Paste</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={onSwitchToSmartPaste}
-                        className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-primary/35 bg-surface px-3 py-1.5 font-body text-[12px] font-semibold text-primary hover:bg-primary hover:text-white sm:self-center"
+                        onClick={() => removeDraft(item.id)}
+                        title="Remove from list"
+                        className="inline-flex items-center gap-1 rounded-lg border border-error/30 bg-surface px-2.5 py-1.5 font-body text-[12px] font-semibold text-error hover:bg-error-container"
                       >
-                        <span>Use Smart Paste</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Remove</span>
                       </button>
-                    )}
+                    </div>
                   </div>
                 );
               }
@@ -1404,6 +1529,11 @@ export function UrlImportPanel({
                           <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-emerald-800">
                             {item.extractionMethod ?? "extracted"}
                           </span>
+                          {item.aiClassified && (
+                            <span className="rounded bg-primary/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-primary">
+                              AI Classified
+                            </span>
+                          )}
                           {item.aiEnhanced && (
                             <span className="rounded bg-charcoal px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-accent">
                               AI SEO Enhanced
@@ -1470,6 +1600,16 @@ export function UrlImportPanel({
                                 isExpanded ? "rotate-180" : ""
                               }`}
                             />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeDraft(item.id)}
+                            title="Delete this product from import batch"
+                            aria-label={`Remove ${item.name}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-error/30 bg-surface px-2 py-1 font-body text-[11.5px] font-semibold text-error hover:bg-error-container"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Remove</span>
                           </button>
                         </div>
                       </div>

@@ -17,6 +17,7 @@ import {
   matchSmartBrandSlug,
   type PriceRoundingMode,
 } from "@/lib/admin/import-intelligence";
+import { getStaticModelsBySlugs } from "@/lib/data/brand-models-catalog";
 
 export type ImportDepartmentTarget =
   | "auto"
@@ -66,6 +67,7 @@ export interface ExtractedProductDraft {
   usedYear?: number | null;
   usedHours?: number | null;
   existingProduct?: { id: string; name: string; slug: string } | null;
+  aiClassified?: boolean;
 }
 
 const FETCH_TIMEOUT_MS = 12_000;
@@ -594,11 +596,29 @@ export function inferCategoryAndShipping(
   description: string,
   condition: ProductCondition,
   categories: CatalogCategoryRef[],
-  priceDollars = 0
+  priceDollars = 0,
+  brandSlug = ""
 ): { categorySlug: string; shippingClass: ShippingClass } {
   const titleLower = title.toLowerCase();
   const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
   const hasCat = (slug: string) => categories.some((c) => c.slug === slug);
+
+  // 0. Non-mower power equipment (generators, blowers, trimmers, pressure washers) -> Accessories
+  if (
+    /\b(inverter\s+generator|portable\s+generator|generator|pressure\s+washer|leaf\s+blower|backpack\s+blower|string\s+trimmer|hedge\s+trimmer|chainsaw|edger|snow\s+blower|snow\s+thrower)\b/.test(
+      titleLower
+    ) &&
+    !/\bmower\b/.test(titleLower)
+  ) {
+    return {
+      categorySlug: hasCat("accessories")
+        ? "accessories"
+        : hasCat("attachments")
+          ? "attachments"
+          : categories[0]?.slug ?? "",
+      shippingClass: priceDollars >= 800 ? "freight_ltl" : "parcel",
+    };
+  }
 
   // 1. Distinguish "part/accessory FOR a mower" vs "complete mower machine".
   //    CRITICAL: Words like "wheel" (rear-wheel drive), "battery & charger" (included with cordless mower),
@@ -610,7 +630,7 @@ export function inferCategoryAndShipping(
     );
 
   const titleWalkBehind =
-    /\b(walk[- ]?behind|push\s+(?:lawn\s+)?mower|self[- ]?propelled(?:\s+lawn)?\s+mower|timemaster|turfmaster|turf\s+tracer|pro[- ]?walk|commercial\s+21|commercial\s+30|fw15|fw25|fw35|fw45|hydrocut|wide[- ]?area\s+mower|reel\s+mower)\b/.test(
+    /\b(walk[- ]?behind|push\s+(?:lawn\s+)?mower|self[- ]?propelled(?:\s+lawn)?\s+mower|timemaster|turfmaster|turf\s+tracer|trimstar|pro[- ]?walk|commercial\s+21|commercial\s+30|fw15|fw25|fw35|fw45|wb700|hydrocut|wide[- ]?area\s+mower|reel\s+mower|recycler|super\s+recycler)\b/.test(
       titleLower
     );
 
@@ -625,7 +645,7 @@ export function inferCategoryAndShipping(
     );
 
   const titleZeroTurnOrStandOn =
-    /\b(zero[- ]?turn|z[- ]?trak|lazer\s+z|timecutter|ultima\s+zt|isx\s*\d+|is\s*\d{3,4}z?|raptor|super\s+z|fas\s*trak|pro[- ]?turn|maverick|rebel|renegade|rogue|turf\s+tiger|cheetah|tiger\s+cat|v[- ]?ride|stand[- ]?on(?:\s+(?:commercial\s+)?(?:lawn\s+)?mower)?|stander|pro[- ]?stance|vantage|vertex|revolt|srs\s*z?\d\w*|z[- ]?force|pro\s+z\s+\d+|apex\s+\d+|ikon\s+\d+|zenith\s+\d+|300r|300s|400s|500s)\b/.test(
+    /\b(zero[- ]?turn|z[- ]?trak|lazer\s+z|timecutter|ultima\s+zt|isx\s*\d+|is\s*\d{3,4}z?|raptor|super\s+z|super\s+s|super\s+104|fas\s*trak|dash\s*xd?|x[- ]?ride|surfer\s+pro|pro[- ]?turn|maverick|rebel|renegade|rogue|turf\s+tiger|cheetah|tiger\s+cat|liberty\s+z|freedom\s+z|patriot|v[- ]?ride|stand[- ]?on(?:\s+(?:commercial\s+)?(?:lawn\s+)?mower)?|stander|pro[- ]?stance|vantage|vertex|revolt|srs\s*z?\d\w*|z[- ]?force|pro\s+z\s+\d+|apex\s+\d+|ikon\s+\d+|zenith\s+\d+|zt\d{4}|zs\d{4}|300r|300s|400s|500s)\b/.test(
       titleLower
     );
 
@@ -655,22 +675,55 @@ export function inferCategoryAndShipping(
     titleIsStandalonePartOnly ||
     (titleEndsInPartNoun && !(priceDollars >= 900 && titleMentionsCompleteMower));
 
+  // Model-catalog fallback: if title matches a known model from our 1,835 mower models
+  // AND is not a part AND is priced >= $500 (or has a cutting deck size like 42"/54"/60"),
+  // use that model's exact equipmentType!
+  let catalogMowerType: "Zero-Turn Mower" | "Riding Lawn Tractor" | "Walk-Behind Mower" | null =
+    null;
+  if (!isPartByTitle && brandSlug) {
+    const hasDeckOrMowerPrice =
+      priceDollars >= 500 ||
+      /\b(21|22|30|32|34|36|38|42|44|46|48|50|52|54|60|61|66|72|104)\s*(?:"|”|''|-?in(?:ch)?)\b/i.test(
+        titleLower
+      );
+    if (hasDeckOrMowerPrice) {
+      const matchedSlugs = detectCompatibleModelSlugs({
+        brandSlug,
+        name: title,
+      });
+      const matchedModels = getStaticModelsBySlugs(matchedSlugs);
+      const firstMowerModel = matchedModels.find(
+        (m) => m.equipmentType !== "Small Engine"
+      );
+      if (firstMowerModel && firstMowerModel.equipmentType !== "Small Engine") {
+        catalogMowerType = firstMowerModel.equipmentType;
+      }
+    }
+  }
+
   const isCompleteMower =
     !isPartByTitle &&
     (titleWalkBehind ||
       titleRidingTractor ||
       titleFrontMountOrSpecialty ||
       titleZeroTurnOrStandOn ||
-      titleMentionsCompleteMower);
+      titleMentionsCompleteMower ||
+      catalogMowerType !== null);
 
   if (isCompleteMower) {
     if (condition !== "new" && hasCat("used-equipment")) {
       return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
     }
-    if (titleWalkBehind && hasCat("walk-behind-mowers")) {
+    if (
+      (titleWalkBehind || catalogMowerType === "Walk-Behind Mower") &&
+      hasCat("walk-behind-mowers")
+    ) {
       return { categorySlug: "walk-behind-mowers", shippingClass: "freight_ltl" };
     }
-    if (titleRidingTractor && hasCat("riding-mowers")) {
+    if (
+      (titleRidingTractor || catalogMowerType === "Riding Lawn Tractor") &&
+      hasCat("riding-mowers")
+    ) {
       return { categorySlug: "riding-mowers", shippingClass: "freight_ltl" };
     }
     if (titleFrontMountOrSpecialty && hasCat("lawn-mowers")) {
@@ -1028,7 +1081,8 @@ export async function extractProductFromUrl(
         shopify.description,
         autoCond,
         options.categories,
-        shopify.price
+        shopify.price,
+        brandSlug
       );
       const { categorySlug, shippingClass, condition } =
         applyDepartmentOverride(
@@ -1337,7 +1391,8 @@ export async function extractProductFromUrl(
       structuredDesc || description,
       autoCond,
       options.categories,
-      price
+      price,
+      brandSlug
     );
     const { categorySlug, shippingClass, condition } = applyDepartmentOverride(
       inferred,

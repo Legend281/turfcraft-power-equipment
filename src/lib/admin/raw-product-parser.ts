@@ -932,7 +932,8 @@ export function parseRawPastedProductText(params: {
     structuredDescription,
     autoCond,
     params.categories,
-    priceDollars
+    priceDollars,
+    brandSlug
   );
   const { categorySlug, shippingClass, condition } = applyDepartmentOverride(
     inferred,

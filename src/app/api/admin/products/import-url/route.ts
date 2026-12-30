@@ -224,9 +224,11 @@ async function applyGeminiSmartClassification(params: {
     .map((d, idx) => ({ d, idx }))
     .filter(({ d }) => d.ok && d.name.trim().length >= 3);
 
-  if (okItems.length === 0) return;
+  if (okItems.length === 0) {
+    return { enabled: true, appliedCount: 0, totalReady: 0, error: null };
+  }
 
-  const aiMap = await classifyProductsBatchWithGemini({
+  const aiResult = await classifyProductsBatchWithGemini({
     items: okItems.map(({ d, idx }) => ({
       index: idx,
       name: d.name,
@@ -240,11 +242,20 @@ async function applyGeminiSmartClassification(params: {
     categories,
   });
 
-  if (aiMap.size === 0) return;
+  if (aiResult.map.size === 0) {
+    return {
+      enabled: aiResult.enabled,
+      appliedCount: 0,
+      totalReady: okItems.length,
+      error: aiResult.error,
+    };
+  }
 
   for (const { d, idx } of okItems) {
-    const ai = aiMap.get(idx);
+    const ai = aiResult.map.get(idx);
     if (!ai) continue;
+
+    d.aiClassified = true;
 
     // Respect explicit admin department override when not "auto",
     // otherwise let Gemini set the exact department, category, condition, and shipping!
@@ -312,6 +323,13 @@ async function applyGeminiSmartClassification(params: {
       ? { id: dup.id, name: dup.name, slug: dup.slug }
       : null;
   }
+
+  return {
+    enabled: aiResult.enabled,
+    appliedCount: aiResult.appliedCount,
+    totalReady: okItems.length,
+    error: aiResult.error,
+  };
 }
 
 export async function POST(request: NextRequest) {
@@ -411,8 +429,8 @@ export async function POST(request: NextRequest) {
         }
       );
 
-      // Run 1 fast batched Gemini AI classification pass across all ready items
-      await applyGeminiSmartClassification({
+      // Run fast chunked Gemini AI classification pass across all ready items
+      const aiStatus = await applyGeminiSmartClassification({
         drafts,
         brands,
         categories,
@@ -429,6 +447,7 @@ export async function POST(request: NextRequest) {
         readyCount,
         blockedCount,
         failedCount,
+        aiStatus,
         items: drafts,
       });
     }
@@ -482,7 +501,7 @@ export async function POST(request: NextRequest) {
         (existingRes.data ?? []).map((p) => [p.sku.toUpperCase(), p])
       );
 
-      await applyGeminiSmartClassification({
+      const aiStatus = await applyGeminiSmartClassification({
         drafts: [draft],
         brands: brandsRes.data ?? [],
         categories: catsRes.data ?? [],
@@ -496,7 +515,7 @@ export async function POST(request: NextRequest) {
         ? { id: dup.id, name: dup.name, slug: dup.slug }
         : null;
 
-      return NextResponse.json({ item: draft });
+      return NextResponse.json({ item: draft, aiStatus });
     }
 
     // ACTION 2: Commit selected previewed products + mirror photos to Supabase Storage
