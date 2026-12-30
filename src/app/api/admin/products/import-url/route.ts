@@ -93,13 +93,22 @@ const parseTextRequestSchema = z.object({
     }),
 });
 
+const clampString = (max: number) => (v: unknown) =>
+  typeof v === "string" ? v.trim().slice(0, max) : "";
+
 const commitItemSchema = z.object({
-  sourceUrl: z.string().trim().max(2000).optional(),
-  name: z.string().trim().min(3, "Product name must be at least 3 characters").max(220),
-  sku: z.string().trim().min(2, "SKU must be at least 2 characters").max(64),
-  mpn: z.string().trim().max(64).optional().default(""),
-  brandSlug: z.string().trim().max(120).optional().default(""),
-  categorySlug: z.string().trim().max(120).optional().default(""),
+  sourceUrl: z.preprocess(clampString(2000), z.string().optional()),
+  name: z.preprocess(
+    clampString(220),
+    z.string().min(3, "Product name must be at least 3 characters")
+  ),
+  sku: z.preprocess(
+    clampString(64),
+    z.string().min(2, "SKU must be at least 2 characters")
+  ),
+  mpn: z.preprocess(clampString(64), z.string()).optional().default(""),
+  brandSlug: z.preprocess(clampString(120), z.string()).optional().default(""),
+  categorySlug: z.preprocess(clampString(120), z.string()).optional().default(""),
   condition: z.enum(["new", "used", "refurbished"]).default("new"),
   status: z.enum(["draft", "published"]).default("draft"),
   priceDollars: z.number().min(0).max(1_000_000),
@@ -108,12 +117,48 @@ const commitItemSchema = z.object({
     .enum(["parcel", "freight_ltl", "local_pickup_only"])
     .default("parcel"),
   quantityOnHand: z.number().int().min(0).max(99999).default(5),
-  shortDescription: z.string().trim().max(500).optional().default(""),
-  description: z.string().trim().max(8000).optional().default(""),
+  shortDescription: z.preprocess(clampString(500), z.string()).optional().default(""),
+  description: z.preprocess(clampString(8000), z.string()).optional().default(""),
   specifications: z.record(z.string(), z.string()).optional().default({}),
-  imageUrls: z.array(z.string().trim().min(1).max(2000)).max(6).optional().default([]),
-  compatibleModelSlugs: z.array(z.string().trim().min(1).max(160)).max(50).optional().default([]),
-  crossReferenceMpns: z.array(z.string().trim().min(1).max(64)).max(20).optional().default([]),
+  imageUrls: z
+    .preprocess(
+      (v) =>
+        Array.isArray(v)
+          ? v
+              .map((u) => (typeof u === "string" ? u.trim().slice(0, 2000) : ""))
+              .filter(Boolean)
+              .slice(0, 6)
+          : [],
+      z.array(z.string().min(1).max(2000)).max(6)
+    )
+    .optional()
+    .default([]),
+  compatibleModelSlugs: z
+    .preprocess(
+      (v) =>
+        Array.isArray(v)
+          ? v
+              .map((s) => (typeof s === "string" ? s.trim().slice(0, 160) : ""))
+              .filter(Boolean)
+              .slice(0, 50)
+          : [],
+      z.array(z.string().min(1).max(160)).max(50)
+    )
+    .optional()
+    .default([]),
+  crossReferenceMpns: z
+    .preprocess(
+      (v) =>
+        Array.isArray(v)
+          ? v
+              .map((s) => (typeof s === "string" ? s.trim().slice(0, 64) : ""))
+              .filter(Boolean)
+              .slice(0, 20)
+          : [],
+      z.array(z.string().min(1).max(64)).max(20)
+    )
+    .optional()
+    .default([]),
   usedYear: z.number().int().min(1960).max(2100).nullable().optional(),
   usedHours: z.number().int().min(0).max(50000).nullable().optional(),
 });
@@ -315,11 +360,16 @@ export async function POST(request: NextRequest) {
     if (body.action === "commit") {
       const parsed = commitRequestSchema.safeParse(body);
       if (!parsed.success) {
+        const firstIssue = parsed.error.issues[0];
+        const pathLabel =
+          firstIssue && firstIssue.path.length > 0
+            ? `${firstIssue.path.join(".")}: `
+            : "";
         return NextResponse.json(
           {
-            error:
-              parsed.error.issues[0]?.message ??
-              "Review your selected product fields before importing.",
+            error: firstIssue
+              ? `${pathLabel}${firstIssue.message}`
+              : "Review your selected product fields before importing.",
           },
           { status: 400 }
         );

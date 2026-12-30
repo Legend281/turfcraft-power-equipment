@@ -952,9 +952,13 @@ export async function extractProductFromUrl(
               options.priceRounding
             )
           : null;
-      const sku =
-        shopify.sku || generateFallbackSku(brandSlug, shopify.name, parsedUrl.toString());
-      const mpnValue = (shopify.mpn || sku).toUpperCase();
+      const sku = (
+        shopify.sku ||
+        generateFallbackSku(brandSlug, shopify.name, parsedUrl.toString())
+      )
+        .toUpperCase()
+        .slice(0, 64);
+      const mpnValue = (shopify.mpn || sku).toUpperCase().slice(0, 64);
       const enrichedSpecs =
         categorySlug === "replacement-engines" || options.departmentTarget === "engines"
           ? extractEngineSpecifications(

@@ -654,9 +654,9 @@ export function UrlImportPanel({
           mirrorImages,
           items: selectedDrafts.map((d) => ({
             sourceUrl: d.sourceUrl,
-            name: d.name.trim(),
-            sku: d.sku.trim().toUpperCase(),
-            mpn: d.mpn.trim() || d.sku.trim().toUpperCase(),
+            name: d.name.trim().slice(0, 220),
+            sku: d.sku.trim().toUpperCase().slice(0, 64),
+            mpn: (d.mpn.trim() || d.sku.trim()).toUpperCase().slice(0, 64),
             brandSlug: d.brandSlug,
             categorySlug: d.categorySlug,
             condition: d.condition,
