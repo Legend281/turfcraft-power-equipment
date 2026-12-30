@@ -24,9 +24,11 @@ import {
   ArrowRight,
   Link2,
   ClipboardPaste,
+  Recycle,
 } from "lucide-react";
 import { UrlImportPanel } from "./url-import-panel";
 import { SmartPastePanel } from "./smart-paste-panel";
+import { JunkyardImportPanel } from "./junkyard-import-panel";
 
 interface PreviewRow {
   rowNumber: number;
@@ -45,6 +47,7 @@ interface CsvImportClientProps {
   totalCatalogProducts: number;
   brands: Array<{ name: string; slug: string }>;
   categories: Array<{ name: string; slug: string }>;
+  initialTab?: "url" | "paste" | "csv" | "junkyard";
 }
 
 const EXPORT_OPTIONS = [
@@ -130,9 +133,12 @@ export function CsvImportClient({
   totalCatalogProducts,
   brands,
   categories,
+  initialTab = "url",
 }: CsvImportClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"url" | "paste" | "csv">("url");
+  const [activeTab, setActiveTab] = useState<"url" | "paste" | "csv" | "junkyard">(
+    initialTab
+  );
   const [exportDept, setExportDept] = useState<string>("all");
   const [dragActive, setDragActive] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -316,11 +322,11 @@ export function CsvImportClient({
             Bulk Product Import &amp; Export
           </h1>
           <p className="mt-1 font-body text-[13.5px] text-on-surface-variant">
-            Capture up to 50 products straight from partner URLs, bulk-upload TurfCraft/Shopify/WooCommerce CSVs, or export your live catalog ({totalCatalogProducts} products).
+            Smart-import up to 50 products from partner URLs, paste raw listings, upload CSVs, or import salvage donor machines to /junkyard — with automatic 45-brand &amp; 1,835-model detection ({totalCatalogProducts} live products).
           </p>
         </div>
 
-        {/* Clean Three-Mode Switcher */}
+        {/* Clean Four-Mode Switcher */}
         <div
           role="tablist"
           aria-label="Import mode"
@@ -357,6 +363,20 @@ export function CsvImportClient({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === "junkyard"}
+            onClick={() => setActiveTab("junkyard")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 font-body text-[13px] font-semibold transition-colors ${
+              activeTab === "junkyard"
+                ? "bg-primary text-white shadow-xs"
+                : "text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            <Recycle className="h-3.5 w-3.5" />
+            <span>Junkyard Donor</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === "csv"}
             onClick={() => setActiveTab("csv")}
             className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 font-body text-[13px] font-semibold transition-colors ${
@@ -379,6 +399,8 @@ export function CsvImportClient({
         />
       ) : activeTab === "paste" ? (
         <SmartPastePanel brands={brands} categories={categories} />
+      ) : activeTab === "junkyard" ? (
+        <JunkyardImportPanel brands={brands} />
       ) : (
         <>
 

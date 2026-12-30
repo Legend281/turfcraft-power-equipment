@@ -17,6 +17,8 @@ import {
   X,
 } from "lucide-react";
 import type { ProductCondition, ShippingClass } from "@/types/database";
+import { detectCompatibleModelSlugs } from "@/lib/admin/import-intelligence-shared";
+import { ModelCompatibilityPicker } from "./model-compatibility-picker";
 
 type DepartmentKey =
   | "new-mowers"
@@ -43,6 +45,10 @@ interface SmartPasteDraft {
   specRows: Array<{ key: string; value: string }>;
   imageUrls: string[];
   compatibleModelSlugs: string[];
+  crossReferenceMpns: string[];
+  usedYear: number | null;
+  usedHours: number | null;
+  existingProduct: { id: string; name: string; slug: string } | null;
 }
 
 interface SmartPastePanelProps {
@@ -274,6 +280,12 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
         compatibleModelSlugs: Array.isArray(item.compatibleModelSlugs)
           ? item.compatibleModelSlugs
           : [],
+        crossReferenceMpns: Array.isArray(item.crossReferenceMpns)
+          ? item.crossReferenceMpns
+          : [],
+        usedYear: item.usedYear != null ? Number(item.usedYear) : null,
+        usedHours: item.usedHours != null ? Number(item.usedHours) : null,
+        existingProduct: item.existingProduct ?? null,
       });
     } catch {
       setError("Network error while analyzing pasted text.");
@@ -327,6 +339,9 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
               specifications,
               imageUrls: draft.imageUrls,
               compatibleModelSlugs: draft.compatibleModelSlugs,
+              crossReferenceMpns: draft.crossReferenceMpns,
+              usedYear: draft.usedYear,
+              usedHours: draft.usedHours,
             },
           ],
         }),
@@ -608,6 +623,21 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
               <span className="rounded bg-primary-container px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
                 Goes to: {targetPath}
               </span>
+              {draft.existingProduct ? (
+                <span className="rounded bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900">
+                  Updates Existing SKU
+                </span>
+              ) : (
+                <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+                  New Product
+                </span>
+              )}
+              {draft.compatibleModelSlugs.length > 0 && (
+                <span className="rounded bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-900">
+                  {draft.compatibleModelSlugs.length} model
+                  {draft.compatibleModelSlugs.length === 1 ? "" : "s"} linked
+                </span>
+              )}
               <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
                 {draft.specRows.length} specs extracted
               </span>
@@ -727,6 +757,7 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                   <option value="used-mowers">Used Mowers</option>
                   <option value="new-parts">New Parts</option>
                   <option value="used-parts">Used Parts</option>
+                  <option value="engines">Engines</option>
                 </select>
               </label>
 
@@ -736,9 +767,30 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                 </span>
                 <select
                   value={draft.brandSlug}
-                  onChange={(e) =>
-                    setDraft({ ...draft, brandSlug: e.target.value })
-                  }
+                  onChange={(e) => {
+                    const nextBrand = e.target.value;
+                    const specObj: Record<string, string> = {};
+                    for (const r of draft.specRows) {
+                      if (r.key.trim() && r.value.trim()) {
+                        specObj[r.key.trim()] = r.value.trim();
+                      }
+                    }
+                    const nextModels = nextBrand
+                      ? detectCompatibleModelSlugs({
+                          brandSlug: nextBrand,
+                          name: draft.name,
+                          mpn: draft.mpn,
+                          sku: draft.sku,
+                          description: draft.description,
+                          specifications: specObj,
+                        })
+                      : [];
+                    setDraft({
+                      ...draft,
+                      brandSlug: nextBrand,
+                      compatibleModelSlugs: nextModels,
+                    });
+                  }}
                   className="rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-2 font-body text-[12.5px] text-on-surface"
                 >
                   <option value="">Unassigned</option>
@@ -805,6 +857,98 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                     })
                   }
                   className="rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-2 font-mono text-[12.5px] text-on-surface"
+                />
+              </label>
+            </div>
+
+            {/* Interactive Equipment Model Compatibility Picker */}
+            <ModelCompatibilityPicker
+              brandSlug={draft.brandSlug}
+              brands={brands}
+              selectedSlugs={draft.compatibleModelSlugs}
+              onChange={(nextSlugs) =>
+                setDraft({ ...draft, compatibleModelSlugs: nextSlugs })
+              }
+              onApplyInferredBrand={(inferredBrand, matchedSlugs) =>
+                setDraft({
+                  ...draft,
+                  brandSlug: inferredBrand,
+                  compatibleModelSlugs: matchedSlugs,
+                })
+              }
+              autoDetectContext={{
+                name: draft.name,
+                mpn: draft.mpn,
+                sku: draft.sku,
+                description: draft.description,
+                specifications: Object.fromEntries(
+                  draft.specRows
+                    .filter((r) => r.key.trim() && r.value.trim())
+                    .map((r) => [r.key.trim(), r.value.trim()])
+                ),
+              }}
+            />
+
+            {/* Auto-Detected Used Equipment & Cross-Reference OEM Part Metadata */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              <label className="flex flex-col gap-1 sm:col-span-6">
+                <span className="font-body text-[11px] font-semibold uppercase text-on-surface-variant">
+                  Cross-Reference / Replaced OEM MPNs (comma-separated)
+                </span>
+                <input
+                  type="text"
+                  value={draft.crossReferenceMpns.join(", ")}
+                  placeholder="e.g. 116-1620, 109-9282 (auto-detected if present)"
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      crossReferenceMpns: e.target.value
+                        .split(",")
+                        .map((s) => s.trim().toUpperCase())
+                        .filter(Boolean),
+                    })
+                  }
+                  className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-[12px] text-on-surface"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 sm:col-span-3">
+                <span className="font-body text-[11px] font-semibold uppercase text-on-surface-variant">
+                  Equipment Year (Used)
+                </span>
+                <input
+                  type="number"
+                  min={1960}
+                  max={2100}
+                  placeholder="Optional"
+                  value={draft.usedYear ?? ""}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      usedYear: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
+                  className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-[12.5px] text-on-surface"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 sm:col-span-3">
+                <span className="font-body text-[11px] font-semibold uppercase text-on-surface-variant">
+                  Operating Hours (Used)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={50000}
+                  placeholder="Optional"
+                  value={draft.usedHours ?? ""}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      usedHours: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
+                  className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-[12.5px] text-on-surface"
                 />
               </label>
             </div>

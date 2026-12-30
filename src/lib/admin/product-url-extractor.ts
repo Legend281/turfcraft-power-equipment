@@ -7,6 +7,9 @@ import type { Database, ProductCondition, ShippingClass } from "@/types/database
 
 import {
   detectCompatibleModelSlugs,
+  detectUsedConditionSignal,
+  extractCrossReferenceMpns,
+  extractUsedYearAndHours,
   matchSmartBrandSlug,
 } from "@/lib/admin/import-intelligence";
 
@@ -54,6 +57,10 @@ export interface ExtractedProductDraft {
   specifications: Record<string, string>;
   imageUrls: string[];
   compatibleModelSlugs?: string[];
+  crossReferenceMpns?: string[];
+  usedYear?: number | null;
+  usedHours?: number | null;
+  existingProduct?: { id: string; name: string; slug: string } | null;
 }
 
 const FETCH_TIMEOUT_MS = 12_000;
@@ -910,10 +917,15 @@ export async function extractProductFromUrl(
         shopify.description,
         options.departmentTarget
       );
+      const autoCond =
+        (options.departmentTarget ?? "auto") === "auto"
+          ? detectUsedConditionSignal(shopify.name, shopify.specifications) ??
+            options.defaultCondition
+          : options.defaultCondition;
       const inferred = inferCategoryAndShipping(
         shopify.name,
         shopify.description,
-        options.defaultCondition,
+        autoCond,
         options.categories
       );
       const { categorySlug, shippingClass, condition } =
@@ -921,7 +933,7 @@ export async function extractProductFromUrl(
           inferred,
           options.departmentTarget ?? "auto",
           options.categories,
-          options.defaultCondition
+          autoCond
         );
       const adjustedPrice = applyPriceAdjustment(
         shopify.price,
@@ -939,6 +951,16 @@ export async function extractProductFromUrl(
         name: shopify.name,
         mpn: mpnValue,
         sku: sku.toUpperCase(),
+        description: shopify.description,
+        specifications: shopify.specifications,
+      });
+      const crossReferenceMpns = extractCrossReferenceMpns({
+        text: `${shopify.name}\n${shopify.description}`,
+        specifications: shopify.specifications,
+        primaryMpn: mpnValue,
+      });
+      const { usedYear, usedHours } = extractUsedYearAndHours({
+        title: shopify.name,
         description: shopify.description,
         specifications: shopify.specifications,
       });
@@ -968,6 +990,9 @@ export async function extractProductFromUrl(
         specifications: shopify.specifications,
         imageUrls: shopify.images,
         compatibleModelSlugs,
+        crossReferenceMpns,
+        usedYear,
+        usedHours,
       };
     }
 
@@ -1163,17 +1188,21 @@ export async function extractProductFromUrl(
       structuredDesc || description,
       options.departmentTarget
     );
+    const autoCond =
+      (options.departmentTarget ?? "auto") === "auto"
+        ? detectUsedConditionSignal(name, specs) ?? options.defaultCondition
+        : options.defaultCondition;
     const inferred = inferCategoryAndShipping(
       name,
       structuredDesc || description,
-      options.defaultCondition,
+      autoCond,
       options.categories
     );
     const { categorySlug, shippingClass, condition } = applyDepartmentOverride(
       inferred,
       options.departmentTarget ?? "auto",
       options.categories,
-      options.defaultCondition
+      autoCond
     );
     const finalSku = (
       sku ||
@@ -1188,6 +1217,16 @@ export async function extractProductFromUrl(
       name,
       mpn: finalMpn,
       sku: finalSku,
+      description: structuredDesc || description,
+      specifications: specs,
+    });
+    const crossReferenceMpns = extractCrossReferenceMpns({
+      text: `${name}\n${structuredDesc || description}`,
+      specifications: specs,
+      primaryMpn: finalMpn,
+    });
+    const { usedYear, usedHours } = extractUsedYearAndHours({
+      title: name,
       description: structuredDesc || description,
       specifications: specs,
     });
@@ -1214,6 +1253,9 @@ export async function extractProductFromUrl(
       specifications: specs,
       imageUrls,
       compatibleModelSlugs,
+      crossReferenceMpns,
+      usedYear,
+      usedHours,
     };
   } catch (err) {
     const isAbort =

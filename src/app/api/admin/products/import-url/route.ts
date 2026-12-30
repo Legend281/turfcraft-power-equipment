@@ -101,6 +101,9 @@ const commitItemSchema = z.object({
   specifications: z.record(z.string(), z.string()).optional().default({}),
   imageUrls: z.array(z.string().trim().min(1).max(2000)).max(6).optional().default([]),
   compatibleModelSlugs: z.array(z.string().trim().min(1).max(160)).max(50).optional().default([]),
+  crossReferenceMpns: z.array(z.string().trim().min(1).max(64)).max(20).optional().default([]),
+  usedYear: z.number().int().min(1960).max(2100).nullable().optional(),
+  usedHours: z.number().int().min(0).max(50000).nullable().optional(),
 });
 
 const commitRequestSchema = z.object({
@@ -161,21 +164,25 @@ export async function POST(request: NextRequest) {
         new Set(parsed.data.urls.map((u) => u.trim()).filter(Boolean))
       ).slice(0, 50);
 
-      const [brandsRes, catsRes] = await Promise.all([
+      const [brandsRes, catsRes, existingRes] = await Promise.all([
         db.from("brands").select("id, name, slug").eq("is_active", true),
         db.from("categories").select("id, name, slug").eq("is_active", true),
+        db.from("products").select("id, sku, name, slug"),
       ]);
 
       const brands = brandsRes.data ?? [];
       const categories = catsRes.data ?? [];
+      const existingBySku = new Map(
+        (existingRes.data ?? []).map((p) => [p.sku.toUpperCase(), p])
+      );
       const { department, condition, status, priceAdjustPercent, defaultStock } =
         parsed.data.defaults;
 
       const drafts: ExtractedProductDraft[] = await runWithConcurrency(
         uniqueUrls,
         5,
-        async (url) =>
-          extractProductFromUrl(url, {
+        async (url) => {
+          const item = await extractProductFromUrl(url, {
             brands,
             categories,
             departmentTarget: department,
@@ -183,7 +190,15 @@ export async function POST(request: NextRequest) {
             defaultStatus: status,
             priceAdjustPercent,
             defaultStock,
-          })
+          });
+          if (item.ok && item.sku) {
+            const dup = existingBySku.get(item.sku.toUpperCase());
+            item.existingProduct = dup
+              ? { id: dup.id, name: dup.name, slug: dup.slug }
+              : null;
+          }
+          return item;
+        }
       );
 
       const readyCount = drafts.filter((d) => d.ok).length;
@@ -213,9 +228,10 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const [brandsRes, catsRes] = await Promise.all([
+      const [brandsRes, catsRes, existingRes] = await Promise.all([
         db.from("brands").select("id, name, slug").eq("is_active", true),
         db.from("categories").select("id, name, slug").eq("is_active", true),
+        db.from("products").select("id, sku, name, slug"),
       ]);
 
       const d = parsed.data.defaults;
@@ -242,6 +258,13 @@ export async function POST(request: NextRequest) {
           specifications: draft.specifications,
         });
       }
+
+      const dup = (existingRes.data ?? []).find(
+        (p) => p.sku.toUpperCase() === draft.sku.toUpperCase()
+      );
+      draft.existingProduct = dup
+        ? { id: dup.id, name: dup.name, slug: dup.slug }
+        : null;
 
       return NextResponse.json({ item: draft });
     }
@@ -334,6 +357,9 @@ export async function POST(request: NextRequest) {
             item.shortDescription || item.description.slice(0, 260) || null,
           description: item.description || item.shortDescription || null,
           specifications: item.specifications,
+          cross_reference_mpns: item.crossReferenceMpns ?? [],
+          used_year: item.usedYear ?? null,
+          used_hours: item.usedHours ?? null,
           published_at:
             item.status === "published" ? new Date().toISOString() : null,
         };

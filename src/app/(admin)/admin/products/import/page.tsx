@@ -3,9 +3,19 @@ import { CsvImportClient } from "@/components/admin/csv-import-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminCsvImportPage() {
+export default async function AdminCsvImportPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
   await requireAdminPage("products.write");
   const { db } = await getAdminDb();
+  const params = searchParams ? await searchParams : undefined;
+  const rawTab = params?.tab;
+  const initialTab =
+    rawTab === "paste" || rawTab === "csv" || rawTab === "junkyard"
+      ? rawTab
+      : "url";
 
   const [productsCountRes, brandsRes, catsRes] = db
     ? await Promise.all([
@@ -32,6 +42,7 @@ export default async function AdminCsvImportPage() {
       totalCatalogProducts={productsCountRes.count ?? 0}
       brands={brandsRes.data ?? []}
       categories={catsRes.data ?? []}
+      initialTab={initialTab}
     />
   );
 }

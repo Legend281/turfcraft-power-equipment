@@ -396,6 +396,13 @@ export function JunkyardManagerClient({
             <ExternalLink className="h-3.5 w-3.5 text-on-surface-variant" />
             <span>View Live Yard</span>
           </Link>
+          <Link
+            href="/admin/products/import?tab=junkyard"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary-container/40 px-3.5 py-2 font-body text-[13px] font-semibold text-primary shadow-xs hover:bg-primary hover:text-white transition-colors"
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            <span>Smart Import Donor</span>
+          </Link>
           <button
             type="button"
             onClick={openCreateDrawer}

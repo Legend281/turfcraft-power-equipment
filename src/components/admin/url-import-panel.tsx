@@ -19,6 +19,8 @@ import {
   X,
 } from "lucide-react";
 import type { ProductCondition, ShippingClass } from "@/types/database";
+import { detectCompatibleModelSlugs } from "@/lib/admin/import-intelligence-shared";
+import { ModelCompatibilityPicker } from "./model-compatibility-picker";
 
 interface ExtractedDraftItem {
   id: string;
@@ -46,6 +48,10 @@ interface ExtractedDraftItem {
   specifications: Record<string, string>;
   imageUrls: string[];
   compatibleModelSlugs?: string[];
+  crossReferenceMpns?: string[];
+  usedYear?: number | null;
+  usedHours?: number | null;
+  existingProduct?: { id: string; name: string; slug: string } | null;
 }
 
 type DepartmentKey =
@@ -322,12 +328,22 @@ export function UrlImportPanel({
 
   function applyBrandToAllSelected(brandSlug: string) {
     if (!brandSlug) return;
+    const resolved = brandSlug === "__clear__" ? "" : brandSlug;
     setDrafts((prev) =>
-      prev.map((d) =>
-        d.ok && d.selected
-          ? { ...d, brandSlug: brandSlug === "__clear__" ? "" : brandSlug }
-          : d
-      )
+      prev.map((d) => {
+        if (!d.ok || !d.selected) return d;
+        const nextModels = resolved
+          ? detectCompatibleModelSlugs({
+              brandSlug: resolved,
+              name: d.name,
+              mpn: d.mpn,
+              sku: d.sku,
+              description: d.description,
+              specifications: d.specifications,
+            })
+          : [];
+        return { ...d, brandSlug: resolved, compatibleModelSlugs: nextModels };
+      })
     );
   }
 
@@ -372,6 +388,9 @@ export function UrlImportPanel({
             specifications: d.specifications,
             imageUrls: d.imageUrls,
             compatibleModelSlugs: d.compatibleModelSlugs ?? [],
+            crossReferenceMpns: d.crossReferenceMpns ?? [],
+            usedYear: d.usedYear ?? null,
+            usedHours: d.usedHours ?? null,
           })),
         }),
       });
@@ -736,6 +755,7 @@ export function UrlImportPanel({
                         "used-mowers",
                         "new-parts",
                         "used-parts",
+                        "engines",
                       ] as const
                     ).map((dept) => (
                       <button
@@ -893,6 +913,30 @@ export function UrlImportPanel({
                           <span className="rounded bg-primary-container/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
                             Goes to: {targetPath}
                           </span>
+                          {item.existingProduct ? (
+                            <span
+                              title={`Matches existing product "${item.existingProduct.name}"`}
+                              className="rounded bg-amber-100 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-amber-900"
+                            >
+                              Updates Existing SKU
+                            </span>
+                          ) : (
+                            <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-emerald-800">
+                              New Product
+                            </span>
+                          )}
+                          {(item.compatibleModelSlugs?.length ?? 0) > 0 && (
+                            <span className="rounded bg-sky-50 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-sky-900">
+                              {item.compatibleModelSlugs!.length} model
+                              {item.compatibleModelSlugs!.length === 1 ? "" : "s"} linked
+                            </span>
+                          )}
+                          {item.usedYear && (
+                            <span className="rounded bg-surface-container px-2 py-0.5 font-mono text-[10.5px] text-on-surface">
+                              {item.usedYear}
+                              {item.usedHours != null ? ` · ${item.usedHours} hrs` : ""}
+                            </span>
+                          )}
                           <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-emerald-800">
                             {item.extractionMethod ?? "extracted"}
                           </span>
@@ -1002,6 +1046,7 @@ export function UrlImportPanel({
                             <option value="used-mowers">Used Mowers</option>
                             <option value="new-parts">New Parts</option>
                             <option value="used-parts">Used Parts</option>
+                            <option value="engines">Engines</option>
                           </select>
                         </label>
 
@@ -1011,11 +1056,23 @@ export function UrlImportPanel({
                           </span>
                           <select
                             value={item.brandSlug}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              const nextBrand = e.target.value;
+                              const nextModels = nextBrand
+                                ? detectCompatibleModelSlugs({
+                                    brandSlug: nextBrand,
+                                    name: item.name,
+                                    mpn: item.mpn,
+                                    sku: item.sku,
+                                    description: item.description,
+                                    specifications: item.specifications,
+                                  })
+                                : [];
                               updateDraft(item.id, {
-                                brandSlug: e.target.value,
-                              })
-                            }
+                                brandSlug: nextBrand,
+                                compatibleModelSlugs: nextModels,
+                              });
+                            }}
                             className="rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-1.5 font-body text-[12.5px] text-on-surface"
                           >
                             <option value="">Unassigned</option>
@@ -1106,6 +1163,32 @@ export function UrlImportPanel({
                           />
                         </label>
                       </div>
+
+                      {/* Inline Interactive Equipment Model Compatibility Picker */}
+                      <ModelCompatibilityPicker
+                        compact
+                        brandSlug={item.brandSlug}
+                        brands={brands}
+                        selectedSlugs={item.compatibleModelSlugs ?? []}
+                        onChange={(nextSlugs) =>
+                          updateDraft(item.id, {
+                            compatibleModelSlugs: nextSlugs,
+                          })
+                        }
+                        onApplyInferredBrand={(inferredBrand, matchedSlugs) =>
+                          updateDraft(item.id, {
+                            brandSlug: inferredBrand,
+                            compatibleModelSlugs: matchedSlugs,
+                          })
+                        }
+                        autoDetectContext={{
+                          name: item.name,
+                          mpn: item.mpn,
+                          sku: item.sku,
+                          description: item.description,
+                          specifications: item.specifications,
+                        }}
+                      />
 
                       {isExpanded && (
                         <div className="space-y-3 rounded-lg border border-outline-variant/80 bg-surface-container-low/70 p-3.5">

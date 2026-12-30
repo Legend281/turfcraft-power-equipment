@@ -11,7 +11,12 @@ import {
   type ExtractedProductDraft,
   type ImportDepartmentTarget,
 } from "@/lib/admin/product-url-extractor";
-import { detectCompatibleModelSlugs } from "@/lib/admin/import-intelligence";
+import {
+  detectCompatibleModelSlugs,
+  detectUsedConditionSignal,
+  extractCrossReferenceMpns,
+  extractUsedYearAndHours,
+} from "@/lib/admin/import-intelligence";
 import type { ProductCondition } from "@/types/database";
 
 const BREADCRUMB_CATEGORY_PATTERNS = [
@@ -914,17 +919,23 @@ export function parseRawPastedProductText(params: {
     params.departmentTarget
   );
 
+  const autoCond =
+    params.departmentTarget === "auto"
+      ? detectUsedConditionSignal(title, specifications) ??
+        params.defaultCondition
+      : params.defaultCondition;
+
   const inferred = inferCategoryAndShipping(
     title,
     structuredDescription,
-    params.defaultCondition,
+    autoCond,
     params.categories
   );
   const { categorySlug, shippingClass, condition } = applyDepartmentOverride(
     inferred,
     params.departmentTarget,
     params.categories,
-    params.defaultCondition
+    autoCond
   );
 
   const finalSku = (
@@ -941,6 +952,16 @@ export function parseRawPastedProductText(params: {
     mpn: finalMpn,
     sku: finalSku,
     description: structuredDescription,
+    specifications,
+  });
+  const crossReferenceMpns = extractCrossReferenceMpns({
+    text: `${title}\n${params.rawText}`,
+    specifications,
+    primaryMpn: finalMpn,
+  });
+  const { usedYear, usedHours } = extractUsedYearAndHours({
+    title,
+    description: params.rawText,
     specifications,
   });
 
@@ -971,5 +992,8 @@ export function parseRawPastedProductText(params: {
     specifications,
     imageUrls: cleanImages,
     compatibleModelSlugs,
+    crossReferenceMpns,
+    usedYear,
+    usedHours,
   };
 }
