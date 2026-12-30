@@ -593,20 +593,78 @@ export function inferCategoryAndShipping(
   condition: ProductCondition,
   categories: CatalogCategoryRef[]
 ): { categorySlug: string; shippingClass: ShippingClass } {
+  const titleLower = title.toLowerCase();
   const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
   const hasCat = (slug: string) => categories.some((c) => c.slug === slug);
 
-  const isPartKeyword =
-    /\b(blade|spindle|belt|pulley|filter|tune-up|spark plug|carburetor|clutch|pto|transaxle|hydro|tire|wheel|caster|battery|charger|mulch kit|bagger|deck kit|rebuild kit|starter|solenoid|gasket|cable|seat|muffler|seal)\b/.test(
-      text
+  // 1. Check TITLE first to know if this listing is a PART / ACCESSORY vs a COMPLETE MOWER vs a CRATE ENGINE.
+  //    Never let engine names ("Honda GXV390", "Kawasaki FX751V") or mower description specs
+  //    ("Hydro-Gear", "suspension seat", "3 blades") hijack a complete lawn mower!
+  const titleIsPartOrAccessory =
+    /\b(blade(?:s)?|spindle(?:s)?|belt(?:s)?|pulley(?:s)?|idler|filter(?:s)?|tune[- ]?up|spark\s+plug|carburetor|clutch|pto\s+clutch|transaxle|wheel\s+motor|drive\s+pump|tire(?:s)?|wheel(?:s)?|caster(?:s)?|rim(?:s)?|battery\s+pack|battery\s*(?:&|and)\s*charger|charger\s+kit|mulch(?:ing)?\s+kit|bagger(?:\s+kit)?|grass\s+catcher|deck\s+(?:kit|rebuild|shell|baffle|belt)|rebuild\s+kit|overhaul\s+kit|striping\s+kit|hitch\s+kit|starter\s+motor|recoil\s+starter|solenoid|ignition\s+coil|gasket(?:s)?|throttle\s+cable|control\s+cable|seat\s+(?:assembly|kit|cover)|muffler|oil\s+seal|air\s+cleaner|fuel\s+pump|fuel\s+cap|drive\s+shaft|discharge\s+chute|chute\s+blocker|maintenance\s+kit|service\s+kit|replacement\s+part|oem\s+part|parts?\s+kit|bare\s+tool\s+charger|o[- ]?ring|bearing(?:s)?|bushing(?:s)?|spring(?:s)?|switch|relay|harness|cover\s+for)\b/.test(
+      titleLower
     );
 
+  const titleIsWalkBehindMower =
+    /\b(walk[- ]?behind|push\s+(?:lawn\s+)?mower|self[- ]?propelled(?:\s+lawn)?\s+mower|timemaster|turfmaster|turf\s+tracer|pro[- ]?walk|commercial\s+21|commercial\s+30|fw15|fw25|fw35|fw45|hydrocut|wide[- ]?area\s+mower|reel\s+mower)\b/.test(
+      titleLower
+    );
+
+  const titleIsRidingTractor =
+    /\b(riding\s+(?:lawn\s+)?(?:mower|tractor)|lawn\s+tractor|garden\s+tractor|select\s+series|enduro\s+series)\b/.test(
+      titleLower
+    );
+
+  const titleIsZeroTurnOrStandOn =
+    /\b(zero[- ]?turn|z[- ]?trak|lazer\s+z|timecutter|ultima\s+zt|isx\s*\d+|raptor|super\s+z|fas\s*trak|pro[- ]?turn|maverick|rebel|renegade|rogue|turf\s+tiger|cheetah|tiger\s+cat|v[- ]?ride|stand[- ]?on(?:\s+mower)?|stander|pro[- ]?stance|vantage|vertex|revolt|srs\s+z\d|z[- ]?force|pro\s+z\s+\d+|apex\s+\d+|ikon\s+\d+|zenith\s+\d+)\b/.test(
+      titleLower
+    );
+
+  const titleMentionsMowerUnit =
+    /\b(lawn\s+mower|commercial\s+mower|electric\s+mower|cordless\s+mower|gas\s+mower|battery\s+mower|brush\s+mower|flail\s+mower|finish\s+mower)\b/.test(
+      titleLower
+    ) ||
+    /\bmower\b/.test(titleLower);
+
+  // A complete mower wins BEFORE checking engine brand names inside its title (e.g. "Ferris FW15 ... Honda GXV390 ... Walk-Behind Mower")
+  const isCompleteMower =
+    !titleIsPartOrAccessory &&
+    (titleIsWalkBehindMower ||
+      titleIsRidingTractor ||
+      titleIsZeroTurnOrStandOn ||
+      (titleMentionsMowerUnit &&
+        !/\b(for\s+.*mower|fits\s+.*mower|mower\s+(?:engine|motor|part|parts|blade|belt|deck|cover|lift|jack|ramp|trailer|oil))\b/.test(
+          titleLower
+        )));
+
+  if (isCompleteMower) {
+    if (condition !== "new" && hasCat("used-equipment")) {
+      return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
+    }
+    if (titleIsWalkBehindMower && hasCat("walk-behind-mowers")) {
+      return { categorySlug: "walk-behind-mowers", shippingClass: "freight_ltl" };
+    }
+    if (titleIsRidingTractor && hasCat("riding-mowers")) {
+      return { categorySlug: "riding-mowers", shippingClass: "freight_ltl" };
+    }
+    return {
+      categorySlug: hasCat("zero-turn-mowers")
+        ? "zero-turn-mowers"
+        : hasCat("lawn-mowers")
+          ? "lawn-mowers"
+          : categories[0]?.slug ?? "",
+      shippingClass: "freight_ltl",
+    };
+  }
+
+  // 2. Crate / Replacement Engines (only when NOT a complete mower and NOT a small tune-up part)
   const isCrateEngine =
-    /\b(crate engine|replacement engine|vertical shaft engine|horizontal shaft engine|small engine|short block|long block|repower kit|diesel engine|v-?twin engine|kawasaki\s+(?:fx|fs|fr|fj)\d+|kohler\s+(?:command pro|confidant|courage|7000|kt\d+|ch\d+|cv\d+).*engine|vanguard.*engine|honda\s+(?:gx|gcv|gxv)\d+|predator\s+(?:212|301|420|670)|kubota\s+(?:d\d{3,4}|z\d{3})|yanmar.*engine|loncin.*engine|subaru\s*\/?\s*robin.*engine|tecumseh.*engine|onan.*engine)\b/.test(
-      text
+    !titleIsPartOrAccessory &&
+    /\b(crate\s+engine|replacement\s+engine|vertical\s+shaft\s+engine|horizontal\s+shaft\s+engine|small\s+engine|short\s+block|long\s+block|repower\s+kit|diesel\s+engine|v-?twin\s+engine|engine\s+assembly|gas\s+engine|kawasaki\s+(?:fx|fs|fr|fj)\d+|kohler\s+(?:command\s+pro|confidant|courage|7000|kt\d+|ch\d+|cv\d+).*engine|vanguard.*engine|honda\s+(?:gx|gcv|gxv)\d+|predator\s+(?:212|301|420|670)|kubota\s+(?:d\d{3,4}|z\d{3})|yanmar.*engine|loncin.*engine|subaru\s*\/?\s*robin.*engine|tecumseh.*engine|onan.*engine)\b/.test(
+      titleLower
     );
 
-  if (isCrateEngine && !/\b(filter|spark plug|carburetor|gasket|starter|coil|belt|blade|spindle|kit)\b/.test(title.toLowerCase())) {
+  if (isCrateEngine) {
     return {
       categorySlug: hasCat("replacement-engines")
         ? "replacement-engines"
@@ -617,63 +675,73 @@ export function inferCategoryAndShipping(
     };
   }
 
-  if (!isPartKeyword) {
-    if (/\b(zero[- ]?turn|z[- ]?trak|lazer z|timecutter|ultima zt|isx|raptor|pro-turn|maverick)\b/.test(text)) {
-      if (condition !== "new" && hasCat("used-equipment")) {
-        return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
-      }
-      return {
-        categorySlug: hasCat("zero-turn-mowers")
-          ? "zero-turn-mowers"
-          : hasCat("lawn-mowers")
-            ? "lawn-mowers"
-            : categories[0]?.slug ?? "",
-        shippingClass: "freight_ltl",
-      };
-    }
-    if (/\b(riding mower|lawn tractor|garden tractor|select series)\b/.test(text)) {
-      if (condition !== "new" && hasCat("used-equipment")) {
-        return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
-      }
-      return {
-        categorySlug: hasCat("riding-mowers")
-          ? "riding-mowers"
-          : categories[0]?.slug ?? "",
-        shippingClass: "freight_ltl",
-      };
-    }
-    if (/\b(walk[- ]?behind|push mower|timemaster|self[- ]?propelled mower)\b/.test(text)) {
-      if (condition !== "new" && hasCat("used-equipment")) {
-        return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
-      }
-      return {
-        categorySlug: hasCat("walk-behind-mowers")
-          ? "walk-behind-mowers"
-          : categories[0]?.slug ?? "",
-        shippingClass: "freight_ltl",
-      };
-    }
-  }
-
-  if (/\b(blade|spindle|deck kit|deck rebuild)\b/.test(text) && hasCat("blades-spindles")) {
+  // 3. OEM Parts & Accessories (check title first, then opening description)
+  if (
+    /\b(blade|spindle|deck\s+kit|deck\s+rebuild|deck\s+shell)\b/.test(titleLower) &&
+    hasCat("blades-spindles")
+  ) {
     return { categorySlug: "blades-spindles", shippingClass: "parcel" };
   }
-  if (/\b(belt|pulley|idler|clutch|pto)\b/.test(text) && hasCat("belts-pulleys")) {
+  if (
+    /\b(belt|pulley|idler|clutch|pto)\b/.test(titleLower) &&
+    hasCat("belts-pulleys")
+  ) {
     return { categorySlug: "belts-pulleys", shippingClass: "parcel" };
   }
-  if (/\b(filter|tune[- ]?up|spark plug|oil kit|air filter|fuel filter)\b/.test(text) && hasCat("filters-tune-up")) {
+  if (
+    /\b(filter|tune[- ]?up|spark\s+plug|oil\s+kit|air\s+filter|fuel\s+filter|maintenance\s+kit)\b/.test(
+      titleLower
+    ) &&
+    hasCat("filters-tune-up")
+  ) {
     return { categorySlug: "filters-tune-up", shippingClass: "parcel" };
   }
-  if (/\b(hydro|transaxle|hydraulic|drive pump|axle)\b/.test(text) && hasCat("drivetrain-transaxles")) {
+  if (
+    /\b(hydro|transaxle|hydraulic|drive\s+pump|wheel\s+motor|axle)\b/.test(
+      titleLower
+    ) &&
+    hasCat("drivetrain-transaxles")
+  ) {
     return { categorySlug: "drivetrain-transaxles", shippingClass: "parcel" };
   }
-  if (/\b(tire|wheel|caster|rim)\b/.test(text) && hasCat("tires-wheels")) {
+  if (
+    /\b(tire|wheel|caster|rim)\b/.test(titleLower) &&
+    hasCat("tires-wheels")
+  ) {
     return { categorySlug: "tires-wheels", shippingClass: "parcel" };
   }
-  if (/\b(battery|charger|lithium|56v|agm)\b/.test(text) && hasCat("batteries")) {
+  if (
+    /\b(battery|charger|lithium|56v|60v|80v|agm)\b/.test(titleLower) &&
+    hasCat("batteries")
+  ) {
     return { categorySlug: "batteries", shippingClass: "parcel" };
   }
-  if (/\b(mulch|bagger|attachment|striping|baffle|hitch)\b/.test(text) && hasCat("attachments")) {
+  if (
+    /\b(mulch|bagger|attachment|striping|baffle|hitch|chute|catcher)\b/.test(
+      titleLower
+    ) &&
+    hasCat("attachments")
+  ) {
+    return { categorySlug: "attachments", shippingClass: "parcel" };
+  }
+
+  // Fallback on combined text if title was very brief
+  if (/\b(blade|spindle|deck\s+rebuild)\b/.test(text) && hasCat("blades-spindles")) {
+    return { categorySlug: "blades-spindles", shippingClass: "parcel" };
+  }
+  if (/\b(belt|pulley|idler|pto\s+clutch)\b/.test(text) && hasCat("belts-pulleys")) {
+    return { categorySlug: "belts-pulleys", shippingClass: "parcel" };
+  }
+  if (/\b(filter|tune[- ]?up|spark\s+plug)\b/.test(text) && hasCat("filters-tune-up")) {
+    return { categorySlug: "filters-tune-up", shippingClass: "parcel" };
+  }
+  if (/\b(transaxle|hydro-gear|wheel\s+motor)\b/.test(text) && hasCat("drivetrain-transaxles")) {
+    return { categorySlug: "drivetrain-transaxles", shippingClass: "parcel" };
+  }
+  if (/\b(tire|caster|rim)\b/.test(text) && hasCat("tires-wheels")) {
+    return { categorySlug: "tires-wheels", shippingClass: "parcel" };
+  }
+  if (/\b(mulch\s+kit|bagger|striping\s+kit)\b/.test(text) && hasCat("attachments")) {
     return { categorySlug: "attachments", shippingClass: "parcel" };
   }
 
