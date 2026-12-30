@@ -15,14 +15,27 @@ const INQUIRY_TOPICS = [
 export function ContactFormClient() {
   const searchParams = useSearchParams();
   const prefillBrand = searchParams.get("brand") ?? "";
+  const prefillModel = searchParams.get("model") ?? "";
+  const prefillPart = searchParams.get("part") ?? "";
+  const prefillCondition = searchParams.get("condition") ?? "";
+
+  const initialMessage = prefillPart
+    ? `Hi TurfCraft team, I am looking for a ${
+        prefillCondition === "used" ? "used OEM" : "new OEM"
+      } ${prefillPart}${
+        prefillBrand ? ` for my ${prefillBrand}` : ""
+      }${prefillModel ? ` ${prefillModel}` : ""}. Please check availability and pricing.`
+    : "";
 
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [topic, setTopic] = React.useState<string>(INQUIRY_TOPICS[0]);
   const [equipmentBrand, setEquipmentBrand] = React.useState(prefillBrand);
-  const [modelOrMpn, setModelOrMpn] = React.useState("");
-  const [message, setMessage] = React.useState("");
+  const [modelOrMpn, setModelOrMpn] = React.useState(
+    prefillModel || prefillPart
+  );
+  const [message, setMessage] = React.useState(initialMessage);
   const [submitting, setSubmitting] = React.useState(false);
   const [submittedMsg, setSubmittedMsg] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);

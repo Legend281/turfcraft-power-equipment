@@ -9,11 +9,15 @@ function normalizeCompact(str: string): string {
   return str.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+const DECK_WIDTH_SUFFIX =
+  "(?:21|22|26|28|30|32|34|36|38|40|42|44|46|48|50|52|54|56|58|60|61|62|64|66|72)";
+
 /**
  * Determines whether a storefront product belongs to or fits a specific equipment model.
  * 1. Primary source of truth: explicit admin relational assignment (`product_compatibility`).
  * 2. Safe token fallback: matches the model number as a distinct token in product name/MPN/SKU
- *    within the same brand so previously listed units surface cleanly under their model.
+ *    within the same brand (including common deck-width suffixes like `226V61` -> `226V` or
+ *    `ISX800-61` -> `ISX 800`) so live inventory surfaces cleanly under its exact model.
  */
 export function productMatchesBrandModel(
   product: StorefrontProduct,
@@ -44,10 +48,22 @@ export function productMatchesBrandModel(
     return true;
   }
 
-  // Whole-token match in product name (e.g., "Z930M" matches "John Deere Z930M 60-Inch", not "Z930M-1000" wrongly)
-  const flexiblePattern = escapeRegExp(rawModel).replace(/[\s-]+/g, "[\\s-]+");
-  const tokenRegex = new RegExp(`(^|[^a-z0-9])${flexiblePattern}([^a-z0-9]|$)`, "i");
-  return tokenRegex.test(product.name);
+  // Flexible spacing/hyphen match + optional attached deck width (e.g., "226V61", "526V-52", "ISX800")
+  const flexiblePattern = escapeRegExp(rawModel).replace(/[\s-]+/g, "[\\s-]*");
+  const tokenRegex = new RegExp(
+    `(^|[^a-z0-9])${flexiblePattern}(?:[\\s-]*${DECK_WIDTH_SUFFIX})?([^a-z0-9]|$)`,
+    "i"
+  );
+  if (tokenRegex.test(product.name)) {
+    return true;
+  }
+
+  // Also check SKU/MPN containing the model + optional deck width (e.g., "226V61-534092")
+  if (product.mpn && tokenRegex.test(product.mpn)) {
+    return true;
+  }
+
+  return false;
 }
 
 export function filterProductsForBrandModel(

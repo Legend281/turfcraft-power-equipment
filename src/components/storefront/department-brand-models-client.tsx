@@ -16,14 +16,15 @@ import {
 } from "lucide-react";
 import {
   STOREFRONT_DEPARTMENTS,
+  getEffectivePriceCents,
   type StorefrontBrand,
   type StorefrontDepartmentKey,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
 import type { StorefrontBrandModel } from "@/lib/data/brand-models-catalog";
 import { productMatchesBrandModel } from "@/lib/data/model-matching";
-import { cn } from "@/lib/utils";
-import { SectionContainer } from "@/components/ui";
+import { cn, formatMoney } from "@/lib/utils";
+import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { useStorefront } from "./storefront-provider";
 
@@ -64,6 +65,10 @@ export function DepartmentBrandModelsClient({
   const [selectedSeries, setSelectedSeries] = React.useState<string>("all");
   const [onlyWithStock, setOnlyWithStock] = React.useState(false);
   const [showAllBrandProducts, setShowAllBrandProducts] = React.useState(false);
+  const allProductsRef = React.useRef<HTMLDivElement>(null);
+
+  const unitSingular = isMowerDept ? "Mower" : "Part";
+  const unitPlural = isMowerDept ? "Mowers" : "Parts";
 
   const otherDeptCounts = React.useMemo<Record<StorefrontDepartmentKey, number>>(
     () =>
@@ -76,25 +81,62 @@ export function DepartmentBrandModelsClient({
     [brandDepartmentCounts, department, products.length]
   );
 
-  // Map each model slug to the count of live products in this brand + department
-  const productCountByModel = React.useMemo(() => {
-    const map = new Map<string, number>();
-    if (products.length === 0) return map;
-    for (const model of models) {
-      let count = 0;
-      for (const product of products) {
-        if (productMatchesBrandModel(product, model)) {
-          count += 1;
+  // Compute stock count, starting price, and unmatched products in a single pass
+  const { productCountByModel, minPriceByModel, unmatchedProducts } =
+    React.useMemo(() => {
+      const countMap = new Map<string, number>();
+      const priceMap = new Map<string, number>();
+      if (products.length === 0) {
+        return {
+          productCountByModel: countMap,
+          minPriceByModel: priceMap,
+          unmatchedProducts: [] as StorefrontProduct[],
+        };
+      }
+
+      const matchedProductIds = new Set<string>();
+      for (const model of models) {
+        let count = 0;
+        let minPrice = Number.MAX_SAFE_INTEGER;
+        for (const product of products) {
+          if (productMatchesBrandModel(product, model)) {
+            count += 1;
+            matchedProductIds.add(product.id);
+            const eff = getEffectivePriceCents(product);
+            if (eff < minPrice) minPrice = eff;
+          }
+        }
+        if (count > 0) {
+          countMap.set(model.slug, count);
+          if (minPrice < Number.MAX_SAFE_INTEGER) {
+            priceMap.set(model.slug, minPrice);
+          }
         }
       }
-      if (count > 0) {
-        map.set(model.slug, count);
-      }
-    }
-    return map;
-  }, [models, products]);
+
+      const unmatched = products.filter((p) => !matchedProductIds.has(p.id));
+      return {
+        productCountByModel: countMap,
+        minPriceByModel: priceMap,
+        unmatchedProducts: unmatched,
+      };
+    }, [models, products]);
 
   const modelsWithStockCount = productCountByModel.size;
+
+  // Ready-to-buy models sorted by highest inventory count first for the top spotlight strip
+  const stockedModels = React.useMemo(() => {
+    if (modelsWithStockCount === 0) return [];
+    return models
+      .filter((m) => (productCountByModel.get(m.slug) ?? 0) > 0)
+      .sort(
+        (a, b) =>
+          (productCountByModel.get(b.slug) ?? 0) -
+          (productCountByModel.get(a.slug) ?? 0)
+      );
+  }, [models, modelsWithStockCount, productCountByModel]);
+
+  const allBrandPagination = usePagination(products, 24);
 
   // Distinct equipment types present for this brand
   const availableTypes = React.useMemo(() => {
@@ -172,7 +214,26 @@ export function DepartmentBrandModelsClient({
       group.stockCount += productCountByModel.get(m.slug) ?? 0;
     }
 
-    return Array.from(map.values());
+    // Sort models inside each series so stocked models always appear first,
+    // and float series with live inventory to the very top of the page.
+    const groups = Array.from(map.values()).map((g) => ({
+      ...g,
+      models: [...g.models].sort((a, b) => {
+        const ca = productCountByModel.get(a.slug) ?? 0;
+        const cb = productCountByModel.get(b.slug) ?? 0;
+        if ((cb > 0) !== (ca > 0)) return cb > 0 ? 1 : -1;
+        if (cb !== ca) return cb - ca;
+        return 0;
+      }),
+    }));
+
+    return groups.sort((a, b) => {
+      if ((b.stockCount > 0) !== (a.stockCount > 0)) {
+        return b.stockCount > 0 ? 1 : -1;
+      }
+      if (b.stockCount !== a.stockCount) return b.stockCount - a.stockCount;
+      return 0;
+    });
   }, [filteredModels, productCountByModel]);
 
   const hasFilters =
@@ -461,9 +522,78 @@ export function DepartmentBrandModelsClient({
             )}
           </div>
 
+          {/* In-Stock Ready-to-Buy Spotlight Strip (Eliminates Blind Model Hunting) */}
+          {!showAllBrandProducts && stockedModels.length > 0 && !hasFilters && (
+            <div className="rounded-md border border-primary/35 bg-primary-container/25 p-gutter-md flex flex-col gap-gutter-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-primary text-accent font-mono text-[11px] font-semibold uppercase tracking-wider">
+                    <Sparkles className="w-3 h-3" aria-hidden="true" />
+                    In Stock Now
+                  </span>
+                  <h2 className="font-headline text-title-md text-on-surface">
+                    {stockedModels.length}{" "}
+                    {brand.name}{" "}
+                    {stockedModels.length === 1 ? "Model" : "Models"} Ready to
+                    Buy Today
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllBrandProducts(true)}
+                  className="inline-flex items-center gap-1 font-label text-xs text-primary hover:underline"
+                >
+                  <span>View all {products.length} listings at once</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
+                {stockedModels.slice(0, 10).map((model) => {
+                  const stockCount = productCountByModel.get(model.slug) ?? 0;
+                  const minPrice = minPriceByModel.get(model.slug);
+                  return (
+                    <Link
+                      key={model.slug}
+                      href={`${config.basePath}/${brand.slug}/${model.slug}`}
+                      className="group rounded border border-primary/40 bg-surface p-3 flex flex-col justify-between gap-2 hover:border-primary hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(23,63,43,0.10)] transition-all"
+                    >
+                      <div className="flex items-start justify-between gap-1.5">
+                        <div className="min-w-0">
+                          <span className="font-title text-[14px] font-bold text-on-surface group-hover:text-primary block truncate">
+                            {model.modelNumber}
+                          </span>
+                          <span className="font-body text-[11px] text-on-surface-variant block truncate">
+                            {model.seriesName}
+                          </span>
+                        </div>
+                        <ArrowRight
+                          className="w-3.5 h-3.5 shrink-0 text-primary group-hover:translate-x-0.5 transition-transform mt-0.5"
+                          aria-hidden="true"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-outline-variant/60">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-primary-container text-on-primary-container font-mono text-[11px] font-semibold tabular-nums">
+                          {stockCount}{" "}
+                          {stockCount === 1 ? unitSingular : unitPlural}
+                        </span>
+                        {minPrice != null && (
+                          <span className="font-mono text-[11px] font-semibold text-primary tabular-nums">
+                            From {formatMoney(minPrice)}
+                          </span>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Optional Direct All-Brand Listings View */}
           {showAllBrandProducts ? (
-            <div className="flex flex-col gap-gutter-md">
+            <div ref={allProductsRef} className="flex flex-col gap-gutter-lg">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-headline text-headline-md text-on-surface">
                   All {brand.name} {config.label} ({products.length})
@@ -477,12 +607,23 @@ export function DepartmentBrandModelsClient({
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-                {products.map((item) => (
+                {allBrandPagination.paginatedItems.map((item) => (
                   <div key={item.id} className="h-full">
                     <ProductCard product={item} showShortDescription />
                   </div>
                 ))}
               </div>
+              <PaginationBar
+                page={allBrandPagination.page}
+                totalPages={allBrandPagination.totalPages}
+                totalItems={allBrandPagination.totalItems}
+                pageSize={allBrandPagination.pageSize}
+                onPageChange={allBrandPagination.setPage}
+                onPageSizeChange={allBrandPagination.setPageSize}
+                pageSizeOptions={[12, 24, 48]}
+                itemLabel={isMowerDept ? "mowers" : "parts"}
+                scrollTargetRef={allProductsRef}
+              />
             </div>
           ) : groupedSeries.length === 0 ? (
             /* Friendly No-Match Search State */
@@ -556,6 +697,7 @@ export function DepartmentBrandModelsClient({
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
                     {group.models.map((model) => {
                       const stockCount = productCountByModel.get(model.slug) ?? 0;
+                      const minPrice = minPriceByModel.get(model.slug);
                       const hasStock = stockCount > 0;
                       return (
                         <Link
@@ -564,35 +706,54 @@ export function DepartmentBrandModelsClient({
                           className={cn(
                             "group relative flex flex-col justify-between gap-2 rounded border p-3.5 transition-all duration-state-change hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(18,59,36,0.08)]",
                             hasStock
-                              ? "border-primary/40 bg-primary-container/20 hover:border-primary hover:bg-surface"
-                              : "border-outline-variant bg-surface-container-low/60 hover:border-primary hover:bg-surface"
+                              ? "border-primary/45 bg-surface shadow-[0_2px_8px_rgba(23,63,43,0.05)] hover:border-primary"
+                              : "border-outline-variant/85 bg-surface-container-low/55 hover:border-primary/60 hover:bg-surface"
                           )}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="font-title text-[14px] font-semibold text-on-surface group-hover:text-primary leading-snug break-words">
+                            <span
+                              className={cn(
+                                "font-title text-[14px] leading-snug break-words",
+                                hasStock
+                                  ? "font-bold text-on-surface group-hover:text-primary"
+                                  : "font-medium text-on-surface-variant group-hover:text-primary"
+                              )}
+                            >
                               {model.modelNumber}
                             </span>
                             <ArrowRight
-                              className="h-3.5 w-3.5 shrink-0 text-outline group-hover:text-primary group-hover:translate-x-0.5 transition-all mt-0.5"
+                              className={cn(
+                                "h-3.5 w-3.5 shrink-0 group-hover:text-primary group-hover:translate-x-0.5 transition-all mt-0.5",
+                                hasStock ? "text-primary" : "text-outline"
+                              )}
                               aria-hidden="true"
                             />
                           </div>
 
-                          <div className="flex items-center justify-between gap-1 pt-1 border-t border-outline-variant/50">
+                          <div className="flex flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-outline-variant/55">
                             {hasStock ? (
-                              <span className="inline-flex items-center gap-1 font-label text-[11px] text-primary">
-                                <CheckCircle2
-                                  className="h-3 w-3 shrink-0"
-                                  aria-hidden="true"
-                                />
-                                <span className="tabular-nums">
-                                  {stockCount}{" "}
-                                  {stockCount === 1 ? "Item" : "Items"}
+                              <>
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-primary-container text-on-primary-container font-mono text-[11px] font-semibold tabular-nums">
+                                  <CheckCircle2
+                                    className="h-3 w-3 shrink-0 text-primary"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {stockCount}{" "}
+                                    {stockCount === 1
+                                      ? unitSingular
+                                      : unitPlural}
+                                  </span>
                                 </span>
-                              </span>
+                                {minPrice != null && (
+                                  <span className="font-mono text-[11px] font-semibold text-primary tabular-nums">
+                                    {formatMoney(minPrice)}+
+                                  </span>
+                                )}
+                              </>
                             ) : (
-                              <span className="font-body text-[11px] text-muted-text group-hover:text-primary">
-                                View {config.shortLabel}
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface border border-outline-variant/80 font-mono text-[10.5px] text-muted-text tabular-nums">
+                                0 in stock
                               </span>
                             )}
                           </div>
@@ -602,6 +763,38 @@ export function DepartmentBrandModelsClient({
                   </div>
                 </div>
               ))}
+
+              {/* Safety Net: Live brand products whose model isn't in the static catalog yet */}
+              {unmatchedProducts.length > 0 && !hasFilters && (
+                <div className="rounded-md border border-primary/30 bg-surface p-gutter-lg flex flex-col gap-gutter-md shadow-[0_2px_10px_rgba(23,63,43,0.05)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-gutter-sm border-b border-outline-variant">
+                    <div>
+                      <span className="font-mono text-xs text-primary uppercase tracking-wider">
+                        Additional In-Stock Inventory
+                      </span>
+                      <h2 className="font-headline text-headline-sm text-on-surface mt-0.5">
+                        More {brand.name} {config.label} Ready to Buy (
+                        {unmatchedProducts.length})
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllBrandProducts(true)}
+                      className="inline-flex items-center gap-1 font-label text-xs text-primary hover:underline"
+                    >
+                      <span>View all {products.length} {brand.name} listings</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+                    {unmatchedProducts.slice(0, 6).map((item) => (
+                      <div key={item.id} className="h-full">
+                        <ProductCard product={item} showShortDescription />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
