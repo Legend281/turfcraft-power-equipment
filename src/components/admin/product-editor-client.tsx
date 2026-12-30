@@ -21,13 +21,19 @@ import {
   X,
 } from "lucide-react";
 import { slugify } from "@/lib/utils";
+import { generateTurfcraftSku } from "@/lib/admin/import-intelligence-shared";
 import type {
   ProductCondition,
   ProductStatus,
   ShippingClass,
 } from "@/types/database";
 
-type StorefrontDept = "new-mowers" | "used-mowers" | "new-parts" | "used-parts";
+type StorefrontDept =
+  | "new-mowers"
+  | "used-mowers"
+  | "engines"
+  | "new-parts"
+  | "used-parts";
 
 const MOWER_CAT_SLUGS = new Set([
   "zero-turn-riding",
@@ -115,9 +121,18 @@ const DEPT_OPTIONS: Array<{
     skuPrefix: "TC-UM",
   },
   {
+    key: "engines",
+    label: "Engines",
+    hint: "Replacement & crate mower engines",
+    isMower: false,
+    defaultCondition: "new",
+    defaultShipping: "freight_ltl",
+    skuPrefix: "TC-EN",
+  },
+  {
     key: "new-parts",
     label: "New OEM Parts",
-    hint: "Blades, belts, kits & crate engines",
+    hint: "Blades, belts, spindles & kits",
     isMower: false,
     defaultCondition: "new",
     defaultShipping: "parcel",
@@ -151,13 +166,15 @@ export function ProductEditorClient({
     (initialCategorySlug.includes("mower") &&
       !initialCategorySlug.includes("part"));
   const initialDept: StorefrontDept =
-    initialIsMower && initialData.condition === "new"
-      ? "new-mowers"
-      : initialIsMower
-        ? "used-mowers"
-        : initialData.condition === "new"
-          ? "new-parts"
-          : "used-parts";
+    initialCategorySlug === "replacement-engines"
+      ? "engines"
+      : initialIsMower && initialData.condition === "new"
+        ? "new-mowers"
+        : initialIsMower
+          ? "used-mowers"
+          : initialData.condition === "new"
+            ? "new-parts"
+            : "used-parts";
 
   const [department, setDepartment] = useState<StorefrontDept>(initialDept);
   const [crossRefInput, setCrossRefInput] = useState(
@@ -171,6 +188,12 @@ export function ProductEditorClient({
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [slugLocked, setSlugLocked] = useState(mode === "edit");
+  const [skuManualOverride, setSkuManualOverride] = useState(
+    mode === "edit" && Boolean(initialData.sku)
+  );
+  const [mpnManualOverride, setMpnManualOverride] = useState(
+    mode === "edit" && Boolean(initialData.mpn)
+  );
   const [modelSearch, setModelSearch] = useState("");
   const [modelSeriesFilter, setModelSeriesFilter] = useState("all");
   const [showAllBrandModels, setShowAllBrandModels] = useState(false);
@@ -228,6 +251,26 @@ export function ProductEditorClient({
     return matching.length > 0 ? matching : categories;
   }, [categories, isMowerDept]);
 
+  const computeAutoSkuAndMpn = (opts: {
+    nextDept?: StorefrontDept;
+    nextBrandId?: string;
+    nextName?: string;
+    nextMpn?: string;
+    randomSuffix?: boolean;
+  }) => {
+    const d = opts.nextDept ?? department;
+    const bId = opts.nextBrandId ?? form.brandId;
+    const brandObj = brands.find((b) => b.id === bId);
+    return generateTurfcraftSku({
+      department: d,
+      brandSlug: brandObj?.slug,
+      brandName: brandObj?.name,
+      mpn: opts.nextMpn ?? form.mpn,
+      title: opts.nextName ?? form.name,
+      randomSuffix: opts.randomSuffix,
+    });
+  };
+
   const handleSelectDepartment = (nextDept: StorefrontDept) => {
     const opt = DEPT_OPTIONS.find((d) => d.key === nextDept)!;
     setDepartment(nextDept);
@@ -239,13 +282,23 @@ export function ProductEditorClient({
           (slug.includes("mower") && !slug.includes("part"));
         return opt.isMower ? mowerCat : !mowerCat;
       });
-      const currentStillValid = nextCats.some((c) => c.id === prev.categoryId);
+      const currentStillValid =
+        nextDept !== "engines" && nextCats.some((c) => c.id === prev.categoryId);
       const fallbackCat =
-        nextCats.find((c) =>
-          opt.isMower
-            ? c.slug === "zero-turn-mowers" || c.slug === "lawn-mowers"
-            : c.slug === "mower-engine-parts" || c.slug === "blades-spindles"
-        ) ?? nextCats[0];
+        nextDept === "engines"
+          ? categories.find((c) => c.slug === "replacement-engines") ?? nextCats[0]
+          : nextCats.find((c) =>
+              opt.isMower
+                ? c.slug === "zero-turn-mowers" || c.slug === "lawn-mowers"
+                : c.slug === "mower-engine-parts" || c.slug === "blades-spindles"
+            ) ?? nextCats[0];
+
+      const auto = computeAutoSkuAndMpn({
+        nextDept,
+        nextBrandId: prev.brandId,
+        nextName: prev.name,
+        nextMpn: prev.mpn,
+      });
 
       return {
         ...prev,
@@ -257,32 +310,47 @@ export function ProductEditorClient({
         categoryId: currentStillValid
           ? prev.categoryId
           : (fallbackCat?.id ?? prev.categoryId),
+        sku: !skuManualOverride ? auto.sku : prev.sku,
+        mpn: !mpnManualOverride ? auto.mpn : prev.mpn,
       };
     });
   };
 
   const generateSku = () => {
-    const opt = DEPT_OPTIONS.find((d) => d.key === department)!;
-    const brandObj = brands.find((b) => b.id === form.brandId);
-    const brandCode = brandObj
-      ? brandObj.name
-          .replace(/[^A-Za-z0-9]/g, "")
-          .slice(0, 3)
-          .toUpperCase()
-      : "GEN";
-    const rand = Math.floor(1000 + Math.random() * 9000);
+    const auto = computeAutoSkuAndMpn({ randomSuffix: true });
+    setSkuManualOverride(false);
     setForm((prev) => ({
       ...prev,
-      sku: `${opt.skuPrefix}-${brandCode}-${rand}`,
+      sku: auto.sku,
+      mpn: prev.mpn.trim() ? prev.mpn : auto.mpn,
+    }));
+  };
+
+  const generateMpn = () => {
+    const auto = computeAutoSkuAndMpn({ nextMpn: "", randomSuffix: true });
+    setMpnManualOverride(false);
+    setForm((prev) => ({
+      ...prev,
+      mpn: auto.mpn,
+      sku: !skuManualOverride ? auto.sku : prev.sku,
     }));
   };
 
   const handleNameChange = (value: string) => {
-    setForm((prev) => ({
-      ...prev,
-      name: value,
-      slug: slugLocked ? prev.slug : slugify(value),
-    }));
+    setForm((prev) => {
+      const auto = computeAutoSkuAndMpn({
+        nextName: value,
+        nextBrandId: prev.brandId,
+        nextMpn: mpnManualOverride ? prev.mpn : "",
+      });
+      return {
+        ...prev,
+        name: value,
+        slug: slugLocked ? prev.slug : slugify(value),
+        sku: !skuManualOverride && value.trim().length >= 3 ? auto.sku : prev.sku,
+        mpn: !mpnManualOverride && value.trim().length >= 3 ? auto.mpn : prev.mpn,
+      };
+    });
   };
 
   const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -603,7 +671,7 @@ export function ProductEditorClient({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
           {DEPT_OPTIONS.map((opt) => {
             const active = department === opt.key;
             return (
@@ -667,9 +735,22 @@ export function ProductEditorClient({
                 </label>
                 <select
                   value={form.brandId}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, brandId: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    const nextBrandId = e.target.value;
+                    setForm((p) => {
+                      const auto = computeAutoSkuAndMpn({
+                        nextBrandId,
+                        nextName: p.name,
+                        nextMpn: mpnManualOverride ? p.mpn : "",
+                      });
+                      return {
+                        ...p,
+                        brandId: nextBrandId,
+                        sku: !skuManualOverride ? auto.sku : p.sku,
+                        mpn: !mpnManualOverride ? auto.mpn : p.mpn,
+                      };
+                    });
+                  }}
                   className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2.5 font-body text-[13.5px] text-on-surface"
                 >
                   <option value="">Select brand...</option>
@@ -719,25 +800,49 @@ export function ProductEditorClient({
                   required
                   type="text"
                   value={form.sku}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, sku: e.target.value.toUpperCase() }))
-                  }
-                  placeholder="TC-NM-CUB-5401"
+                  onChange={(e) => {
+                    setSkuManualOverride(true);
+                    setForm((p) => ({ ...p, sku: e.target.value.toUpperCase() }));
+                  }}
+                  placeholder="TC-NM-FER-5901737"
                   className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-mono text-[13px] text-on-surface focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
-                  Manufacturer Part / Model # (MPN)
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="font-body text-[12.5px] font-semibold text-on-surface">
+                    Manufacturer Part / Model # (MPN)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={generateMpn}
+                    className="inline-flex items-center gap-1 font-body text-[11.5px] font-semibold text-primary hover:underline"
+                  >
+                    <Wand2 className="h-3 w-3" />
+                    Auto-generate
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={form.mpn}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, mpn: e.target.value }))
-                  }
-                  placeholder={isMowerDept ? "e.g. ZT1-54" : "e.g. 918-04822B"}
+                  onChange={(e) => {
+                    const nextMpn = e.target.value.toUpperCase();
+                    setMpnManualOverride(true);
+                    setForm((p) => {
+                      const auto = computeAutoSkuAndMpn({
+                        nextMpn,
+                        nextBrandId: p.brandId,
+                        nextName: p.name,
+                      });
+                      return {
+                        ...p,
+                        mpn: nextMpn,
+                        sku: !skuManualOverride ? auto.sku : p.sku,
+                      };
+                    });
+                  }}
+                  placeholder={isMowerDept ? "e.g. ZT1-54 or 5901737" : "e.g. 918-04822B"}
                   className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-mono text-[13px] text-on-surface focus:border-primary focus:outline-none"
                 />
               </div>

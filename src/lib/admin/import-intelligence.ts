@@ -13,6 +13,8 @@ export {
   applySmartPriceAdjustment,
   extractEngineSpecifications,
   extractImagesFromClipboardHtml,
+  extractCleanOemMpn,
+  generateTurfcraftSku,
   type CatalogBrandLite,
   type JunkyardDonorDraft,
   type PriceRoundingMode,

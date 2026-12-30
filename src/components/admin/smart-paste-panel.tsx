@@ -22,6 +22,7 @@ import type { ProductCondition, ShippingClass } from "@/types/database";
 import {
   detectCompatibleModelSlugs,
   extractImagesFromClipboardHtml,
+  generateTurfcraftSku,
 } from "@/lib/admin/import-intelligence-shared";
 import { ModelCompatibilityPicker } from "./model-compatibility-picker";
 
@@ -838,10 +839,33 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                 />
               </label>
 
-              <label className="flex flex-col gap-1 sm:col-span-2">
-                <span className="font-body text-[11.5px] font-semibold uppercase text-on-surface-variant">
-                  SKU / MPN *
-                </span>
+              <div className="flex flex-col gap-1 sm:col-span-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-body text-[11.5px] font-semibold uppercase text-on-surface-variant">
+                    TurfCraft SKU *
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const gen = generateTurfcraftSku({
+                        department: currentDept,
+                        brandSlug: draft.brandSlug,
+                        mpn: draft.mpn,
+                        title: draft.name,
+                        randomSuffix: true,
+                      });
+                      setDraft({
+                        ...draft,
+                        sku: gen.sku,
+                        mpn: draft.mpn || gen.mpn,
+                      });
+                    }}
+                    className="inline-flex items-center gap-0.5 font-body text-[10.5px] font-semibold text-primary hover:underline"
+                  >
+                    <Wand2 className="h-2.5 w-2.5" />
+                    Gen
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={draft.sku}
@@ -849,12 +873,11 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                     setDraft({
                       ...draft,
                       sku: e.target.value.toUpperCase(),
-                      mpn: e.target.value.toUpperCase(),
                     })
                   }
-                  className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-mono text-[13px] text-on-surface focus:border-primary focus:bg-surface focus:outline-none"
+                  className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-mono text-[12.5px] text-on-surface focus:border-primary focus:bg-surface focus:outline-none"
                 />
-              </label>
+              </div>
 
               <label className="flex flex-col gap-1 sm:col-span-2">
                 <span className="font-body text-[11.5px] font-semibold uppercase text-on-surface-variant">
@@ -907,12 +930,23 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                 <select
                   value={currentDept}
                   onChange={(e) => {
+                    const nextDept = e.target.value as DepartmentKey;
                     const next = resolveCategoryForDepartment(
-                      e.target.value as DepartmentKey,
+                      nextDept,
                       draft.categorySlug,
                       categories
                     );
-                    setDraft({ ...draft, ...next });
+                    const gen = generateTurfcraftSku({
+                      department: nextDept,
+                      brandSlug: draft.brandSlug,
+                      mpn: draft.mpn,
+                      title: draft.name,
+                    });
+                    setDraft({
+                      ...draft,
+                      ...next,
+                      sku: draft.sku.startsWith("TC-") ? gen.sku : draft.sku,
+                    });
                   }}
                   className="rounded-lg border border-primary/40 bg-primary-container/25 px-2.5 py-2 font-body text-[12.5px] font-semibold text-primary"
                 >
@@ -948,10 +982,17 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                           specifications: specObj,
                         })
                       : [];
+                    const gen = generateTurfcraftSku({
+                      department: currentDept,
+                      brandSlug: nextBrand,
+                      mpn: draft.mpn,
+                      title: draft.name,
+                    });
                     setDraft({
                       ...draft,
                       brandSlug: nextBrand,
                       compatibleModelSlugs: nextModels,
+                      sku: draft.sku.startsWith("TC-") ? gen.sku : draft.sku,
                     });
                   }}
                   className="rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-2 font-body text-[12.5px] text-on-surface"

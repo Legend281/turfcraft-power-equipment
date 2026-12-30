@@ -3,7 +3,6 @@ import { slugify } from "@/lib/utils";
 import {
   applyDepartmentOverride,
   buildCleanShortDescription,
-  generateFallbackSku,
   inferCategoryAndShipping,
   matchBrandSlug,
   type CatalogBrandRef,
@@ -14,9 +13,11 @@ import {
 import {
   detectCompatibleModelSlugs,
   detectUsedConditionSignal,
+  extractCleanOemMpn,
   extractCrossReferenceMpns,
   extractEngineSpecifications,
   extractUsedYearAndHours,
+  generateTurfcraftSku,
 } from "@/lib/admin/import-intelligence";
 import type { ProductCondition } from "@/types/database";
 
@@ -939,14 +940,36 @@ export function parseRawPastedProductText(params: {
     autoCond
   );
 
-  const finalSku = (
-    detectedSku ||
-    generateFallbackSku(brandSlug, title, `${slugify(title)}-${Date.now()}`)
-  )
-    .toUpperCase()
-    .slice(0, 64);
+  const rawCleanMpn = extractCleanOemMpn({
+    rawMpn: detectedMpn,
+    rawSku: detectedSku,
+    title,
+  });
+  const skuDept =
+    categorySlug === "replacement-engines"
+      ? "engines"
+      : [
+            "zero-turn-riding",
+            "zero-turn-mowers",
+            "riding-mowers",
+            "walk-behind-mowers",
+            "used-equipment",
+            "lawn-mowers",
+          ].includes(categorySlug.toLowerCase())
+        ? condition === "new"
+          ? "new-mowers"
+          : "used-mowers"
+        : condition === "new"
+          ? "new-parts"
+          : "used-parts";
 
-  const finalMpn = (detectedMpn || finalSku).toUpperCase().slice(0, 64);
+  const { sku: finalSku, mpn: finalMpn } = generateTurfcraftSku({
+    department: skuDept,
+    brandSlug,
+    mpn: rawCleanMpn,
+    title,
+    seed: `${slugify(title)}-${rawCleanMpn}`,
+  });
   const enrichedSpecifications =
     categorySlug === "replacement-engines" || params.departmentTarget === "engines"
       ? extractEngineSpecifications(

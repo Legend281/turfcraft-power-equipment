@@ -1023,3 +1023,147 @@ export function extractImagesFromClipboardHtml(html: string): string[] {
   return out.slice(0, 6);
 }
 
+const BRAND_3_LETTER_CODES: Record<string, string> = {
+  "john-deere": "JDE",
+  "cub-cadet": "CUB",
+  "bad-boy-mowers": "BBM",
+  "dixie-chopper": "DXC",
+  "country-clipper": "CCL",
+  "troy-bilt": "TBT",
+  "yard-machines": "YMC",
+  "yard-man": "YMN",
+  "lawn-boy": "LBY",
+  yardmax: "YMX",
+  "kawasaki-engines": "KAW",
+  "kohler-engines": "KOH",
+  "briggs-stratton": "BNS",
+  vanguard: "VAN",
+  "honda-engines": "HON",
+  "kubota-engines": "KUB",
+  "yamaha-engines": "YAM",
+  "subaru-robin": "SUB",
+  "mtd-powermore": "MTD",
+};
+
+/**
+ * Cleans messy partner SKUs/MPNs (e.g. "FERRIS ISX™ 2200 ZERO TURN MOWERS-5902180"
+ * or "-5901893") into a crisp OEM part/model code (e.g. "5902180", "918-04822B").
+ */
+export function extractCleanOemMpn(input: {
+  rawSku?: string;
+  rawMpn?: string;
+  title?: string;
+}): string {
+  const candidates = [input.rawMpn ?? "", input.rawSku ?? ""];
+
+  for (const raw of candidates) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+
+    // Strip leading stray dashes/punctuation (e.g. "-5901893" -> "5901893")
+    const noLeadingDash = trimmed.replace(/^[\s\-–—#:]+/, "").trim();
+
+    // If it's already a clean compact alphanumeric/hyphen code (<= 24 chars, no spaces/TM symbols)
+    if (
+      noLeadingDash.length >= 3 &&
+      noLeadingDash.length <= 24 &&
+      /^[A-Za-z0-9][A-Za-z0-9._-]{2,23}$/.test(noLeadingDash) &&
+      !/^TC-[A-Z]{2}-/i.test(noLeadingDash)
+    ) {
+      return noLeadingDash.toUpperCase();
+    }
+
+    // Messy partner SKU containing spaces/TM symbols -> grab trailing code after last hyphen/space
+    // e.g. "FERRIS ISX™ 2200 ZERO TURN MOWERS-5902180" -> "5902180"
+    const tailMatch = noLeadingDash.match(
+      /(?:[-–—\s(])([A-Za-z]{0,4}\d[A-Za-z0-9.-]{2,18})\)?$/
+    );
+    if (tailMatch?.[1] && /\d/.test(tailMatch[1])) {
+      return tailMatch[1].toUpperCase();
+    }
+  }
+
+  // Fallback: inspect title for OEM code in parentheses or trailing hyphen (e.g. "(5901737)" or "- 5902106")
+  const title = (input.title ?? "").trim();
+  if (title) {
+    const parenMatch = title.match(/\(([A-Za-z]{0,4}\d[A-Za-z0-9.-]{2,18})\)/);
+    if (parenMatch?.[1] && !/^(19|20)\d{2}$/.test(parenMatch[1])) {
+      return parenMatch[1].toUpperCase();
+    }
+    const trailingDash = title.match(
+      /(?:[-–—|]\s*)([A-Za-z]{0,4}\d[A-Za-z0-9.-]{3,18})$/
+    );
+    if (trailingDash?.[1] && !/^(19|20)\d{2}$/.test(trailingDash[1])) {
+      return trailingDash[1].toUpperCase();
+    }
+  }
+
+  return "";
+}
+
+/**
+ * Generates a standardized, branded TurfCraft Store SKU:
+ *   TC-<DEPT>-<BRAND>-<CODE>
+ * Examples:
+ *   TC-NM-FER-5901737   (New Mower · Ferris · 5901737)
+ *   TC-EN-KAW-FX730V    (Engine · Kawasaki · FX730V)
+ *   TC-NP-CUB-91804822B (New Part · Cub Cadet · 918-04822B)
+ */
+export function generateTurfcraftSku(input: {
+  department: "new-mowers" | "used-mowers" | "new-parts" | "used-parts" | "engines";
+  brandSlug?: string;
+  brandName?: string;
+  mpn?: string;
+  title?: string;
+  seed?: string;
+  randomSuffix?: boolean;
+}): { sku: string; mpn: string } {
+  const deptPrefix =
+    input.department === "new-mowers"
+      ? "NM"
+      : input.department === "used-mowers"
+        ? "UM"
+        : input.department === "engines"
+          ? "EN"
+          : input.department === "used-parts"
+            ? "UP"
+            : "NP";
+
+  const normBrandSlug = (input.brandSlug ?? "").trim().toLowerCase();
+  const brandCode =
+    BRAND_3_LETTER_CODES[normBrandSlug] ??
+    (normBrandSlug || input.brandName || "OEM")
+      .replace(/[^A-Za-z0-9]/g, "")
+      .slice(0, 3)
+      .toUpperCase()
+      .padEnd(2, "X");
+
+  const cleanMpn = extractCleanOemMpn({
+    rawMpn: input.mpn,
+    title: input.title,
+  });
+
+  let codeSuffix = "";
+  if (cleanMpn) {
+    codeSuffix = cleanMpn.replace(/[^A-Za-z0-9]/g, "").slice(0, 14).toUpperCase();
+  }
+
+  if (codeSuffix.length < 3) {
+    if (input.randomSuffix) {
+      codeSuffix = String(Math.floor(1000 + Math.random() * 9000));
+    } else {
+      const seedStr = `${normBrandSlug}|${input.title ?? ""}|${input.seed ?? ""}`;
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
+      }
+      codeSuffix = String((hash % 9000) + 1000);
+    }
+  }
+
+  const sku = `TC-${deptPrefix}-${brandCode || "OEM"}-${codeSuffix}`.slice(0, 64);
+  const mpn = (cleanMpn || sku).slice(0, 64);
+  return { sku, mpn };
+}
+
+

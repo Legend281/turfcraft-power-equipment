@@ -9,9 +9,11 @@ import {
   applySmartPriceAdjustment,
   detectCompatibleModelSlugs,
   detectUsedConditionSignal,
+  extractCleanOemMpn,
   extractCrossReferenceMpns,
   extractEngineSpecifications,
   extractUsedYearAndHours,
+  generateTurfcraftSku,
   matchSmartBrandSlug,
   type PriceRoundingMode,
 } from "@/lib/admin/import-intelligence";
@@ -1020,13 +1022,35 @@ export async function extractProductFromUrl(
               options.priceRounding
             )
           : null;
-      const sku = (
-        shopify.sku ||
-        generateFallbackSku(brandSlug, shopify.name, parsedUrl.toString())
-      )
-        .toUpperCase()
-        .slice(0, 64);
-      const mpnValue = (shopify.mpn || sku).toUpperCase().slice(0, 64);
+      const rawCleanMpn = extractCleanOemMpn({
+        rawMpn: shopify.mpn,
+        rawSku: shopify.sku,
+        title: shopify.name,
+      });
+      const shopifyDept =
+        categorySlug === "replacement-engines"
+          ? "engines"
+          : [
+                "zero-turn-riding",
+                "zero-turn-mowers",
+                "riding-mowers",
+                "walk-behind-mowers",
+                "used-equipment",
+                "lawn-mowers",
+              ].includes(categorySlug.toLowerCase())
+            ? condition === "new"
+              ? "new-mowers"
+              : "used-mowers"
+            : condition === "new"
+              ? "new-parts"
+              : "used-parts";
+      const { sku, mpn: mpnValue } = generateTurfcraftSku({
+        department: shopifyDept,
+        brandSlug,
+        mpn: rawCleanMpn,
+        title: shopify.name,
+        seed: parsedUrl.toString(),
+      });
       const enrichedSpecs =
         categorySlug === "replacement-engines" || options.departmentTarget === "engines"
           ? extractEngineSpecifications(
@@ -1292,12 +1316,34 @@ export async function extractProductFromUrl(
       options.categories,
       autoCond
     );
-    const finalSku = (
-      sku ||
-      mpn ||
-      generateFallbackSku(brandSlug, name, parsedUrl.toString())
-    ).toUpperCase();
-    const finalMpn = (mpn || sku || finalSku).toUpperCase().slice(0, 64);
+    const rawCleanMpn = extractCleanOemMpn({
+      rawMpn: mpn,
+      rawSku: sku,
+      title: name,
+    });
+    const { sku: finalSku, mpn: finalMpn } = generateTurfcraftSku({
+      department:
+        categorySlug === "replacement-engines"
+          ? "engines"
+          : [
+                "zero-turn-riding",
+                "zero-turn-mowers",
+                "riding-mowers",
+                "walk-behind-mowers",
+                "used-equipment",
+                "lawn-mowers",
+              ].includes(categorySlug.toLowerCase())
+            ? condition === "new"
+              ? "new-mowers"
+              : "used-mowers"
+            : condition === "new"
+              ? "new-parts"
+              : "used-parts",
+      brandSlug,
+      mpn: rawCleanMpn,
+      title: name,
+      seed: parsedUrl.toString(),
+    });
     const adjustedPrice = applyPriceAdjustment(
       price,
       options.priceAdjustPercent,

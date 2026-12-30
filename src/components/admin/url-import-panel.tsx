@@ -26,6 +26,7 @@ import type { ProductCondition, ShippingClass } from "@/types/database";
 import {
   applySmartPriceAdjustment,
   detectCompatibleModelSlugs,
+  generateTurfcraftSku,
   type PriceRoundingMode,
 } from "@/lib/admin/import-intelligence-shared";
 import { ModelCompatibilityPicker } from "./model-compatibility-picker";
@@ -385,7 +386,18 @@ export function UrlImportPanel({
           d.categorySlug,
           categories
         );
-        return { ...d, ...next };
+        const regenerated = generateTurfcraftSku({
+          department: dept,
+          brandSlug: d.brandSlug,
+          mpn: d.mpn,
+          title: d.name,
+          seed: d.sourceUrl,
+        });
+        return {
+          ...d,
+          ...next,
+          sku: d.sku.startsWith("TC-") ? regenerated.sku : d.sku,
+        };
       })
     );
   }
@@ -399,7 +411,18 @@ export function UrlImportPanel({
           d.categorySlug,
           categories
         );
-        return { ...d, ...next };
+        const regenerated = generateTurfcraftSku({
+          department: dept,
+          brandSlug: d.brandSlug,
+          mpn: d.mpn,
+          title: d.name,
+          seed: d.sourceUrl,
+        });
+        return {
+          ...d,
+          ...next,
+          sku: d.sku.startsWith("TC-") ? regenerated.sku : d.sku,
+        };
       })
     );
   }
@@ -420,7 +443,20 @@ export function UrlImportPanel({
               specifications: d.specifications,
             })
           : [];
-        return { ...d, brandSlug: resolved, compatibleModelSlugs: nextModels };
+        const dept = inferItemDepartment(d.categorySlug, d.condition);
+        const regenerated = generateTurfcraftSku({
+          department: dept,
+          brandSlug: resolved,
+          mpn: d.mpn,
+          title: d.name,
+          seed: d.sourceUrl,
+        });
+        return {
+          ...d,
+          brandSlug: resolved,
+          compatibleModelSlugs: nextModels,
+          sku: d.sku.startsWith("TC-") ? regenerated.sku : d.sku,
+        };
       })
     );
   }
@@ -1453,22 +1489,43 @@ export function UrlImportPanel({
                           />
                         </label>
 
-                        <label className="flex flex-col gap-1 sm:col-span-3">
-                          <span className="font-body text-[11px] font-semibold uppercase text-on-surface-variant">
-                            SKU / MPN
-                          </span>
+                        <div className="flex flex-col gap-1 sm:col-span-3">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-body text-[11px] font-semibold uppercase text-on-surface-variant">
+                              TurfCraft SKU
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const gen = generateTurfcraftSku({
+                                  department: currentDept,
+                                  brandSlug: item.brandSlug,
+                                  mpn: item.mpn,
+                                  title: item.name,
+                                  randomSuffix: true,
+                                });
+                                updateDraft(item.id, {
+                                  sku: gen.sku,
+                                  mpn: item.mpn || gen.mpn,
+                                });
+                              }}
+                              className="inline-flex items-center gap-0.5 font-body text-[10.5px] font-semibold text-primary hover:underline"
+                            >
+                              <Wand2 className="h-2.5 w-2.5" />
+                              Auto-gen
+                            </button>
+                          </div>
                           <input
                             type="text"
                             value={item.sku}
                             onChange={(e) =>
                               updateDraft(item.id, {
                                 sku: e.target.value.toUpperCase(),
-                                mpn: e.target.value.toUpperCase(),
                               })
                             }
-                            className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-[12.5px] text-on-surface focus:border-primary focus:bg-surface focus:outline-none"
+                            className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-[12px] text-on-surface focus:border-primary focus:bg-surface focus:outline-none"
                           />
-                        </label>
+                        </div>
 
                         <label className="flex flex-col gap-1 sm:col-span-3">
                           <span className="font-body text-[11px] font-semibold uppercase text-on-surface-variant">
