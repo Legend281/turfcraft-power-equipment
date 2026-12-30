@@ -593,61 +593,88 @@ export function inferCategoryAndShipping(
   title: string,
   description: string,
   condition: ProductCondition,
-  categories: CatalogCategoryRef[]
+  categories: CatalogCategoryRef[],
+  priceDollars = 0
 ): { categorySlug: string; shippingClass: ShippingClass } {
   const titleLower = title.toLowerCase();
   const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
   const hasCat = (slug: string) => categories.some((c) => c.slug === slug);
 
-  // 1. Check TITLE first to know if this listing is a PART / ACCESSORY vs a COMPLETE MOWER vs a CRATE ENGINE.
-  //    Never let engine names ("Honda GXV390", "Kawasaki FX751V") or mower description specs
-  //    ("Hydro-Gear", "suspension seat", "3 blades") hijack a complete lawn mower!
-  const titleIsPartOrAccessory =
-    /\b(blade(?:s)?|spindle(?:s)?|belt(?:s)?|pulley(?:s)?|idler|filter(?:s)?|tune[- ]?up|spark\s+plug|carburetor|clutch|pto\s+clutch|transaxle|wheel\s+motor|drive\s+pump|tire(?:s)?|wheel(?:s)?|caster(?:s)?|rim(?:s)?|battery\s+pack|battery\s*(?:&|and)\s*charger|charger\s+kit|mulch(?:ing)?\s+kit|bagger(?:\s+kit)?|grass\s+catcher|deck\s+(?:kit|rebuild|shell|baffle|belt)|rebuild\s+kit|overhaul\s+kit|striping\s+kit|hitch\s+kit|starter\s+motor|recoil\s+starter|solenoid|ignition\s+coil|gasket(?:s)?|throttle\s+cable|control\s+cable|seat\s+(?:assembly|kit|cover)|muffler|oil\s+seal|air\s+cleaner|fuel\s+pump|fuel\s+cap|drive\s+shaft|discharge\s+chute|chute\s+blocker|maintenance\s+kit|service\s+kit|replacement\s+part|oem\s+part|parts?\s+kit|bare\s+tool\s+charger|o[- ]?ring|bearing(?:s)?|bushing(?:s)?|spring(?:s)?|switch|relay|harness|cover\s+for)\b/.test(
+  // 1. Distinguish "part/accessory FOR a mower" vs "complete mower machine".
+  //    CRITICAL: Words like "wheel" (rear-wheel drive), "battery & charger" (included with cordless mower),
+  //    "blade" (dual-blade mower), "spring" (coil-over spring suspension), or "electric start" appear in
+  //    COMPLETE MOWER titles — so NEVER let those turn a mower into a part!
+  const titleExplicitlyPartForMower =
+    /\b(for\s+(?:[a-z0-9-]+\s+){0,5}mower|fits\s+(?:[a-z0-9-]+\s+){0,5}mower|replaces\s+(?:oem|part)|replacement\s+(?:part|blade|belt|spindle|filter|tire|wheel|caster|clutch|pto|seat|starter|carburetor|deck|chute|cable|pulley|battery|charger)|oem\s+(?:part|blade|belt|spindle|filter|clutch|pulley|gasket|carburetor)|mulch(?:ing)?\s+kit|bagger(?:\s+kit)?|grass\s+catcher(?:\s+kit)?|deck\s+(?:rebuild|overhaul|belt|blade|spindle|baffle|shell|kit)|rebuild\s+kit|overhaul\s+kit|tune[- ]?up\s+kit|maintenance\s+kit|service\s+kit|striping\s+kit|hitch\s+kit|chute\s+blocker|mower\s+(?:blade|blades|belt|belts|spindle|spindles|cover|lift|jack|ramp|trailer|oil|tire|tires|wheel|wheels|caster|casters|seat|bag|chute|part|parts|battery|charger))\b/.test(
       titleLower
     );
 
-  const titleIsWalkBehindMower =
+  const titleWalkBehind =
     /\b(walk[- ]?behind|push\s+(?:lawn\s+)?mower|self[- ]?propelled(?:\s+lawn)?\s+mower|timemaster|turfmaster|turf\s+tracer|pro[- ]?walk|commercial\s+21|commercial\s+30|fw15|fw25|fw35|fw45|hydrocut|wide[- ]?area\s+mower|reel\s+mower)\b/.test(
       titleLower
     );
 
-  const titleIsRidingTractor =
+  const titleRidingTractor =
     /\b(riding\s+(?:lawn\s+)?(?:mower|tractor)|lawn\s+tractor|garden\s+tractor|select\s+series|enduro\s+series)\b/.test(
       titleLower
     );
 
-  const titleIsZeroTurnOrStandOn =
-    /\b(zero[- ]?turn|z[- ]?trak|lazer\s+z|timecutter|ultima\s+zt|isx\s*\d+|raptor|super\s+z|fas\s*trak|pro[- ]?turn|maverick|rebel|renegade|rogue|turf\s+tiger|cheetah|tiger\s+cat|v[- ]?ride|stand[- ]?on(?:\s+mower)?|stander|pro[- ]?stance|vantage|vertex|revolt|srs\s+z\d|z[- ]?force|pro\s+z\s+\d+|apex\s+\d+|ikon\s+\d+|zenith\s+\d+)\b/.test(
+  const titleFrontMountOrSpecialty =
+    /\b(front[- ]?mount(?:\s+mower)?|procut\s*s|out[- ]?front\s+mower|remote[- ]?control\s+mower|slope\s+mower|robotic\s+mower|flail\s+mower|brush\s+mower|finish\s+mower|frc7|talon\s+r\/c)\b/.test(
       titleLower
     );
 
-  const titleMentionsMowerUnit =
-    /\b(lawn\s+mower|commercial\s+mower|electric\s+mower|cordless\s+mower|gas\s+mower|battery\s+mower|brush\s+mower|flail\s+mower|finish\s+mower)\b/.test(
+  const titleZeroTurnOrStandOn =
+    /\b(zero[- ]?turn|z[- ]?trak|lazer\s+z|timecutter|ultima\s+zt|isx\s*\d+|is\s*\d{3,4}z?|raptor|super\s+z|fas\s*trak|pro[- ]?turn|maverick|rebel|renegade|rogue|turf\s+tiger|cheetah|tiger\s+cat|v[- ]?ride|stand[- ]?on(?:\s+(?:commercial\s+)?(?:lawn\s+)?mower)?|stander|pro[- ]?stance|vantage|vertex|revolt|srs\s*z?\d\w*|z[- ]?force|pro\s+z\s+\d+|apex\s+\d+|ikon\s+\d+|zenith\s+\d+|300r|300s|400s|500s)\b/.test(
       titleLower
-    ) ||
-    /\bmower\b/.test(titleLower);
+    );
 
-  // A complete mower wins BEFORE checking engine brand names inside its title (e.g. "Ferris FW15 ... Honda GXV390 ... Walk-Behind Mower")
+  const titleMentionsCompleteMower =
+    /\b(lawn\s+mower|commercial\s+(?:lawn\s+)?mower|electric\s+(?:lawn\s+)?mower|cordless\s+(?:lawn\s+)?mower|gas\s+(?:lawn\s+)?mower|battery\s+(?:lawn\s+)?mower|zero[- ]?turn\s+mower|walk[- ]?behind\s+mower|stand[- ]?on\s+mower|front[- ]?mount\s+mower|riding\s+mower|push\s+mower)\b/.test(
+      titleLower
+    );
+
+  const titleIsStandalonePartOnly =
+    !titleMentionsCompleteMower &&
+    !titleWalkBehind &&
+    !titleRidingTractor &&
+    !titleZeroTurnOrStandOn &&
+    !titleFrontMountOrSpecialty &&
+    /\b(blade(?:s)?|spindle(?:s)?|belt(?:s)?|pulley(?:s)?|idler|filter(?:s)?|tune[- ]?up|spark\s+plug|carburetor|clutch|pto|transaxle|wheel\s+motor|drive\s+pump|tire(?:s)?|caster(?:s)?|rim(?:s)?|battery\s+pack|charger|solenoid|ignition\s+coil|gasket(?:s)?|cable|muffler|seal|fuel\s+pump|starter\s+motor|recoil\s+starter|o[- ]?ring|bearing(?:s)?|bushing(?:s)?|switch|relay|harness)\b/.test(
+      titleLower
+    );
+
+  // Also treat explicit part phrases in title like "Exmark Lazer Z 60\" Deck Belt" as parts (unless high-ticket complete mower)
+  const titleEndsInPartNoun =
+    /\b(blade|blades|belt|belts|spindle|spindles|pulley|idler|filter|filters|carburetor|clutch|transaxle|wheel\s+motor|tire|tires|caster|seat\s+kit|seat\s+cover|mulch\s+kit|bagger|baffle|chute|kit|gasket|coil|starter|solenoid|muffler|cable|switch|harness|battery|charger)\s*(?:\([^)]*\))?$/i.test(
+      titleLower
+    );
+
+  const isPartByTitle =
+    titleExplicitlyPartForMower ||
+    titleIsStandalonePartOnly ||
+    (titleEndsInPartNoun && !(priceDollars >= 900 && titleMentionsCompleteMower));
+
   const isCompleteMower =
-    !titleIsPartOrAccessory &&
-    (titleIsWalkBehindMower ||
-      titleIsRidingTractor ||
-      titleIsZeroTurnOrStandOn ||
-      (titleMentionsMowerUnit &&
-        !/\b(for\s+.*mower|fits\s+.*mower|mower\s+(?:engine|motor|part|parts|blade|belt|deck|cover|lift|jack|ramp|trailer|oil))\b/.test(
-          titleLower
-        )));
+    !isPartByTitle &&
+    (titleWalkBehind ||
+      titleRidingTractor ||
+      titleFrontMountOrSpecialty ||
+      titleZeroTurnOrStandOn ||
+      titleMentionsCompleteMower);
 
   if (isCompleteMower) {
     if (condition !== "new" && hasCat("used-equipment")) {
       return { categorySlug: "used-equipment", shippingClass: "freight_ltl" };
     }
-    if (titleIsWalkBehindMower && hasCat("walk-behind-mowers")) {
+    if (titleWalkBehind && hasCat("walk-behind-mowers")) {
       return { categorySlug: "walk-behind-mowers", shippingClass: "freight_ltl" };
     }
-    if (titleIsRidingTractor && hasCat("riding-mowers")) {
+    if (titleRidingTractor && hasCat("riding-mowers")) {
       return { categorySlug: "riding-mowers", shippingClass: "freight_ltl" };
+    }
+    if (titleFrontMountOrSpecialty && hasCat("lawn-mowers")) {
+      return { categorySlug: "lawn-mowers", shippingClass: "freight_ltl" };
     }
     return {
       categorySlug: hasCat("zero-turn-mowers")
@@ -661,7 +688,7 @@ export function inferCategoryAndShipping(
 
   // 2. Crate / Replacement Engines (only when NOT a complete mower and NOT a small tune-up part)
   const isCrateEngine =
-    !titleIsPartOrAccessory &&
+    !isPartByTitle &&
     /\b(crate\s+engine|replacement\s+engine|vertical\s+shaft\s+engine|horizontal\s+shaft\s+engine|small\s+engine|short\s+block|long\s+block|repower\s+kit|diesel\s+engine|v-?twin\s+engine|engine\s+assembly|gas\s+engine|kawasaki\s+(?:fx|fs|fr|fj)\d+|kohler\s+(?:command\s+pro|confidant|courage|7000|kt\d+|ch\d+|cv\d+).*engine|vanguard.*engine|honda\s+(?:gx|gcv|gxv)\d+|predator\s+(?:212|301|420|670)|kubota\s+(?:d\d{3,4}|z\d{3})|yanmar.*engine|loncin.*engine|subaru\s*\/?\s*robin.*engine|tecumseh.*engine|onan.*engine)\b/.test(
       titleLower
     );
@@ -1000,7 +1027,8 @@ export async function extractProductFromUrl(
         shopify.name,
         shopify.description,
         autoCond,
-        options.categories
+        options.categories,
+        shopify.price
       );
       const { categorySlug, shippingClass, condition } =
         applyDepartmentOverride(
@@ -1308,7 +1336,8 @@ export async function extractProductFromUrl(
       name,
       structuredDesc || description,
       autoCond,
-      options.categories
+      options.categories,
+      price
     );
     const { categorySlug, shippingClass, condition } = applyDepartmentOverride(
       inferred,

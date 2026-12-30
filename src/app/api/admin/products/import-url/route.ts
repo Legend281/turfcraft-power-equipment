@@ -14,8 +14,11 @@ import {
 import { parseRawPastedProductText } from "@/lib/admin/raw-product-parser";
 import {
   detectCompatibleModelSlugs,
+  extractEngineSpecifications,
+  generateTurfcraftSku,
   syncProductCompatibilityRows,
 } from "@/lib/admin/import-intelligence";
+import { classifyProductsBatchWithGemini } from "@/lib/admin/gemini-import-ai";
 import { slugify } from "@/lib/utils";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 
@@ -191,6 +194,126 @@ async function runWithConcurrency<T, R>(
   return results;
 }
 
+const MOWER_CAT_SET = new Set([
+  "zero-turn-riding",
+  "zero-turn-mowers",
+  "riding-mowers",
+  "walk-behind-mowers",
+  "used-equipment",
+  "lawn-mowers",
+]);
+
+async function applyGeminiSmartClassification(params: {
+  drafts: ExtractedProductDraft[];
+  brands: Array<{ id: string; name: string; slug: string }>;
+  categories: Array<{ id: string; name: string; slug: string }>;
+  departmentTarget:
+    | "auto"
+    | "new-mowers"
+    | "used-mowers"
+    | "new-parts"
+    | "used-parts"
+    | "engines";
+  brandOverride?: string;
+  existingBySku: Map<string, { id: string; sku: string; name: string; slug: string }>;
+}) {
+  const { drafts, brands, categories, departmentTarget, brandOverride, existingBySku } =
+    params;
+
+  const okItems = drafts
+    .map((d, idx) => ({ d, idx }))
+    .filter(({ d }) => d.ok && d.name.trim().length >= 3);
+
+  if (okItems.length === 0) return;
+
+  const aiMap = await classifyProductsBatchWithGemini({
+    items: okItems.map(({ d, idx }) => ({
+      index: idx,
+      name: d.name,
+      priceDollars: d.priceDollars,
+      brandDetected: d.brandNameDetected,
+      shortDescription: d.shortDescription || d.description.slice(0, 220),
+      sku: d.sku,
+      mpn: d.mpn,
+    })),
+    brands,
+    categories,
+  });
+
+  if (aiMap.size === 0) return;
+
+  for (const { d, idx } of okItems) {
+    const ai = aiMap.get(idx);
+    if (!ai) continue;
+
+    // Respect explicit admin department override when not "auto",
+    // otherwise let Gemini set the exact department, category, condition, and shipping!
+    const effectiveDept =
+      departmentTarget === "auto" ? ai.department : departmentTarget;
+
+    if (departmentTarget === "auto") {
+      d.condition = ai.condition;
+      d.shippingClass = ai.shippingClass;
+      if (ai.categorySlug) d.categorySlug = ai.categorySlug;
+    } else if (
+      (departmentTarget === "new-mowers" || departmentTarget === "used-mowers") &&
+      ai.categorySlug &&
+      MOWER_CAT_SET.has(ai.categorySlug)
+    ) {
+      // Refine exact mower subcategory (e.g. walk-behind-mowers vs zero-turn-mowers vs lawn-mowers)
+      d.categorySlug =
+        departmentTarget === "used-mowers" &&
+        categories.some((c) => c.slug === "used-equipment")
+          ? "used-equipment"
+          : ai.categorySlug;
+    }
+
+    if ((!brandOverride || brandOverride === "auto") && ai.brandSlug) {
+      d.brandSlug = ai.brandSlug;
+    }
+
+    if (effectiveDept === "engines") {
+      d.specifications = extractEngineSpecifications(
+        `${d.name}\n${d.description}`,
+        d.specifications
+      );
+    }
+
+    // Re-match equipment models using Gemini's extracted model hints
+    const reDetectedModels = detectCompatibleModelSlugs({
+      brandSlug: d.brandSlug,
+      name: `${d.name} ${ai.modelHints.join(" ")}`,
+      mpn: d.mpn,
+      sku: d.sku,
+      description: d.description,
+      specifications: d.specifications,
+    });
+    if (reDetectedModels.length > 0) {
+      d.compatibleModelSlugs = Array.from(
+        new Set([...(d.compatibleModelSlugs ?? []), ...reDetectedModels])
+      ).slice(0, 30);
+    }
+
+    // Regenerate TurfCraft SKU cleanly to match the verified department + brand!
+    const regen = generateTurfcraftSku({
+      department: effectiveDept,
+      brandSlug: d.brandSlug,
+      mpn: d.mpn,
+      title: d.name,
+      seed: d.sourceUrl,
+    });
+    d.sku = regen.sku;
+    if (!d.mpn || d.mpn.startsWith("TC-")) {
+      d.mpn = regen.mpn;
+    }
+
+    const dup = existingBySku.get(d.sku.toUpperCase());
+    d.existingProduct = dup
+      ? { id: dup.id, name: dup.name, slug: dup.slug }
+      : null;
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { session, db } = await requireAdminApi("products.write");
@@ -288,6 +411,15 @@ export async function POST(request: NextRequest) {
         }
       );
 
+      // Run 1 fast batched Gemini AI classification pass across all ready items
+      await applyGeminiSmartClassification({
+        drafts,
+        brands,
+        categories,
+        departmentTarget: department,
+        existingBySku,
+      });
+
       const readyCount = drafts.filter((d) => d.ok).length;
       const blockedCount = drafts.filter((d) => !d.ok && d.blocked).length;
       const failedCount = drafts.filter((d) => !d.ok && !d.blocked).length;
@@ -346,9 +478,20 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      const dup = (existingRes.data ?? []).find(
-        (p) => p.sku.toUpperCase() === draft.sku.toUpperCase()
+      const existingBySku = new Map(
+        (existingRes.data ?? []).map((p) => [p.sku.toUpperCase(), p])
       );
+
+      await applyGeminiSmartClassification({
+        drafts: [draft],
+        brands: brandsRes.data ?? [],
+        categories: catsRes.data ?? [],
+        departmentTarget: d.department,
+        brandOverride: d.brandSlug,
+        existingBySku,
+      });
+
+      const dup = existingBySku.get(draft.sku.toUpperCase());
       draft.existingProduct = dup
         ? { id: dup.id, name: dup.name, slug: dup.slug }
         : null;
