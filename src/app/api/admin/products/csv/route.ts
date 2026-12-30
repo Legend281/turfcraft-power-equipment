@@ -44,6 +44,7 @@ const MOWER_CAT_SLUGS = new Set([
 
 function resolveDepartment(categorySlug: string | null, condition: string) {
   const s = (categorySlug ?? "").toLowerCase();
+  if (s === "replacement-engines") return "engines";
   const isMower =
     MOWER_CAT_SLUGS.has(s) || (s.includes("mower") && !s.includes("part"));
   if (isMower) return condition === "new" ? "new-mowers" : "used-mowers";
@@ -156,6 +157,7 @@ export async function GET(request: NextRequest) {
           "1",
           "20 HP V-twin residential zero-turn with 42-inch Accel Deep deck.",
           "/images/products/zero-turn-commercial.jpg",
+          "john-deere-z335e",
         ],
         [
           "TC-NP-CUB-5056",
@@ -173,6 +175,7 @@ export async function GET(request: NextRequest) {
           "6",
           "Factory balanced 3-blade high-lift mulching and bagging set for 54-inch decks.",
           "/images/products/deck-rebuild-kit.jpg",
+          "cub-cadet-xt2-lx54|cub-cadet-z2-54",
         ],
       ];
       const csv = `${CSV_HEADERS.join(",")}\n${sampleRows
@@ -188,19 +191,25 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const [productsRes, brandsRes, catsRes, invRes, imgsRes] = await Promise.all([
-      db.from("products").select("*").order("created_at", { ascending: false }),
-      db.from("brands").select("id, slug"),
-      db.from("categories").select("id, slug"),
-      db
-        .from("inventory")
-        .select("product_id, quantity_on_hand, reorder_point"),
-      db
-        .from("product_images")
-        .select("product_id, url, is_primary, sort_order")
-        .order("is_primary", { ascending: false })
-        .order("sort_order", { ascending: true }),
-    ]);
+    const [productsRes, brandsRes, catsRes, invRes, imgsRes, compatRes, eqP1, eqP2] =
+      await Promise.all([
+        db.from("products").select("*").order("created_at", { ascending: false }),
+        db.from("brands").select("id, slug"),
+        db.from("categories").select("id, slug"),
+        db
+          .from("inventory")
+          .select("product_id, quantity_on_hand, reorder_point"),
+        db
+          .from("product_images")
+          .select("product_id, url, is_primary, sort_order")
+          .order("is_primary", { ascending: false })
+          .order("sort_order", { ascending: true }),
+        db
+          .from("product_compatibility")
+          .select("product_id, equipment_model_id"),
+        db.from("equipment_models").select("id, slug").range(0, 999),
+        db.from("equipment_models").select("id, slug").range(1000, 1999),
+      ]);
 
     const brandSlugById = new Map(
       (brandsRes.data ?? []).map((b) => [b.id, b.slug])
@@ -212,6 +221,17 @@ export async function GET(request: NextRequest) {
     const imgById = new Map<string, string>();
     for (const img of imgsRes.data ?? []) {
       if (!imgById.has(img.product_id)) imgById.set(img.product_id, img.url);
+    }
+    const modelSlugById = new Map(
+      [...(eqP1.data ?? []), ...(eqP2.data ?? [])].map((m) => [m.id, m.slug])
+    );
+    const compatSlugsByProduct = new Map<string, string[]>();
+    for (const c of compatRes.data ?? []) {
+      const mSlug = modelSlugById.get(c.equipment_model_id);
+      if (!mSlug) continue;
+      const arr = compatSlugsByProduct.get(c.product_id) ?? [];
+      arr.push(mSlug);
+      compatSlugsByProduct.set(c.product_id, arr);
     }
 
     const lines = [CSV_HEADERS.join(",")];
@@ -241,6 +261,7 @@ export async function GET(request: NextRequest) {
         inv?.reorder_point ?? 5,
         p.short_description ?? "",
         imgById.get(p.id) ?? "",
+        (compatSlugsByProduct.get(p.id) ?? []).join("|"),
       ];
       lines.push(row.map(escapeCsvCell).join(","));
     }
@@ -324,6 +345,7 @@ export async function POST(request: NextRequest) {
       categoryName: string | null;
       priceDollars: number | null;
       quantityOnHand: number | null;
+      matchedModelsCount?: number;
       action: "create" | "update" | "error";
       valid: boolean;
       errors: string[];
@@ -500,6 +522,25 @@ export async function POST(request: NextRequest) {
         return;
       }
 
+      const explicitModels = d.compatible_models
+        ? d.compatible_models
+            .split(/[|,;]+/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
+      const detectedModels =
+        explicitModels.length > 0
+          ? explicitModels
+          : brandMatch?.slug
+            ? detectCompatibleModelSlugs({
+                brandSlug: brandMatch.slug,
+                name: d.name,
+                mpn: d.mpn ?? upperSku,
+                sku: upperSku,
+                description: d.short_description ?? "",
+              })
+            : [];
+
       results.push({
         rowNumber,
         sku: upperSku,
@@ -508,6 +549,7 @@ export async function POST(request: NextRequest) {
         categoryName: catMatch?.name ?? null,
         priceDollars: d.price_dollars,
         quantityOnHand: d.quantity_on_hand,
+        matchedModelsCount: detectedModels.length,
         action: existing ? "update" : "create",
         valid: true,
         errors: [],

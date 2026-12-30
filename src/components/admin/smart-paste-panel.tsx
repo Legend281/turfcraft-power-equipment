@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, type ClipboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,11 +13,16 @@ import {
   Plus,
   RefreshCw,
   Sparkles,
+  Star,
   Trash2,
+  Wand2,
   X,
 } from "lucide-react";
 import type { ProductCondition, ShippingClass } from "@/types/database";
-import { detectCompatibleModelSlugs } from "@/lib/admin/import-intelligence-shared";
+import {
+  detectCompatibleModelSlugs,
+  extractImagesFromClipboardHtml,
+} from "@/lib/admin/import-intelligence-shared";
 import { ModelCompatibilityPicker } from "./model-compatibility-picker";
 
 type DepartmentKey =
@@ -49,6 +54,7 @@ interface SmartPasteDraft {
   usedYear: number | null;
   usedHours: number | null;
   existingProduct: { id: string; name: string; slug: string } | null;
+  aiEnhanced?: boolean;
 }
 
 interface SmartPastePanelProps {
@@ -154,6 +160,10 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
   const [defaultStock, setDefaultStock] = useState("5");
 
   const [analyzing, setAnalyzing] = useState(false);
+  const [aiEnhancing, setAiEnhancing] = useState(false);
+  const [clipboardPhotoNotice, setClipboardPhotoNotice] = useState<string | null>(
+    null
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<SmartPasteDraft | null>(null);
@@ -163,9 +173,7 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
     mirroredImageCount: number;
   } | null>(null);
 
-  async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = "";
+  async function uploadSelectedFiles(files: File[]) {
     if (files.length === 0) return;
 
     setUploadingPhoto(true);
@@ -205,6 +213,128 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
       setError("Network error while uploading image.");
     } finally {
       setUploadingPhoto(false);
+    }
+  }
+
+  async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    await uploadSelectedFiles(files);
+  }
+
+  async function handleRichPaste(e: ClipboardEvent<HTMLElement>) {
+    // 1. Check if user pasted a direct screenshot / image file via Ctrl+V
+    const imageFiles: File[] = [];
+    for (const item of Array.from(e.clipboardData?.items ?? [])) {
+      if (item.type.startsWith("image/")) {
+        const f = item.getAsFile();
+        if (f) imageFiles.push(f);
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      await uploadSelectedFiles(imageFiles);
+      setClipboardPhotoNotice(
+        `Uploaded ${imageFiles.length} pasted screenshot${
+          imageFiles.length === 1 ? "" : "s"
+        } straight from clipboard!`
+      );
+      return;
+    }
+
+    // 2. Check copied webpage HTML for hidden product photos!
+    const html = e.clipboardData?.getData("text/html") ?? "";
+    if (html) {
+      const foundImgs = extractImagesFromClipboardHtml(html);
+      if (foundImgs.length > 0) {
+        const existing = imageUrlInput
+          .split(/[\s,]+/)
+          .map((u) => u.trim())
+          .filter((u) => /^https?:\/\//i.test(u));
+        const merged = Array.from(new Set([...existing, ...foundImgs])).slice(
+          0,
+          6
+        );
+        setImageUrlInput(merged.join(", "));
+        setClipboardPhotoNotice(
+          `Auto-captured ${foundImgs.length} product photo${
+            foundImgs.length === 1 ? "" : "s"
+          } from the copied webpage!`
+        );
+      }
+    }
+  }
+
+  async function handleAiEnhanceDraft() {
+    if (!draft) return;
+    setError(null);
+    setAiEnhancing(true);
+    try {
+      const specObj: Record<string, string> = {};
+      for (const r of draft.specRows) {
+        if (r.key.trim() && r.value.trim()) {
+          specObj[r.key.trim()] = r.value.trim();
+        }
+      }
+
+      const res = await fetch("/api/admin/products/ai-enhance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "product",
+          items: [
+            {
+              name: draft.name,
+              brandSlug: draft.brandSlug,
+              department: inferDepartment(draft.categorySlug, draft.condition),
+              condition: draft.condition,
+              sku: draft.sku,
+              mpn: draft.mpn,
+              priceDollars: draft.priceDollars,
+              description: draft.description || rawText,
+              specifications: specObj,
+              compatibleModelSlugs: draft.compatibleModelSlugs,
+            },
+          ],
+        }),
+      });
+
+      const json = await res.json();
+      const enhanced = json.items?.[0];
+      if (!res.ok || !enhanced) {
+        setError(json.error ?? "AI SEO Enhance failed.");
+        return;
+      }
+
+      const nextSpecs = Object.entries(
+        (enhanced.specifications ?? {}) as Record<string, string>
+      ).map(([key, value]) => ({ key, value }));
+
+      setDraft({
+        ...draft,
+        name: enhanced.name || draft.name,
+        brandSlug: enhanced.brandSlug || draft.brandSlug,
+        shortDescription: enhanced.shortDescription || draft.shortDescription,
+        description: enhanced.description || draft.description,
+        specRows: nextSpecs.length > 0 ? nextSpecs : draft.specRows,
+        crossReferenceMpns:
+          Array.isArray(enhanced.crossReferenceMpns) &&
+          enhanced.crossReferenceMpns.length > 0
+            ? enhanced.crossReferenceMpns
+            : draft.crossReferenceMpns,
+        compatibleModelSlugs:
+          Array.isArray(enhanced.compatibleModelSlugs) &&
+          enhanced.compatibleModelSlugs.length > 0
+            ? enhanced.compatibleModelSlugs
+            : draft.compatibleModelSlugs,
+        usedYear: enhanced.usedYear ?? draft.usedYear,
+        usedHours: enhanced.usedHours ?? draft.usedHours,
+        aiEnhanced: true,
+      });
+    } catch {
+      setError("Network error while running AI SEO Enhance.");
+    } finally {
+      setAiEnhancing(false);
     }
   }
 
@@ -445,12 +575,13 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
         <div className="flex flex-col gap-4 p-5">
           <label className="flex flex-col gap-1.5">
             <span className="font-body text-[12.5px] font-semibold text-on-surface">
-              Raw Product Text (Ctrl+A / Ctrl+C from partner page)
+              Raw Product Text (Ctrl+A / Ctrl+C from partner page — Ctrl+V also auto-captures photos &amp; screenshots!)
             </span>
             <textarea
               rows={8}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
+              onPaste={handleRichPaste}
               disabled={analyzing || saving}
               placeholder={
                 'Paste everything here — e.g.\nHustler Super Z HyperDrive 60" (943977)\n$18,799.00  Was $21,460.00\nKey Features\n• 16 mph Top Speed – Exceptional productivity...\nSpecifications\nEngine: Kawasaki FX1000 EFI\nCutting Width: 60" Side Discharge...'
@@ -458,6 +589,11 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
               className="w-full rounded-lg border border-outline-variant bg-surface-container-low p-3.5 font-body text-[13px] leading-relaxed text-on-surface placeholder:text-on-surface-variant/55 focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/15"
             />
           </label>
+          {clipboardPhotoNotice && (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-body text-[12px] font-semibold text-emerald-800">
+              ✓ {clipboardPhotoNotice}
+            </p>
+          )}
 
           {/* Photos Upload OR Paste Image URLs */}
           <div className="grid grid-cols-1 gap-3 rounded-lg border border-outline-variant/80 bg-surface-container-low/50 p-3.5 lg:grid-cols-12">
@@ -641,23 +777,50 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
               <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
                 {draft.specRows.length} specs extracted
               </span>
+              {draft.aiEnhanced && (
+                <span className="rounded bg-charcoal px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-accent">
+                  AI SEO Enhanced
+                </span>
+              )}
             </div>
 
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleSaveDraft}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 font-body text-[13.5px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] hover:bg-secondary active:scale-[0.97] disabled:opacity-50"
-            >
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              <span>
-                {saving ? "Saving to Catalog..." : "Import Product to Catalog"}
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={aiEnhancing || saving}
+                onClick={handleAiEnhanceDraft}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-charcoal px-4 py-2.5 font-body text-[13px] font-semibold text-accent shadow-xs hover:bg-primary hover:text-white disabled:opacity-50"
+              >
+                {aiEnhancing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Wand2 className="h-4 w-4" />
+                )}
+                <span>
+                  {aiEnhancing
+                    ? "Rewriting with AI..."
+                    : draft.aiEnhanced
+                      ? "Re-run AI SEO"
+                      : "AI Enhance & SEO Rewrite"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={saving || aiEnhancing}
+                onClick={handleSaveDraft}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 font-body text-[13.5px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] hover:bg-secondary active:scale-[0.97] disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
+                <span>
+                  {saving ? "Saving to Catalog..." : "Import Product to Catalog"}
+                </span>
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-col gap-5 p-5">
@@ -1050,10 +1213,13 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
             </div>
 
             {/* Photos Preview & Direct Upload */}
-            <div className="flex flex-col gap-2 border-t border-outline-variant/80 pt-4">
+            <div
+              onPaste={handleRichPaste}
+              className="flex flex-col gap-2 border-t border-outline-variant/80 pt-4"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-body text-[12px] font-semibold uppercase text-on-surface-variant">
-                  Product Photos ({draft.imageUrls.length})
+                  Product Photos ({draft.imageUrls.length} · click ★ to set Cover · Ctrl+V pastes screenshots)
                 </span>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3 py-1.5 font-body text-[12px] font-semibold text-primary hover:border-primary">
                   {uploadingPhoto ? (
@@ -1077,7 +1243,11 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                   {draft.imageUrls.map((url, idx) => (
                     <div
                       key={`${url}-${idx}`}
-                      className="relative h-20 w-20 overflow-hidden rounded-lg border border-outline-variant bg-surface"
+                      className={`relative h-20 w-20 overflow-hidden rounded-lg border bg-surface ${
+                        idx === 0
+                          ? "border-primary ring-2 ring-primary/25"
+                          : "border-outline-variant"
+                      }`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -1085,6 +1255,30 @@ export function SmartPastePanel({ brands, categories }: SmartPastePanelProps) {
                         alt=""
                         className="h-full w-full object-cover"
                       />
+                      {idx === 0 ? (
+                        <span className="absolute bottom-1 left-1 rounded bg-primary px-1 py-0.5 font-mono text-[9px] font-bold uppercase text-white">
+                          Cover
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const chosen = draft.imageUrls[idx];
+                            if (!chosen) return;
+                            setDraft({
+                              ...draft,
+                              imageUrls: [
+                                chosen,
+                                ...draft.imageUrls.filter((_, i) => i !== idx),
+                              ],
+                            });
+                          }}
+                          title="Set as Main Cover Photo"
+                          className="absolute bottom-1 left-1 flex h-5 w-5 items-center justify-center rounded-full bg-charcoal/85 text-accent hover:bg-primary hover:text-white"
+                        >
+                          <Star className="h-3 w-3" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() =>

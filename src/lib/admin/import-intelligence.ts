@@ -10,8 +10,12 @@ export {
   extractUsedYearAndHours,
   detectUsedConditionSignal,
   parseJunkyardDonorFromText,
+  applySmartPriceAdjustment,
+  extractEngineSpecifications,
+  extractImagesFromClipboardHtml,
   type CatalogBrandLite,
   type JunkyardDonorDraft,
+  type PriceRoundingMode,
   type SharedImportDepartmentTarget,
 } from "@/lib/admin/import-intelligence-shared";
 

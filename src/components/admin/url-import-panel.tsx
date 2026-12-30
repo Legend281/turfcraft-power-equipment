@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ChangeEvent, type ClipboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,16 +10,24 @@ import {
   ChevronDown,
   ExternalLink,
   ImageIcon,
+  ImagePlus,
   Link2,
   Loader2,
   Package,
   RefreshCw,
+  Search,
   ShieldAlert,
   Sparkles,
+  Star,
+  Wand2,
   X,
 } from "lucide-react";
 import type { ProductCondition, ShippingClass } from "@/types/database";
-import { detectCompatibleModelSlugs } from "@/lib/admin/import-intelligence-shared";
+import {
+  applySmartPriceAdjustment,
+  detectCompatibleModelSlugs,
+  type PriceRoundingMode,
+} from "@/lib/admin/import-intelligence-shared";
 import { ModelCompatibilityPicker } from "./model-compatibility-picker";
 
 interface ExtractedDraftItem {
@@ -52,6 +60,7 @@ interface ExtractedDraftItem {
   usedYear?: number | null;
   usedHours?: number | null;
   existingProduct?: { id: string; name: string; slug: string } | null;
+  aiEnhanced?: boolean;
 }
 
 type DepartmentKey =
@@ -176,12 +185,25 @@ function extractUrlsFromText(input: string): string[] {
   return Array.from(new Set(cleaned));
 }
 
+function getDraftWarnings(item: ExtractedDraftItem): string[] {
+  if (!item.ok) return [];
+  const warnings: string[] = [];
+  if (!item.priceDollars || item.priceDollars <= 0) warnings.push("$0 Price");
+  if (item.imageUrls.length === 0) warnings.push("No Photo");
+  if (!item.brandSlug) warnings.push("No Brand");
+  return warnings;
+}
+
 export function UrlImportPanel({
   brands,
   categories,
   onSwitchToSmartPaste,
 }: UrlImportPanelProps) {
   const router = useRouter();
+  const [collectionUrl, setCollectionUrl] = useState("");
+  const [scanningCollection, setScanningCollection] = useState(false);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
+
   const [urlText, setUrlText] = useState("");
   const [defaultDepartment, setDefaultDepartment] =
     useState<DefaultDepartmentChoice>("auto");
@@ -190,17 +212,23 @@ export function UrlImportPanel({
     "draft"
   );
   const [priceAdjustPercent, setPriceAdjustPercent] = useState<string>("0");
+  const [priceRounding, setPriceRounding] = useState<PriceRoundingMode>("exact");
   const [defaultStock, setDefaultStock] = useState<string>("5");
   const [mirrorImages, setMirrorImages] = useState(true);
 
   const [fetching, setFetching] = useState(false);
   const [committing, setCommitting] = useState(false);
+  const [aiBusyIds, setAiBusyIds] = useState<Set<string>>(new Set());
+  const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
+  const [extraImageInputs, setExtraImageInputs] = useState<Record<string, string>>({});
+  const [bulkPricePct, setBulkPricePct] = useState<string>("0");
+  const [bulkStockInput, setBulkStockInput] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<ExtractedDraftItem[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [filterMode, setFilterMode] = useState<"all" | "ready" | "issues">(
-    "all"
-  );
+  const [filterMode, setFilterMode] = useState<
+    "all" | "ready" | "attention" | "issues"
+  >("all");
   const [commitResult, setCommitResult] = useState<{
     createdCount: number;
     updatedCount: number;
@@ -212,6 +240,10 @@ export function UrlImportPanel({
   const overLimit = parsedUrls.length > 50;
 
   const readyDrafts = useMemo(() => drafts.filter((d) => d.ok), [drafts]);
+  const attentionDrafts = useMemo(
+    () => drafts.filter((d) => d.ok && getDraftWarnings(d).length > 0),
+    [drafts]
+  );
   const issueDrafts = useMemo(() => drafts.filter((d) => !d.ok), [drafts]);
   const selectedDrafts = useMemo(
     () => drafts.filter((d) => d.ok && d.selected),
@@ -220,12 +252,57 @@ export function UrlImportPanel({
 
   const visibleDrafts = useMemo(() => {
     if (filterMode === "ready") return readyDrafts;
+    if (filterMode === "attention") return attentionDrafts;
     if (filterMode === "issues") return issueDrafts;
     return drafts;
-  }, [drafts, readyDrafts, issueDrafts, filterMode]);
+  }, [drafts, readyDrafts, attentionDrafts, issueDrafts, filterMode]);
+
+  async function handleScanCollection() {
+    setError(null);
+    setScanNotice(null);
+    if (!collectionUrl.trim().startsWith("http")) {
+      setError("Paste a valid category or collection page URL starting with https://.");
+      return;
+    }
+
+    setScanningCollection(true);
+    try {
+      const res = await fetch("/api/admin/products/import-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "scan-collection",
+          collectionUrl: collectionUrl.trim(),
+          limit: 50,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !Array.isArray(json.urls) || json.urls.length === 0) {
+        setError(
+          json.error ?? "No product links found on that collection page."
+        );
+        return;
+      }
+
+      const existing = extractUrlsFromText(urlText);
+      const merged = Array.from(new Set([...existing, ...json.urls])).slice(0, 50);
+      setUrlText(merged.join("\n"));
+      setScanNotice(
+        `Discovered ${json.urls.length} product link${
+          json.urls.length === 1 ? "" : "s"
+        } from ${json.sourceHost} — click Fetch & Preview below!`
+      );
+      setCollectionUrl("");
+    } catch {
+      setError("Network error while scanning collection page.");
+    } finally {
+      setScanningCollection(false);
+    }
+  }
 
   async function handleFetchPreview() {
     setError(null);
+    setScanNotice(null);
     setCommitResult(null);
     if (parsedUrls.length === 0) {
       setError(
@@ -256,6 +333,7 @@ export function UrlImportPanel({
             condition: inferredCondition,
             status: defaultStatus,
             priceAdjustPercent: pct,
+            priceRounding,
             defaultStock: stock,
           },
         }),
@@ -345,6 +423,210 @@ export function UrlImportPanel({
         return { ...d, brandSlug: resolved, compatibleModelSlugs: nextModels };
       })
     );
+  }
+
+  function applyStatusToAllSelected(status: "draft" | "published") {
+    setDrafts((prev) =>
+      prev.map((d) => (d.ok && d.selected ? { ...d, status } : d))
+    );
+  }
+
+  function applyBulkPriceToSelected() {
+    const pct = Number(bulkPricePct) || 0;
+    setDrafts((prev) =>
+      prev.map((d) => {
+        if (!d.ok || !d.selected || d.priceDollars <= 0) return d;
+        return {
+          ...d,
+          priceDollars: applySmartPriceAdjustment(
+            d.priceDollars,
+            pct,
+            priceRounding
+          ),
+        };
+      })
+    );
+  }
+
+  function applyBulkStockToSelected() {
+    if (bulkStockInput.trim() === "") return;
+    const qty = Math.max(0, Math.round(Number(bulkStockInput) || 0));
+    setDrafts((prev) =>
+      prev.map((d) =>
+        d.ok && d.selected ? { ...d, quantityOnHand: qty } : d
+      )
+    );
+    setBulkStockInput("");
+  }
+
+  async function uploadFilesForDraft(draftId: string, files: File[]) {
+    if (files.length === 0) return;
+    setUploadingItemId(draftId);
+    setError(null);
+    try {
+      const uploaded: string[] = [];
+      for (const file of files.slice(0, 4)) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("folder", "products");
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          body: fd,
+        });
+        const json = await res.json();
+        if (res.ok && json.url) {
+          uploaded.push(json.url);
+        } else {
+          setError(json.error ?? `Failed to upload ${file.name}.`);
+        }
+      }
+      if (uploaded.length > 0) {
+        setDrafts((prev) =>
+          prev.map((d) =>
+            d.id === draftId
+              ? {
+                  ...d,
+                  imageUrls: [...d.imageUrls, ...uploaded].slice(0, 6),
+                }
+              : d
+          )
+        );
+      }
+    } catch {
+      setError("Network error while uploading photo.");
+    } finally {
+      setUploadingItemId(null);
+    }
+  }
+
+  async function handleDraftPhotoUpload(
+    draftId: string,
+    e: ChangeEvent<HTMLInputElement>
+  ) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    await uploadFilesForDraft(draftId, files);
+  }
+
+  async function handleDraftPasteImage(
+    draftId: string,
+    e: ClipboardEvent<HTMLElement>
+  ) {
+    const files: File[] = [];
+    for (const item of Array.from(e.clipboardData?.items ?? [])) {
+      if (item.type.startsWith("image/")) {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length > 0) {
+      e.preventDefault();
+      await uploadFilesForDraft(draftId, files);
+    }
+  }
+
+  function promoteCoverPhoto(draftId: string, idx: number) {
+    if (idx <= 0) return;
+    setDrafts((prev) =>
+      prev.map((d) => {
+        if (d.id !== draftId) return d;
+        const chosen = d.imageUrls[idx];
+        if (!chosen) return d;
+        const rest = d.imageUrls.filter((_, i) => i !== idx);
+        return { ...d, imageUrls: [chosen, ...rest] };
+      })
+    );
+  }
+
+  async function handleAiEnhance(targetItems: ExtractedDraftItem[]) {
+    const batch = targetItems.filter((d) => d.ok).slice(0, 15);
+    if (batch.length === 0) return;
+    setError(null);
+    setAiBusyIds((prev) => {
+      const next = new Set(prev);
+      for (const b of batch) next.add(b.id);
+      return next;
+    });
+
+    try {
+      const res = await fetch("/api/admin/products/ai-enhance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "product",
+          items: batch.map((d) => ({
+            id: d.id,
+            name: d.name,
+            brandSlug: d.brandSlug,
+            department: inferItemDepartment(d.categorySlug, d.condition),
+            condition: d.condition,
+            sku: d.sku,
+            mpn: d.mpn,
+            priceDollars: d.priceDollars,
+            description: d.description || d.shortDescription,
+            specifications: d.specifications,
+            compatibleModelSlugs: d.compatibleModelSlugs ?? [],
+          })),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !Array.isArray(json.items)) {
+        setError(json.error ?? "AI SEO Enhance failed.");
+        return;
+      }
+
+      const byId = new Map<
+        string,
+        {
+          name: string;
+          brandSlug: string;
+          shortDescription: string;
+          description: string;
+          specifications: Record<string, string>;
+          crossReferenceMpns: string[];
+          compatibleModelSlugs: string[];
+          usedYear: number | null;
+          usedHours: number | null;
+        }
+      >();
+      for (const r of json.items) {
+        if (r.id) byId.set(r.id, r);
+      }
+
+      setDrafts((prev) =>
+        prev.map((d) => {
+          const hit = byId.get(d.id);
+          if (!hit) return d;
+          return {
+            ...d,
+            name: hit.name || d.name,
+            brandSlug: hit.brandSlug || d.brandSlug,
+            shortDescription: hit.shortDescription || d.shortDescription,
+            description: hit.description || d.description,
+            specifications: hit.specifications ?? d.specifications,
+            crossReferenceMpns:
+              hit.crossReferenceMpns.length > 0
+                ? hit.crossReferenceMpns
+                : d.crossReferenceMpns,
+            compatibleModelSlugs:
+              hit.compatibleModelSlugs.length > 0
+                ? hit.compatibleModelSlugs
+                : d.compatibleModelSlugs,
+            usedYear: hit.usedYear ?? d.usedYear,
+            usedHours: hit.usedHours ?? d.usedHours,
+            aiEnhanced: true,
+          };
+        })
+      );
+    } catch {
+      setError("Network error while running AI SEO Enhance.");
+    } finally {
+      setAiBusyIds((prev) => {
+        const next = new Set(prev);
+        for (const b of batch) next.delete(b.id);
+        return next;
+      });
+    }
   }
 
   async function handleCommitImport() {
@@ -456,6 +738,47 @@ export function UrlImportPanel({
         </div>
 
         <div className="flex flex-col gap-4 p-5">
+          {/* 1-Click Category / Collection Scanner */}
+          <div className="rounded-lg border border-primary/25 bg-primary-container/25 p-3.5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <span className="font-body text-[12px] font-semibold text-primary">
+                  Scan an Entire Category / Collection Page (1 Click → Up to 50 Links)
+                </span>
+                <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="url"
+                    value={collectionUrl}
+                    onChange={(e) => setCollectionUrl(e.target.value)}
+                    disabled={scanningCollection || fetching}
+                    placeholder="https://partner-site.com/collections/zero-turn-mowers"
+                    className="flex-1 rounded-lg border border-outline-variant bg-surface px-3 py-2 font-mono text-[12.5px] text-on-surface focus:border-primary focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={scanningCollection || fetching || !collectionUrl.trim()}
+                    onClick={handleScanCollection}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-charcoal px-4 py-2 font-body text-[12.5px] font-semibold text-accent hover:bg-primary hover:text-white disabled:opacity-50"
+                  >
+                    {scanningCollection ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Search className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {scanningCollection ? "Scanning Page..." : "Scan Product Links"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            {scanNotice && (
+              <p className="mt-2 font-body text-[12px] font-medium text-emerald-800">
+                ✓ {scanNotice}
+              </p>
+            )}
+          </div>
+
           <label className="flex flex-col gap-1.5">
             <span className="font-body text-[12.5px] font-semibold text-on-surface">
               Product Links (one URL per line — you can mix different partner sites)
@@ -479,7 +802,7 @@ export function UrlImportPanel({
           )}
 
           {/* Defaults Grid */}
-          <div className="grid grid-cols-1 gap-3 border-t border-outline-variant/70 pt-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 border-t border-outline-variant/70 pt-4 sm:grid-cols-2 lg:grid-cols-6">
             <label className="flex flex-col gap-1">
               <span className="font-body text-[12px] font-semibold text-on-surface-variant">
                 Target Storefront Page
@@ -552,6 +875,25 @@ export function UrlImportPanel({
                   %
                 </span>
               </div>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-body text-[12px] font-semibold text-on-surface-variant">
+                Price Rounding
+              </span>
+              <select
+                value={priceRounding}
+                onChange={(e) =>
+                  setPriceRounding(e.target.value as PriceRoundingMode)
+                }
+                className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-[13px] text-on-surface"
+              >
+                <option value="exact">Keep Exact</option>
+                <option value="99">End in .99</option>
+                <option value="95">End in .95</option>
+                <option value="nearest5">Nearest $5</option>
+                <option value="nearest10">Nearest $10</option>
+              </select>
             </label>
 
             <label className="flex flex-col gap-1">
@@ -712,6 +1054,19 @@ export function UrlImportPanel({
                 >
                   Ready ({readyDrafts.length})
                 </button>
+                {attentionDrafts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterMode("attention")}
+                    className={`rounded-md px-2.5 py-1 font-body text-[12px] font-semibold transition-colors ${
+                      filterMode === "attention"
+                        ? "bg-amber-600 text-white"
+                        : "bg-amber-100 text-amber-900"
+                    }`}
+                  >
+                    Needs Attention ({attentionDrafts.length})
+                  </button>
+                )}
                 {issueDrafts.length > 0 && (
                   <button
                     type="button"
@@ -788,6 +1143,79 @@ export function UrlImportPanel({
                       <option value="__clear__">Clear brand (Unassigned)</option>
                     </select>
                   </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 border-l border-outline-variant pl-2">
+                    <span className="font-body text-[11.5px] font-semibold text-on-surface-variant">
+                      Status:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => applyStatusToAllSelected("published")}
+                      className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-1 font-body text-[11.5px] font-semibold text-emerald-800 hover:border-emerald-600"
+                    >
+                      Publish All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyStatusToAllSelected("draft")}
+                      className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-1 font-body text-[11.5px] font-semibold text-on-surface-variant hover:border-primary"
+                    >
+                      Draft All
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1 border-l border-outline-variant pl-2">
+                    <input
+                      type="number"
+                      step="1"
+                      value={bulkPricePct}
+                      onChange={(e) => setBulkPricePct(e.target.value)}
+                      aria-label="Bulk price adjust percent"
+                      className="w-16 rounded-md border border-outline-variant bg-surface-container-low px-2 py-1 font-mono text-[11.5px] text-on-surface"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyBulkPriceToSelected}
+                      className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-1 font-body text-[11.5px] font-semibold text-on-surface hover:border-primary"
+                    >
+                      Apply % &amp; Round
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1 border-l border-outline-variant pl-2">
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Qty"
+                      value={bulkStockInput}
+                      onChange={(e) => setBulkStockInput(e.target.value)}
+                      aria-label="Bulk stock quantity"
+                      className="w-16 rounded-md border border-outline-variant bg-surface-container-low px-2 py-1 font-mono text-[11.5px] text-on-surface"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyBulkStockToSelected}
+                      className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-1 font-body text-[11.5px] font-semibold text-on-surface hover:border-primary"
+                    >
+                      Set Stock
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={aiBusyIds.size > 0 || selectedDrafts.length === 0}
+                    onClick={() => handleAiEnhance(selectedDrafts)}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-charcoal px-3 py-1 font-body text-[11.5px] font-semibold text-accent hover:bg-primary hover:text-white disabled:opacity-50"
+                  >
+                    {aiBusyIds.size > 0 ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Wand2 className="h-3 w-3" />
+                    )}
+                    <span>
+                      AI Enhance SEO ({Math.min(selectedDrafts.length, 15)})
+                    </span>
+                  </button>
                 </div>
               )}
             </div>
@@ -940,6 +1368,19 @@ export function UrlImportPanel({
                           <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-emerald-800">
                             {item.extractionMethod ?? "extracted"}
                           </span>
+                          {item.aiEnhanced && (
+                            <span className="rounded bg-charcoal px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-accent">
+                              AI SEO Enhanced
+                            </span>
+                          )}
+                          {getDraftWarnings(item).map((w) => (
+                            <span
+                              key={w}
+                              className="rounded bg-amber-100 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-amber-900"
+                            >
+                              ⚠ {w}
+                            </span>
+                          ))}
                           <a
                             href={item.sourceUrl}
                             target="_blank"
@@ -956,24 +1397,45 @@ export function UrlImportPanel({
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedId(isExpanded ? null : item.id)
-                          }
-                          className="inline-flex items-center gap-1 font-body text-[12px] font-semibold text-primary hover:underline"
-                        >
-                          <span>
-                            {isExpanded
-                              ? "Hide Description & Photos"
-                              : "Edit Description & Photos"}
-                          </span>
-                          <ChevronDown
-                            className={`h-3.5 w-3.5 transition-transform ${
-                              isExpanded ? "rotate-180" : ""
-                            }`}
-                          />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={aiBusyIds.has(item.id)}
+                            onClick={() => handleAiEnhance([item])}
+                            className="inline-flex items-center gap-1 rounded-md border border-primary/35 bg-primary-container/35 px-2.5 py-1 font-body text-[11.5px] font-semibold text-primary hover:bg-primary hover:text-white disabled:opacity-50"
+                          >
+                            {aiBusyIds.has(item.id) ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Wand2 className="h-3 w-3" />
+                            )}
+                            <span>
+                              {aiBusyIds.has(item.id)
+                                ? "Rewriting..."
+                                : item.aiEnhanced
+                                  ? "Re-run AI SEO"
+                                  : "AI SEO Rewrite"}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedId(isExpanded ? null : item.id)
+                            }
+                            className="inline-flex items-center gap-1 font-body text-[12px] font-semibold text-primary hover:underline"
+                          >
+                            <span>
+                              {isExpanded
+                                ? "Hide Description & Photos"
+                                : "Edit Description & Photos"}
+                            </span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 transition-transform ${
+                                isExpanded ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
@@ -1209,16 +1671,44 @@ export function UrlImportPanel({
                             />
                           </label>
 
-                          {item.imageUrls.length > 0 && (
-                            <div>
+                          <div
+                            onPaste={(e) => handleDraftPasteImage(item.id, e)}
+                            className="space-y-2.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-body text-[11.5px] font-semibold uppercase text-on-surface-variant">
-                                Captured Photos (up to 4 saved on import)
+                                Photos ({item.imageUrls.length} · click ★ to set Main Cover · Ctrl+V pastes screenshots)
                               </span>
-                              <div className="mt-2 flex flex-wrap gap-2">
+                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-outline-variant bg-surface px-2.5 py-1 font-body text-[11.5px] font-semibold text-primary hover:border-primary">
+                                {uploadingItemId === item.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <ImagePlus className="h-3.5 w-3.5" />
+                                )}
+                                <span>Upload Photo</span>
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp,image/avif"
+                                  multiple
+                                  disabled={uploadingItemId === item.id}
+                                  onChange={(e) =>
+                                    handleDraftPhotoUpload(item.id, e)
+                                  }
+                                  className="sr-only"
+                                />
+                              </label>
+                            </div>
+
+                            {item.imageUrls.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
                                 {item.imageUrls.slice(0, 6).map((imgUrl, idx) => (
                                   <div
                                     key={`${imgUrl}-${idx}`}
-                                    className="group relative h-16 w-16 overflow-hidden rounded-md border border-outline-variant bg-surface"
+                                    className={`group relative h-20 w-20 overflow-hidden rounded-md border bg-surface ${
+                                      idx === 0
+                                        ? "border-primary ring-2 ring-primary/25"
+                                        : "border-outline-variant"
+                                    }`}
                                   >
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
@@ -1226,6 +1716,22 @@ export function UrlImportPanel({
                                       alt=""
                                       className="h-full w-full object-cover"
                                     />
+                                    {idx === 0 ? (
+                                      <span className="absolute bottom-0.5 left-0.5 rounded bg-primary px-1 py-0.5 font-mono text-[9px] font-bold uppercase text-white">
+                                        Cover
+                                      </span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          promoteCoverPhoto(item.id, idx)
+                                        }
+                                        title="Set as Main Cover Photo"
+                                        className="absolute bottom-0.5 left-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-charcoal/85 text-accent hover:bg-primary hover:text-white"
+                                      >
+                                        <Star className="h-3 w-3" />
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -1243,8 +1749,42 @@ export function UrlImportPanel({
                                   </div>
                                 ))}
                               </div>
+                            )}
+
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="url"
+                                value={extraImageInputs[item.id] ?? ""}
+                                onChange={(e) =>
+                                  setExtraImageInputs((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Paste image URL (https://...) or Ctrl+V a screenshot here..."
+                                className="flex-1 rounded-md border border-outline-variant bg-surface px-2.5 py-1.5 font-mono text-[11.5px] text-on-surface"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const u = (extraImageInputs[item.id] ?? "").trim();
+                                  if (!/^https?:\/\//i.test(u)) return;
+                                  updateDraft(item.id, {
+                                    imageUrls: Array.from(
+                                      new Set([...item.imageUrls, u])
+                                    ).slice(0, 6),
+                                  });
+                                  setExtraImageInputs((prev) => ({
+                                    ...prev,
+                                    [item.id]: "",
+                                  }));
+                                }}
+                                className="rounded-md border border-outline-variant bg-surface px-2.5 py-1.5 font-body text-[11.5px] font-semibold text-primary hover:border-primary"
+                              >
+                                Add URL
+                              </button>
                             </div>
-                          )}
+                          </div>
 
                           {Object.keys(item.specifications).length > 0 && (
                             <div>

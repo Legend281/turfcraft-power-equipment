@@ -38,6 +38,7 @@ interface PreviewRow {
   categoryName: string | null;
   priceDollars: number | null;
   quantityOnHand: number | null;
+  matchedModelsCount?: number;
   action: "create" | "update" | "error";
   valid: boolean;
   errors: string[];
@@ -54,6 +55,7 @@ const EXPORT_OPTIONS = [
   { key: "all", label: "Full Catalog (All Departments)" },
   { key: "new-mowers", label: "New Mowers Only" },
   { key: "used-mowers", label: "Used Mowers Only" },
+  { key: "engines", label: "Engines Only (/engines)" },
   { key: "new-parts", label: "New OEM Parts Only" },
   { key: "used-parts", label: "Used OEM Parts Only" },
 ] as const;
@@ -766,8 +768,16 @@ export function CsvImportClient({
                       </div>
                     </td>
                     <td className="px-4 py-3 text-[12.5px] text-on-surface-variant">
-                      {[r.brandName, r.categoryName].filter(Boolean).join(" · ") ||
-                        "—"}
+                      <div>
+                        {[r.brandName, r.categoryName].filter(Boolean).join(" · ") ||
+                          "—"}
+                      </div>
+                      {(r.matchedModelsCount ?? 0) > 0 && (
+                        <span className="mt-0.5 inline-block rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-sky-900">
+                          {r.matchedModelsCount} model
+                          {r.matchedModelsCount === 1 ? "" : "s"} matched
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right font-mono tabular-nums text-on-surface">
                       {r.priceDollars != null

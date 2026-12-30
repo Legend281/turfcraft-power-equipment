@@ -8,6 +8,7 @@ import {
 import {
   extractProductFromUrl,
   mirrorRemoteImageToSupabase,
+  scanCollectionPageForProductUrls,
   type ExtractedProductDraft,
 } from "@/lib/admin/product-url-extractor";
 import { parseRawPastedProductText } from "@/lib/admin/raw-product-parser";
@@ -38,6 +39,10 @@ const previewRequestSchema = z.object({
       condition: z.enum(["new", "used", "refurbished"]).default("new"),
       status: z.enum(["draft", "published"]).default("draft"),
       priceAdjustPercent: z.number().min(-90).max(500).default(0),
+      priceRounding: z
+        .enum(["exact", "99", "95", "nearest5", "nearest10"])
+        .optional()
+        .default("exact"),
       defaultStock: z.number().int().min(0).max(9999).default(5),
     })
     .default({
@@ -45,8 +50,15 @@ const previewRequestSchema = z.object({
       condition: "new",
       status: "draft",
       priceAdjustPercent: 0,
+      priceRounding: "exact",
       defaultStock: 5,
     }),
+});
+
+const scanCollectionSchema = z.object({
+  action: z.literal("scan-collection"),
+  collectionUrl: z.string().trim().min(5).max(2000),
+  limit: z.number().int().min(1).max(50).optional().default(50),
 });
 
 const parseTextRequestSchema = z.object({
@@ -146,6 +158,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ACTION 0: Scan a category / collection page URL to discover up to 50 product links
+    if (body.action === "scan-collection") {
+      const parsed = scanCollectionSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: parsed.error.issues[0]?.message ?? "Provide a valid category URL." },
+          { status: 400 }
+        );
+      }
+
+      const scan = await scanCollectionPageForProductUrls(
+        parsed.data.collectionUrl,
+        parsed.data.limit
+      );
+      if (!scan.ok) {
+        return NextResponse.json(
+          { error: scan.error ?? "No product links found.", blocked: Boolean(scan.blocked) },
+          { status: 422 }
+        );
+      }
+      return NextResponse.json(scan);
+    }
+
     // ACTION 1: Fetch & preview 1..50 partner product URLs
     if (body.action === "preview") {
       const parsed = previewRequestSchema.safeParse(body);
@@ -175,8 +210,14 @@ export async function POST(request: NextRequest) {
       const existingBySku = new Map(
         (existingRes.data ?? []).map((p) => [p.sku.toUpperCase(), p])
       );
-      const { department, condition, status, priceAdjustPercent, defaultStock } =
-        parsed.data.defaults;
+      const {
+        department,
+        condition,
+        status,
+        priceAdjustPercent,
+        priceRounding,
+        defaultStock,
+      } = parsed.data.defaults;
 
       const drafts: ExtractedProductDraft[] = await runWithConcurrency(
         uniqueUrls,
@@ -189,6 +230,7 @@ export async function POST(request: NextRequest) {
             defaultCondition: condition,
             defaultStatus: status,
             priceAdjustPercent,
+            priceRounding,
             defaultStock,
           });
           if (item.ok && item.sku) {

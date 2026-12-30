@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import {
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,10 +20,14 @@ import {
   Plus,
   Recycle,
   Sparkles,
+  Wand2,
   X,
 } from "lucide-react";
 import { getStaticModelsForBrand } from "@/lib/data/brand-models-catalog";
-import type { JunkyardDonorDraft } from "@/lib/admin/import-intelligence-shared";
+import {
+  extractImagesFromClipboardHtml,
+  type JunkyardDonorDraft,
+} from "@/lib/admin/import-intelligence-shared";
 
 interface JunkyardImportPanelProps {
   brands: Array<{ name: string; slug: string }>;
@@ -75,6 +85,10 @@ export function JunkyardImportPanel({ brands }: JunkyardImportPanelProps) {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [analyzing, setAnalyzing] = useState(false);
+  const [aiEnhancing, setAiEnhancing] = useState(false);
+  const [clipboardPhotoNotice, setClipboardPhotoNotice] = useState<string | null>(
+    null
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<JunkyardDonorDraft | null>(null);
@@ -89,11 +103,7 @@ export function JunkyardImportPanel({ brands }: JunkyardImportPanelProps) {
     [draft?.brandSlug]
   );
 
-  async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-
+  async function uploadDonorFile(file: File) {
     setUploadingPhoto(true);
     setError(null);
     try {
@@ -121,6 +131,74 @@ export function JunkyardImportPanel({ brands }: JunkyardImportPanelProps) {
       setError("Network error while uploading donor photo.");
     } finally {
       setUploadingPhoto(false);
+    }
+  }
+
+  async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    await uploadDonorFile(file);
+  }
+
+  async function handleRichPaste(e: ClipboardEvent<HTMLElement>) {
+    for (const item of Array.from(e.clipboardData?.items ?? [])) {
+      if (item.type.startsWith("image/")) {
+        const f = item.getAsFile();
+        if (f) {
+          e.preventDefault();
+          await uploadDonorFile(f);
+          setClipboardPhotoNotice("Uploaded donor screenshot straight from clipboard!");
+          return;
+        }
+      }
+    }
+    const html = e.clipboardData?.getData("text/html") ?? "";
+    if (html) {
+      const imgs = extractImagesFromClipboardHtml(html);
+      if (imgs[0]) {
+        setUploadedPhotoUrl(imgs[0]);
+        setClipboardPhotoNotice(
+          `Auto-captured donor photo from pasted listing!`
+        );
+      }
+    }
+  }
+
+  async function handleAiEnhanceDonor() {
+    if (!draft) return;
+    setError(null);
+    setAiEnhancing(true);
+    try {
+      const res = await fetch("/api/admin/products/ai-enhance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "junkyard",
+          rawText,
+          year: draft.year,
+          brandName: draft.brandName,
+          model: draft.model,
+          equipmentType: draft.equipmentType,
+          deckSize: draft.deckSize,
+          engineInfo: draft.engineInfo,
+          donorReason: draft.donorReason,
+          goodParts: draft.goodParts,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.donor) {
+        setError(json.error ?? "AI Donor Enhance failed.");
+        return;
+      }
+      setDraft({
+        ...draft,
+        ...json.donor,
+      });
+    } catch {
+      setError("Network error while running AI Donor Enhance.");
+    } finally {
+      setAiEnhancing(false);
     }
   }
 
@@ -307,16 +385,22 @@ export function JunkyardImportPanel({ brands }: JunkyardImportPanelProps) {
           ) : (
             <label className="flex flex-col gap-1.5">
               <span className="font-body text-[12px] font-semibold uppercase text-on-surface-variant">
-                Paste Donor Machine Details (Marketplace, Dealer Sheet, or WhatsApp Notes)
+                Paste Donor Machine Details (Marketplace, Dealer Sheet, or WhatsApp — Ctrl+V also captures photos!)
               </span>
               <textarea
                 rows={5}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
+                onPaste={handleRichPaste}
                 placeholder={`Example:\n2020 Exmark Lazer Z E-Series 60" Zero-Turn — $950 whole chassis\nKawasaki FX751V 24.5HP blown engine (thrown rod), clean 60" fabricated deck shell, strong Hydro-Gear ZT-3400 transaxles, good Ogura PTO clutch, spindles, seat, and rear turf tires.`}
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low p-3 font-body text-[13px] text-on-surface focus:border-primary focus:bg-surface focus:outline-none"
               />
             </label>
+          )}
+          {clipboardPhotoNotice && (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-body text-[12px] font-semibold text-emerald-800">
+              ✓ {clipboardPhotoNotice}
+            </p>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -418,19 +502,37 @@ export function JunkyardImportPanel({ brands }: JunkyardImportPanelProps) {
               )}
             </div>
 
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleSaveDonor}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 font-body text-[13.5px] font-semibold text-on-primary shadow-xs hover:bg-secondary disabled:opacity-50"
-            >
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              <span>{saving ? "Publishing..." : "Publish Donor to /junkyard"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={aiEnhancing || saving}
+                onClick={handleAiEnhanceDonor}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-charcoal px-4 py-2.5 font-body text-[13px] font-semibold text-accent shadow-xs hover:bg-primary hover:text-white disabled:opacity-50"
+              >
+                {aiEnhancing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Wand2 className="h-4 w-4" />
+                )}
+                <span>
+                  {aiEnhancing ? "Cleaning with AI..." : "AI Clean & Enrich Parts"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={saving || aiEnhancing}
+                onClick={handleSaveDonor}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 font-body text-[13.5px] font-semibold text-on-primary shadow-xs hover:bg-secondary disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
+                <span>{saving ? "Publishing..." : "Publish Donor to /junkyard"}</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-col gap-4 p-5">

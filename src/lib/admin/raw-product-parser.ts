@@ -15,6 +15,7 @@ import {
   detectCompatibleModelSlugs,
   detectUsedConditionSignal,
   extractCrossReferenceMpns,
+  extractEngineSpecifications,
   extractUsedYearAndHours,
 } from "@/lib/admin/import-intelligence";
 import type { ProductCondition } from "@/types/database";
@@ -946,23 +947,30 @@ export function parseRawPastedProductText(params: {
     .slice(0, 64);
 
   const finalMpn = (detectedMpn || finalSku).toUpperCase().slice(0, 64);
+  const enrichedSpecifications =
+    categorySlug === "replacement-engines" || params.departmentTarget === "engines"
+      ? extractEngineSpecifications(
+          `${title}\n${params.rawText}`,
+          specifications
+        )
+      : specifications;
   const compatibleModelSlugs = detectCompatibleModelSlugs({
     brandSlug,
     name: title,
     mpn: finalMpn,
     sku: finalSku,
     description: structuredDescription,
-    specifications,
+    specifications: enrichedSpecifications,
   });
   const crossReferenceMpns = extractCrossReferenceMpns({
     text: `${title}\n${params.rawText}`,
-    specifications,
+    specifications: enrichedSpecifications,
     primaryMpn: finalMpn,
   });
   const { usedYear, usedHours } = extractUsedYearAndHours({
     title,
     description: params.rawText,
-    specifications,
+    specifications: enrichedSpecifications,
   });
 
   const cleanImages = (params.imageUrls ?? [])
@@ -989,7 +997,7 @@ export function parseRawPastedProductText(params: {
     quantityOnHand: params.defaultStock,
     shortDescription,
     description: structuredDescription,
-    specifications,
+    specifications: enrichedSpecifications,
     imageUrls: cleanImages,
     compatibleModelSlugs,
     crossReferenceMpns,

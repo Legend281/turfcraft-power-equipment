@@ -864,3 +864,162 @@ export function parseJunkyardDonorFromText(input: {
     detectedModelSlugs,
   };
 }
+
+export type PriceRoundingMode =
+  | "exact"
+  | "99"
+  | "95"
+  | "nearest5"
+  | "nearest10";
+
+/**
+ * Applies percentage adjustment + clean retail price rounding (.99, .95, $5, $10).
+ */
+export function applySmartPriceAdjustment(
+  basePrice: number,
+  percentChange: number,
+  rounding: PriceRoundingMode = "exact"
+): number {
+  if (!Number.isFinite(basePrice) || basePrice <= 0) return 0;
+  const raw = Math.max(0, basePrice * (1 + (percentChange || 0) / 100));
+  if (raw <= 0) return 0;
+
+  if (rounding === "99") {
+    return Number((Math.floor(raw) + 0.99).toFixed(2));
+  }
+  if (rounding === "95") {
+    return Number((Math.floor(raw) + 0.95).toFixed(2));
+  }
+  if (rounding === "nearest5") {
+    return Math.max(5, Math.round(raw / 5) * 5);
+  }
+  if (rounding === "nearest10") {
+    return Math.max(10, Math.round(raw / 10) * 10);
+  }
+  return Number(raw.toFixed(2));
+}
+
+/**
+ * Dedicated Engine Spec Intelligence for /engines imports:
+ * extracts HP, Displacement (cc), Shaft Orientation, Shaft Dimensions,
+ * Starting System, Cylinder configuration, and Fuel Type cleanly.
+ */
+export function extractEngineSpecifications(
+  text: string,
+  existingSpecs: Record<string, string> = {}
+): Record<string, string> {
+  const out: Record<string, string> = { ...existingSpecs };
+  const hasKey = (re: RegExp) => Object.keys(out).some((k) => re.test(k));
+
+  if (!hasKey(/horsepower|\bhp\b/i)) {
+    const hp = text.match(/\b(\d{1,2}(?:\.\d)?)\s*[-]?\s*HP\b/i);
+    if (hp?.[1]) out["Horsepower"] = `${hp[1]} HP`;
+  }
+
+  if (!hasKey(/displacement|\bcc\b/i)) {
+    const cc = text.match(/\b(\d{2,4})\s*cc\b/i);
+    if (cc?.[1]) out["Displacement"] = `${cc[1]}cc`;
+  }
+
+  if (!hasKey(/shaft\s+orientation|crankshaft\s+orientation/i)) {
+    if (/\bvertical\s+shaft\b/i.test(text)) {
+      out["Shaft Orientation"] = "Vertical Shaft";
+    } else if (/\bhorizontal\s+shaft\b/i.test(text)) {
+      out["Shaft Orientation"] = "Horizontal Shaft";
+    }
+  }
+
+  if (!hasKey(/shaft\s+(?:size|diameter|dimensions)/i)) {
+    const shaftDim = text.match(
+      /\b(\d+(?:-\d+\/\d+|\.\d+|\/\d+)?["”]\s*[x×]\s*\d+(?:-\d+\/\d+|\.\d+|\/\d+)?["”]?)\b/i
+    );
+    if (shaftDim?.[1]) {
+      out["Shaft Size"] = shaftDim[1].replace(/\s+/g, " ").trim();
+    } else {
+      const dia = text.match(
+        /\b(1-1\/8|1|7\/8|3\/4|5\/8)["”]\s*(?:dia(?:meter)?\.?\s*)?(?:x\s*\d+(?:\.\d+)?["”]?)?\s*shaft\b/i
+      );
+      if (dia?.[1]) out["Shaft Diameter"] = `${dia[1]}"`;
+    }
+  }
+
+  if (!hasKey(/start(?:ing)?\s*(?:system|type)|starter/i)) {
+    if (/\belectric\s+start\b/i.test(text) && /\brecoil\b/i.test(text)) {
+      out["Starting System"] = "Electric & Recoil Start";
+    } else if (/\belectric\s+start\b/i.test(text)) {
+      out["Starting System"] = "12V Electric Start";
+    } else if (/\brecoil\s+start\b|\bpull\s+start\b/i.test(text)) {
+      out["Starting System"] = "Recoil Pull Start";
+    }
+  }
+
+  if (!hasKey(/cylinders?/i)) {
+    if (/\b3[- ]?cyl(?:inder)?\b/i.test(text)) {
+      out["Cylinders"] = "3-Cylinder";
+    } else if (/\bv[- ]?twin\b|\b2[- ]?cyl(?:inder)?\b|\bopposed[- ]?twin\b/i.test(text)) {
+      out["Cylinders"] = "V-Twin (2-Cylinder)";
+    } else if (/\bsingle[- ]?cyl(?:inder)?\b/i.test(text)) {
+      out["Cylinders"] = "Single Cylinder";
+    }
+  }
+
+  if (!hasKey(/fuel/i)) {
+    if (/\bdiesel\b/i.test(text)) {
+      out["Fuel Type"] = "Diesel";
+    } else if (/\bgasoline\b|\bunleaded\b|\befi\b|\bcarbureted\b/i.test(text)) {
+      out["Fuel Type"] = "Gasoline";
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Extracts real product image URLs directly from pasted browser HTML (`Ctrl+V`)
+ * so copying a product page captures its photos automatically even on bot-blocked sites.
+ */
+export function extractImagesFromClipboardHtml(html: string): string[] {
+  if (!html || html.length < 10) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+
+  const addCandidate = (raw: string) => {
+    const cleaned = raw
+      .replace(/&amp;/gi, "&")
+      .trim()
+      .split(/\s+/)[0];
+    if (!cleaned || !/^https?:\/\//i.test(cleaned)) return;
+    if (
+      /sprite|favicon|logo|icon|badge|avatar|pixel|tracking|1x1|blank|spacer|placeholder|rating|star|flag|arrow|chevron|\.svg(\?|$)/i.test(
+        cleaned
+      )
+    ) {
+      return;
+    }
+    if (!seen.has(cleaned)) {
+      seen.add(cleaned);
+      out.push(cleaned);
+    }
+  };
+
+  const imgSrcRe = /<img[^>]+(?:src|data-src|data-lazy-src)=["']([^"']+)["']/gi;
+  let m: RegExpExecArray | null;
+  while ((m = imgSrcRe.exec(html)) !== null) {
+    if (m[1]) addCandidate(m[1]);
+    if (out.length >= 6) break;
+  }
+
+  if (out.length < 4) {
+    const srcsetRe = /srcset=["']([^"']+)["']/gi;
+    while ((m = srcsetRe.exec(html)) !== null) {
+      const entries = (m[1] ?? "").split(",");
+      // Prefer the largest variant (usually last in srcset)
+      const best = entries[entries.length - 1]?.trim();
+      if (best) addCandidate(best);
+      if (out.length >= 6) break;
+    }
+  }
+
+  return out.slice(0, 6);
+}
+

@@ -6,11 +6,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, ProductCondition, ShippingClass } from "@/types/database";
 
 import {
+  applySmartPriceAdjustment,
   detectCompatibleModelSlugs,
   detectUsedConditionSignal,
   extractCrossReferenceMpns,
+  extractEngineSpecifications,
   extractUsedYearAndHours,
   matchSmartBrandSlug,
+  type PriceRoundingMode,
 } from "@/lib/admin/import-intelligence";
 
 export type ImportDepartmentTarget =
@@ -682,12 +685,12 @@ export function inferCategoryAndShipping(
   };
 }
 
-function applyPriceAdjustment(price: number, adjustPercent: number): number {
-  if (!Number.isFinite(price) || price <= 0) return 0;
-  if (!Number.isFinite(adjustPercent) || adjustPercent === 0) {
-    return Number(price.toFixed(2));
-  }
-  return Number(Math.max(0, price * (1 + adjustPercent / 100)).toFixed(2));
+function applyPriceAdjustment(
+  price: number,
+  adjustPercent: number,
+  rounding: PriceRoundingMode = "exact"
+): number {
+  return applySmartPriceAdjustment(price, adjustPercent, rounding);
 }
 
 export function generateFallbackSku(brandSlug: string, name: string, sourceUrl: string): string {
@@ -873,6 +876,7 @@ export async function extractProductFromUrl(
     defaultCondition: ProductCondition;
     defaultStatus: "draft" | "published";
     priceAdjustPercent: number;
+    priceRounding?: PriceRoundingMode;
     defaultStock: number;
   }
 ): Promise<ExtractedProductDraft> {
@@ -937,32 +941,44 @@ export async function extractProductFromUrl(
         );
       const adjustedPrice = applyPriceAdjustment(
         shopify.price,
-        options.priceAdjustPercent
+        options.priceAdjustPercent,
+        options.priceRounding
       );
       const adjustedSale =
         shopify.compareAtPrice != null
-          ? applyPriceAdjustment(shopify.compareAtPrice, options.priceAdjustPercent)
+          ? applyPriceAdjustment(
+              shopify.compareAtPrice,
+              options.priceAdjustPercent,
+              options.priceRounding
+            )
           : null;
       const sku =
         shopify.sku || generateFallbackSku(brandSlug, shopify.name, parsedUrl.toString());
       const mpnValue = (shopify.mpn || sku).toUpperCase();
+      const enrichedSpecs =
+        categorySlug === "replacement-engines" || options.departmentTarget === "engines"
+          ? extractEngineSpecifications(
+              `${shopify.name}\n${shopify.description}`,
+              shopify.specifications
+            )
+          : shopify.specifications;
       const compatibleModelSlugs = detectCompatibleModelSlugs({
         brandSlug,
         name: shopify.name,
         mpn: mpnValue,
         sku: sku.toUpperCase(),
         description: shopify.description,
-        specifications: shopify.specifications,
+        specifications: enrichedSpecs,
       });
       const crossReferenceMpns = extractCrossReferenceMpns({
         text: `${shopify.name}\n${shopify.description}`,
-        specifications: shopify.specifications,
+        specifications: enrichedSpecs,
         primaryMpn: mpnValue,
       });
       const { usedYear, usedHours } = extractUsedYearAndHours({
         title: shopify.name,
         description: shopify.description,
-        specifications: shopify.specifications,
+        specifications: enrichedSpecs,
       });
 
       return {
@@ -987,7 +1003,7 @@ export async function extractProductFromUrl(
         quantityOnHand: options.defaultStock,
         shortDescription: shopify.shortDescription.slice(0, 260),
         description: shopify.description.slice(0, 4000),
-        specifications: shopify.specifications,
+        specifications: enrichedSpecs,
         imageUrls: shopify.images,
         compatibleModelSlugs,
         crossReferenceMpns,
@@ -1210,25 +1226,36 @@ export async function extractProductFromUrl(
       generateFallbackSku(brandSlug, name, parsedUrl.toString())
     ).toUpperCase();
     const finalMpn = (mpn || sku || finalSku).toUpperCase().slice(0, 64);
-    const adjustedPrice = applyPriceAdjustment(price, options.priceAdjustPercent);
+    const adjustedPrice = applyPriceAdjustment(
+      price,
+      options.priceAdjustPercent,
+      options.priceRounding
+    );
     const imageUrls = dedupeImageUrls(rawImages, res.finalUrl);
+    const enrichedSpecs =
+      categorySlug === "replacement-engines" || options.departmentTarget === "engines"
+        ? extractEngineSpecifications(
+            `${name}\n${structuredDesc || description}`,
+            specs
+          )
+        : specs;
     const compatibleModelSlugs = detectCompatibleModelSlugs({
       brandSlug,
       name,
       mpn: finalMpn,
       sku: finalSku,
       description: structuredDesc || description,
-      specifications: specs,
+      specifications: enrichedSpecs,
     });
     const crossReferenceMpns = extractCrossReferenceMpns({
       text: `${name}\n${structuredDesc || description}`,
-      specifications: specs,
+      specifications: enrichedSpecs,
       primaryMpn: finalMpn,
     });
     const { usedYear, usedHours } = extractUsedYearAndHours({
       title: name,
       description: structuredDesc || description,
-      specifications: specs,
+      specifications: enrichedSpecs,
     });
 
     return {
@@ -1250,7 +1277,7 @@ export async function extractProductFromUrl(
       quantityOnHand: options.defaultStock,
       shortDescription: buildCleanShortDescription(structuredDesc || description).slice(0, 260),
       description: (structuredDesc || description).slice(0, 4000),
-      specifications: specs,
+      specifications: enrichedSpecs,
       imageUrls,
       compatibleModelSlugs,
       crossReferenceMpns,
@@ -1366,5 +1393,172 @@ export async function mirrorRemoteImageToSupabase(params: {
     }
   } catch {
     return null;
+  }
+}
+
+/**
+ * Scans a partner category / collection / brand listing URL and extracts up to
+ * 50 individual product page URLs (supports Shopify collections JSON + HTML links).
+ */
+export async function scanCollectionPageForProductUrls(
+  rawCollectionUrl: string,
+  limit = 50
+): Promise<{
+  ok: boolean;
+  blocked?: boolean;
+  sourceHost: string;
+  urls: string[];
+  error?: string;
+}> {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = await assertSafePublicUrl(rawCollectionUrl);
+  } catch (err) {
+    return {
+      ok: false,
+      sourceHost: rawCollectionUrl,
+      urls: [],
+      error: err instanceof Error ? err.message : "Invalid collection URL.",
+    };
+  }
+
+  const sourceHost = parsedUrl.hostname.replace(/^www\./, "");
+  const maxItems = Math.min(Math.max(1, limit), 50);
+
+  // Strategy 1: Native Shopify Collection JSON (/collections/<handle>/products.json)
+  const shopifyColl = parsedUrl.pathname.match(/\/collections\/([^/?#]+)/i);
+  if (shopifyColl?.[1]) {
+    const jsonEndpoint = `${parsedUrl.origin}/collections/${shopifyColl[1]}/products.json?limit=${maxItems}`;
+    try {
+      const res = await fetchTextSafe(jsonEndpoint, "application/json");
+      if (res.status === 200 && res.contentType.includes("json")) {
+        const data = JSON.parse(res.text) as {
+          products?: Array<{ handle?: string }>;
+        };
+        const urls = (data.products ?? [])
+          .map((p) => (p.handle ? `${parsedUrl.origin}/products/${p.handle}` : ""))
+          .filter(Boolean)
+          .slice(0, maxItems);
+        if (urls.length > 0) {
+          return { ok: true, sourceHost, urls };
+        }
+      }
+    } catch {
+      // Fall back to HTML scan
+    }
+  }
+
+  // Strategy 2: HTML link discovery on category/brand page
+  try {
+    const res = await fetchTextSafe(
+      parsedUrl.toString(),
+      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+    );
+
+    if (isBotChallengePage(res.status, res.text)) {
+      return {
+        ok: false,
+        blocked: true,
+        sourceHost,
+        urls: [],
+        error:
+          "This site uses anti-bot / Cloudflare protection on its category page. Open individual product pages and use Smart Paste (Ctrl+V) instead.",
+      };
+    }
+
+    if (res.status >= 400 || !res.text) {
+      return {
+        ok: false,
+        sourceHost,
+        urls: [],
+        error: `Category page returned HTTP ${res.status}.`,
+      };
+    }
+
+    const baseOrigin = new URL(res.finalUrl).origin;
+    const cleanedHtml = res.text
+      .replace(/<header[\s\S]*?<\/header>/gi, " ")
+      .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+      .replace(/<nav[\s\S]*?<\/nav>/gi, " ");
+
+    const hrefRegex = /<a[^>]+href=["']([^"'#]+)["']/gi;
+    const highConfidence: string[] = [];
+    const mediumConfidence: string[] = [];
+    const seen = new Set<string>();
+
+    const nonProductPath =
+      /\/(cart|checkout|account|login|register|search|blog|blogs|news|contact|about|privacy|terms|faq|support|help|pages|policies|wishlist|compare|tag|tags|author|wp-content|wp-json|feed)(\/|$)/i;
+
+    let m: RegExpExecArray | null;
+    while ((m = hrefRegex.exec(cleanedHtml)) !== null) {
+      const rawHref = (m[1] ?? "").trim();
+      if (!rawHref || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:") || rawHref.startsWith("javascript:")) {
+        continue;
+      }
+      const resolved = resolveUrl(rawHref, res.finalUrl);
+      if (!resolved) continue;
+
+      let u: URL;
+      try {
+        u = new URL(resolved);
+      } catch {
+        continue;
+      }
+      if (u.origin !== baseOrigin) continue;
+      if (u.pathname === parsedUrl.pathname || u.pathname === "/") continue;
+      if (nonProductPath.test(u.pathname)) continue;
+      if (/\.(pdf|jpg|jpeg|png|webp|gif|svg|css|js|xml|zip)$/i.test(u.pathname)) {
+        continue;
+      }
+
+      // Normalize tracking query params
+      u.search = "";
+      u.hash = "";
+      const canonical = u.toString();
+      if (seen.has(canonical)) continue;
+      seen.add(canonical);
+
+      if (
+        /\/(products?|item|p|pd|dp|sku|parts?|mowers?|engines?)\/[^/]+/i.test(
+          u.pathname
+        )
+      ) {
+        highConfidence.push(canonical);
+      } else if (
+        u.pathname.split("/").filter(Boolean).length >= 2 &&
+        /[a-z0-9]+-[a-z0-9]+/i.test(u.pathname) &&
+        !/\/(collections?|product-category|categories?|brands?)\/[^/]+\/?$/i.test(
+          u.pathname
+        )
+      ) {
+        mediumConfidence.push(canonical);
+      }
+    }
+
+    const combined = (
+      highConfidence.length >= 2 ? highConfidence : [...highConfidence, ...mediumConfidence]
+    ).slice(0, maxItems);
+
+    if (combined.length === 0) {
+      return {
+        ok: false,
+        sourceHost,
+        urls: [],
+        error:
+          "No individual product links were found on that page. Make sure it's a category/collection listing page with product links.",
+      };
+    }
+
+    return { ok: true, sourceHost, urls: combined };
+  } catch (err) {
+    return {
+      ok: false,
+      sourceHost,
+      urls: [],
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to scan category page for product links.",
+    };
   }
 }
