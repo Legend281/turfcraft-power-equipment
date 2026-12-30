@@ -812,26 +812,110 @@ function singularizePhrase(phrase: string): string {
   return words.join(" ");
 }
 
-function buildProductSearchHaystack(product: StorefrontProduct): string {
-  const specValues = Object.entries(product.specifications ?? {})
-    .map(([k, v]) => `${k} ${v}`)
-    .join(" ");
-  return normalizeText(
-    `${product.name} ${product.shortDescription} ${product.categoryName} ${product.categorySlug} ${product.subcategorySlug ?? ""} ${specValues}`
-  );
+const WHOLE_EQUIPMENT_PATTERNS = [
+  /\bgenerator\b/,
+  /\binverter\b/,
+  /\bsnow\s*blower\b/,
+  /\bsnow\s*thrower\b/,
+  /\bpressure\s*washer\b/,
+  /\bchainsaw\b/,
+  /\bleaf\s*blower\b/,
+  /\bstring\s*trimmer\b/,
+  /\bhedge\s*trimmer\b/,
+  /\bzero[\s-]*turn\s+mower\b/,
+  /\bwalk[\s-]*behind\s+mower\b/,
+  /\bstand[\s-]*on\s+mower\b/,
+  /\bfront[\s-]*mount\s+mower\b/,
+  /\briding\s+(?:lawn\s+)?mower\b/,
+  /\blawn\s+tractor\b/,
+];
+
+/**
+ * True when a product is a complete standalone machine/attachment (e.g., Inverter Generator,
+ * Snow Blower, Complete Mower) rather than an individual mower component part.
+ */
+function isWholeNonPartEquipment(product: StorefrontProduct): boolean {
+  if (product.categoryHint === "mower") return true;
+  const title = normalizeText(product.name);
+  // Allow genuine replacement parts explicitly for a generator/snow blower only if title names a part
+  const isWholeMachine = WHOLE_EQUIPMENT_PATTERNS.some((rx) => rx.test(title));
+  if (!isWholeMachine) return false;
+  // If title clearly ends with/contains part-only nouns like "belt", "blade", "cover", "kit" for that unit, keep it
+  const isPartForMachine =
+    /\b(belt|blade|filter|carburetor|spark plug|spindle|pulley|gasket|seal|cable|switch|solenoid|starter|coil|chute|baffle|kit)\b/.test(
+      title
+    );
+  return !isPartForMachine;
 }
 
+/**
+ * True when a product is a complete crate/replacement engine assembly (not a small engine sub-part).
+ */
+function isCompleteReplacementEngine(product: StorefrontProduct): boolean {
+  if (product.categorySlug === "replacement-engines") return true;
+  const title = normalizeText(product.name);
+  const mentionsEngine =
+    /\b(vertical|horizontal|crate|replacement|command pro|v twin|v-twin|efi|diesel|gas)\b.*\bengine\b/.test(
+      title
+    ) || /\bengine\b.*\b(hp|cc|vertical|horizontal|shaft)\b/.test(title);
+  if (!mentionsEngine) return false;
+  // Make sure it's not an engine sub-part (like "engine oil filter" or "engine pulley")
+  const isSubPart =
+    /\b(filter|gasket|seal|pulley|bolt|cover|shroud|fan|mount|bracket|belt|carburetor|muffler|starter|coil|piston|ring|valve|head|block|pan|dipstick|breather|cooler|hose|kit)\b/.test(
+      title
+    );
+  return !isSubPart;
+}
+
+/**
+ * Strict title-only normalized haystack.
+ * We intentionally NEVER search `specifications` or `shortDescription` because a complete
+ * generator or engine spec sheet ("Fuel Tank Capacity: 1.2 gallons", "Electric Start: No")
+ * would falsely match individual parts like "Fuel tank" or "Starter motor".
+ */
+function buildProductTitleHaystack(product: StorefrontProduct): string {
+  return normalizeText(product.name);
+}
+
+/**
+ * Whole-word / whole-phrase boundary match so "pin" never matches "spindle" and
+ * "belt" never matches "seatbelt" unintentionally.
+ */
 function hasWholePhrase(haystack: string, needle: string): boolean {
   const clean = normalizeText(needle);
   if (!clean) return false;
-  if (clean.length <= 3) {
-    // Require strict word boundaries for short terms like "nut", "key", "pin"
-    return ` ${haystack} `.includes(` ${clean} `);
-  }
-  return (
-    ` ${haystack} `.includes(` ${clean} `) ||
-    haystack.includes(clean)
-  );
+  return ` ${haystack} `.includes(` ${clean} `);
+}
+
+/**
+ * Prevents compound-modifier false positives when matching a parent part noun.
+ * Example: a title "Fuel Tank Cap" should match "Fuel tank cap", NOT "Fuel tank".
+ * A title "Deck Belt Guard" should match "Deck belt guards", NOT "Deck belt".
+ */
+const SUB_COMPONENT_QUALIFIERS: Record<string, string[]> = {
+  "fuel tank": ["cap", "bracket", "brackets", "grommet", "strap", "sensor", "line", "valve"],
+  "air filter": ["housing", "cover", "base", "box", "pre filter"],
+  "oil filter": ["housing", "adapter", "wrench"],
+  "cylinder head": ["gasket", "bolt", "bolts"],
+  "valve cover": ["gasket", "bolt", "bolts"],
+  carburetor: ["gasket", "kit", "rebuild", "float", "needle", "solenoid"],
+  muffler: ["guard", "shield", "gasket", "bracket", "deflector"],
+  "spark plug": ["wire", "boot", "wrench"],
+  "deck belt": ["guard", "guards", "cover", "keeper", "guide", "tensioner"],
+  "mower blades": ["bolt", "bolts", "washer", "washers", "adapter", "adapters", "spindle"],
+  battery: ["cable", "cables", "terminal", "terminals", "tray", "cover", "box", "charger", "strap"],
+  headlights: ["bulb", "bulbs", "wiring", "switch", "lens"],
+  "steering wheel": ["cap", "cover", "nut", "adapter"],
+  "mower seat": ["switch", "spring", "springs", "rail", "rails", "bracket", "brackets", "hinge", "belt", "armrest", "armrests", "cover"],
+  hood: ["hinge", "hinges", "latch", "grille", "decal", "bumper"],
+  radiator: ["cap", "hose", "hoses", "fan", "shroud"],
+  "deck rollers": ["bracket", "brackets", "pin", "shaft"],
+};
+
+function isBlockedBySubQualifier(haystack: string, partNameNorm: string): boolean {
+  const qualifiers = SUB_COMPONENT_QUALIFIERS[partNameNorm];
+  if (!qualifiers) return false;
+  return qualifiers.some((q) => hasWholePhrase(haystack, `${partNameNorm} ${q}`));
 }
 
 export function productMatchesPartType(
@@ -839,7 +923,24 @@ export function productMatchesPartType(
   part: PartTypeEntry,
   precomputedHaystack?: string
 ): boolean {
-  const haystack = precomputedHaystack ?? buildProductSearchHaystack(product);
+  // 1. Never match whole non-part equipment (generators, snow blowers, complete mowers)
+  if (isWholeNonPartEquipment(product)) {
+    return false;
+  }
+
+  // 2. Complete replacement crate engines ONLY belong under "Engine assembly"
+  if (isCompleteReplacementEngine(product)) {
+    return part.slug === "engine-parts__engine-assembly";
+  }
+
+  const haystack = precomputedHaystack ?? buildProductTitleHaystack(product);
+  if (!haystack) return false;
+
+  const partNameNorm = normalizeText(part.name);
+  if (isBlockedBySubQualifier(haystack, partNameNorm)) {
+    return false;
+  }
+
   const candidates = [part.name, ...(part.aliases ?? [])];
 
   for (const raw of candidates) {
@@ -858,27 +959,27 @@ export function productMatchesPartSystem(
   system: PartSystemGroup,
   precomputedHaystack?: string
 ): boolean {
-  const haystack = precomputedHaystack ?? buildProductSearchHaystack(product);
+  // 1. Never match whole non-part equipment (generators, snow blowers, complete mowers)
+  if (isWholeNonPartEquipment(product)) {
+    return false;
+  }
 
-  // 1. Direct match against any specific part in this system
+  // 2. Complete replacement crate engines ONLY belong in Engine Parts
+  if (isCompleteReplacementEngine(product)) {
+    return system.id === "engine-parts";
+  }
+
+  const haystack = precomputedHaystack ?? buildProductTitleHaystack(product);
+  if (!haystack) return false;
+
+  // 3. Direct match against any specific part in this system
   for (const part of system.parts) {
     if (productMatchesPartType(product, part, haystack)) return true;
   }
 
-  // 2. Fallback match against broad system keywords
+  // 4. Strict title-only fallback against broad system keywords
   for (const kw of system.systemKeywords) {
     if (hasWholePhrase(haystack, kw)) return true;
-  }
-
-  // 3. Direct category slug match (excluding generic multi-purpose slugs for narrow systems)
-  if (
-    system.categorySlugs.includes(product.categorySlug) &&
-    system.id !== "miscellaneous-hardware" &&
-    system.id !== "controls-operating" &&
-    system.id !== "seat-body" &&
-    system.id !== "suspension-parts"
-  ) {
-    return true;
   }
 
   return false;
@@ -889,7 +990,10 @@ export function productMatchesMowerType(
   shortcut: MowerTypePartsShortcut,
   precomputedHaystack?: string
 ): boolean {
-  const haystack = precomputedHaystack ?? buildProductSearchHaystack(product);
+  if (isWholeNonPartEquipment(product)) {
+    return false;
+  }
+  const haystack = precomputedHaystack ?? buildProductTitleHaystack(product);
   for (const kw of shortcut.matchKeywords) {
     if (hasWholePhrase(haystack, kw)) return true;
   }
@@ -917,7 +1021,8 @@ export function computePartsTaxonomyCounts(products: StorefrontProduct[]): {
   }
 
   for (const product of products) {
-    const haystack = buildProductSearchHaystack(product);
+    if (isWholeNonPartEquipment(product)) continue;
+    const haystack = buildProductTitleHaystack(product);
 
     for (const system of MOWER_PART_SYSTEMS) {
       let matchedAnyPart = false;

@@ -169,6 +169,55 @@ function FormattedProductDescription({ description }: { description: string }) {
   );
 }
 
+function isCleanDisplaySpec(key: string, value: string): boolean {
+  const k = key.trim().toLowerCase();
+  const v = value.trim().toLowerCase();
+  if (!k || !v) return false;
+  if (k.includes("width weight height") || k.includes("height length")) {
+    return false;
+  }
+  if (
+    /^(0(\.0+)?\s*(inch|inches|in|gram|grams|g|lb|lbs|oz|cm|mm|kg)?\s*)+$/i.test(
+      v
+    )
+  ) {
+    return false;
+  }
+  if (v === "n/a" || v === "none" || v === "null" || v === "-") {
+    return false;
+  }
+  return true;
+}
+
+const RELATED_STOP_WORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "new",
+  "used",
+  "oem",
+  "inch",
+  "commercial",
+  "power",
+  "equipment",
+  "mower",
+  "mowers",
+  "lawn",
+  "part",
+  "parts",
+]);
+
+function extractRelevanceTokens(title: string): Set<string> {
+  return new Set(
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(" ")
+      .filter((w) => w.length >= 4 && !RELATED_STOP_WORDS.has(w))
+  );
+}
+
 export function ProductDetailsClient({
   product,
   allProducts = [],
@@ -264,25 +313,70 @@ export function ProductDetailsClient({
     return Array.from(bySlug.values());
   }, [product.compatibleModelSlugs]);
 
+  const cleanSpecs = React.useMemo(
+    () =>
+      Object.entries(product.specifications).filter(([k, v]) =>
+        isCleanDisplaySpec(k, String(v ?? ""))
+      ),
+    [product.specifications]
+  );
+
   const relatedProducts = React.useMemo(() => {
-    const sameDept = catalogPool.filter(
-      (p) =>
-        p.id !== product.id && resolveProductDepartment(p) === departmentKey
-    );
-    const sameBrand = catalogPool.filter(
-      (p) =>
-        p.id !== product.id &&
-        p.brandSlug === product.brandSlug &&
-        !sameDept.some((sd) => sd.id === p.id)
-    );
-    const others = catalogPool.filter(
-      (p) =>
-        p.id !== product.id &&
-        !sameDept.some((sd) => sd.id === p.id) &&
-        !sameBrand.some((sb) => sb.id === p.id)
-    );
-    return [...sameDept, ...sameBrand, ...others].slice(0, 4);
-  }, [catalogPool, product.id, product.brandSlug, departmentKey]);
+    const productTokens = extractRelevanceTokens(product.name);
+    const productModelSet = new Set(product.compatibleModelSlugs ?? []);
+
+    const scored = catalogPool
+      .filter((p) => p.id !== product.id)
+      .map((candidate) => {
+        let score = 0;
+
+        // 1. Same exact product category (e.g., replacement-engines, blades-spindles, zero-turn-mowers)
+        if (candidate.categorySlug === product.categorySlug) score += 100;
+
+        // 2. Same subcategory or part subsystem group
+        if (
+          product.subcategorySlug &&
+          candidate.subcategorySlug === product.subcategorySlug
+        ) {
+          score += 55;
+        }
+        if (product.partGroup && candidate.partGroup === product.partGroup) {
+          score += 45;
+        }
+
+        // 3. Shared compatible mower models (strongest signal for parts!)
+        if (productModelSet.size > 0 && candidate.compatibleModelSlugs?.length) {
+          const overlap = candidate.compatibleModelSlugs.filter((m) =>
+            productModelSet.has(m)
+          ).length;
+          if (overlap > 0) score += Math.min(80, overlap * 40);
+        }
+
+        // 4. Same brand
+        if (candidate.brandSlug === product.brandSlug) score += 35;
+
+        // 5. Same storefront department
+        if (resolveProductDepartment(candidate) === departmentKey) score += 20;
+
+        // 6. Meaningful title keyword overlap (e.g., "generator", "spindle", "blade", "snow", "engine")
+        if (productTokens.size > 0) {
+          const candTokens = extractRelevanceTokens(candidate.name);
+          let tokenHits = 0;
+          for (const t of productTokens) {
+            if (candTokens.has(t)) tokenHits += 1;
+          }
+          score += Math.min(60, tokenHits * 20);
+        }
+
+        // 7. Penalize mixing complete mowers with parts/accessories
+        if (candidate.categoryHint !== product.categoryHint) score -= 50;
+
+        return { candidate, score };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    return scored.slice(0, 4).map((s) => s.candidate);
+  }, [catalogPool, product, departmentKey]);
 
   // Only show genuine gallery images belonging to this product (no unrelated part thumbnails!)
   const thumbs = React.useMemo(() => {
@@ -671,8 +765,8 @@ export function ProductDetailsClient({
                 </span>
               </div>
               <dl className="divide-y divide-outline-variant/80">
-                {(Object.keys(product.specifications).length > 0
-                  ? Object.entries(product.specifications)
+                {(cleanSpecs.length > 0
+                  ? cleanSpecs
                   : [
                       ["Manufacturer", product.brandName],
                       ["OEM Part / Model #", product.mpn],

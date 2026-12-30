@@ -17,6 +17,21 @@ export interface ProductCardProps {
   showShortDescription?: boolean;
 }
 
+function isMeaningfulSpec(key: string, value: string): boolean {
+  const k = key.trim().toLowerCase();
+  const v = value.trim().toLowerCase();
+  if (!k || !v) return false;
+  // Filter out empty or zero-value scraped shipping dimensions (e.g. "0 Inch", "0 Gram", "Width Weight Height Length")
+  if (k.includes("width weight height") || k.includes("height length")) return false;
+  if (/^(0(\.0+)?\s*(inch|inches|in|gram|grams|g|lb|lbs|oz|cm|mm|kg)?\s*)+$/i.test(v)) {
+    return false;
+  }
+  if (v === "n/a" || v === "none" || v === "null" || v === "-" || v === "no") {
+    return false;
+  }
+  return true;
+}
+
 export function ProductCard({
   product,
   ctaLabel = "Add",
@@ -31,8 +46,10 @@ export function ProductCard({
     product.salePriceCents < product.priceCents;
   const saved = isWishlisted(product.id);
 
-  // Pull first key technical spec for the hover mechanical spec bar
-  const primarySpecEntry = Object.entries(product.specifications)[0];
+  // Pull first meaningful technical spec for the hover mechanical spec bar
+  const primarySpecEntry = Object.entries(product.specifications).find(([k, v]) =>
+    isMeaningfulSpec(k, String(v ?? ""))
+  );
 
   function handleAdd() {
     addToCart(product.id, 1);
@@ -133,18 +150,21 @@ export function ProductCard({
             </p>
           )}
 
-          <div className="flex items-center gap-gutter-xs mt-gutter-xs">
-            <Star
-              className="w-3.5 h-3.5 text-primary fill-primary"
-              aria-hidden="true"
-            />
-            <span className="font-label text-label-md text-on-surface tabular-nums">
-              {product.rating.toFixed(1)}
-            </span>
-            <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
-              ({product.reviewCount} reviews)
-            </span>
-          </div>
+          {product.reviewCount > 0 && (
+            <div className="flex items-center gap-gutter-xs mt-gutter-xs">
+              <Star
+                className="w-3.5 h-3.5 text-primary fill-primary"
+                aria-hidden="true"
+              />
+              <span className="font-label text-label-md text-on-surface tabular-nums">
+                {product.rating.toFixed(1)}
+              </span>
+              <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
+                ({product.reviewCount}{" "}
+                {product.reviewCount === 1 ? "review" : "reviews"})
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
