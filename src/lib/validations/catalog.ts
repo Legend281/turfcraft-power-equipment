@@ -21,6 +21,8 @@ export const productWriteSchema = z
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens."),
     brandId: z.string().uuid().optional().nullable(),
     categoryId: z.string().uuid().optional().nullable(),
+    partSystem: z.string().trim().max(80).optional().nullable(),
+    partType: z.string().trim().max(120).optional().nullable(),
     condition: productConditionSchema.default("new"),
     status: productStatusSchema.default("draft"),
     shortDescription: z.string().trim().max(500).optional().nullable(),

@@ -19,6 +19,8 @@ export interface StorefrontProduct {
   subcategorySlug?: string;
   categoryName: string;
   partGroup?: "Deck & Blades" | "Engine & Tune-Up" | "Drivetrain & Tires";
+  partSystem?: string | null;
+  partType?: string | null;
   condition: ProductCondition;
   shortDescription: string;
   description: string;

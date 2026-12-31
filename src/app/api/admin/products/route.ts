@@ -6,6 +6,8 @@ import {
   requireAdminApi,
 } from "@/lib/admin/server";
 import { productWriteSchema } from "@/lib/validations/catalog";
+import { sanitizeProductSpecifications } from "@/lib/admin/spec-sanitizer";
+import { inferPartTaxonomyFromTitle } from "@/lib/data/mower-parts-taxonomy";
 import { slugify } from "@/lib/utils";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 
@@ -156,39 +158,93 @@ export async function POST(request: NextRequest) {
     }
 
     const input = parsed.data;
+    const cleanSpecs = sanitizeProductSpecifications(input.specifications);
 
-    const { data: created, error: insertError } = await db
+    let categorySlug: string | null = null;
+    if (input.categoryId) {
+      const { data: catRow } = await db
+        .from("categories")
+        .select("slug")
+        .eq("id", input.categoryId)
+        .maybeSingle();
+      categorySlug = catRow?.slug ?? null;
+    }
+    const isMowerCat =
+      categorySlug != null &&
+      [
+        "zero-turn-riding",
+        "zero-turn-mowers",
+        "riding-mowers",
+        "walk-behind-mowers",
+        "used-equipment",
+        "lawn-mowers",
+      ].includes(categorySlug);
+    const inferredTax = inferPartTaxonomyFromTitle({
+      name: input.name,
+      categorySlug,
+      isMower: isMowerCat,
+    });
+    const resolvedPartSystem =
+      input.partSystem !== undefined
+        ? input.partSystem || null
+        : inferredTax.partSystem;
+    const resolvedPartType =
+      input.partType !== undefined
+        ? input.partType || null
+        : inferredTax.partType;
+
+    const baseInsert = {
+      sku: input.sku.toUpperCase(),
+      mpn: input.mpn || null,
+      cross_reference_mpns: input.crossReferenceMpns,
+      name: input.name,
+      slug: input.slug,
+      brand_id: input.brandId || null,
+      category_id: input.categoryId || null,
+      condition: input.condition,
+      status: input.status,
+      short_description: input.shortDescription || null,
+      description: input.description || null,
+      specifications: cleanSpecs,
+      price_cents: input.priceCents,
+      sale_price_cents: input.salePriceCents ?? null,
+      cost_cents: input.costCents ?? null,
+      shipping_class: input.shippingClass,
+      weight_lbs: input.weightLbs ?? null,
+      is_featured: input.isFeatured,
+      is_bestseller: input.isBestseller,
+      moonpay_eligible: input.moonpayEligible,
+      used_year: input.usedYear ?? null,
+      used_hours: input.usedHours ?? null,
+      used_inspection_notes: input.usedInspectionNotes || null,
+      seo_title: input.seoTitle || null,
+      seo_description: input.seoDescription || null,
+      published_at:
+        input.status === "published" ? new Date().toISOString() : null,
+    };
+
+    let { data: created, error: insertError } = await db
       .from("products")
       .insert({
-        sku: input.sku.toUpperCase(),
-        mpn: input.mpn || null,
-        cross_reference_mpns: input.crossReferenceMpns,
-        name: input.name,
-        slug: input.slug,
-        brand_id: input.brandId || null,
-        category_id: input.categoryId || null,
-        condition: input.condition,
-        status: input.status,
-        short_description: input.shortDescription || null,
-        description: input.description || null,
-        specifications: input.specifications,
-        price_cents: input.priceCents,
-        sale_price_cents: input.salePriceCents ?? null,
-        cost_cents: input.costCents ?? null,
-        shipping_class: input.shippingClass,
-        weight_lbs: input.weightLbs ?? null,
-        is_featured: input.isFeatured,
-        is_bestseller: input.isBestseller,
-        moonpay_eligible: input.moonpayEligible,
-        used_year: input.usedYear ?? null,
-        used_hours: input.usedHours ?? null,
-        used_inspection_notes: input.usedInspectionNotes || null,
-        seo_title: input.seoTitle || null,
-        seo_description: input.seoDescription || null,
-        published_at: input.status === "published" ? new Date().toISOString() : null,
+        ...baseInsert,
+        part_system: resolvedPartSystem,
+        part_type: resolvedPartType,
       })
       .select("id, sku, slug, name, status")
       .single();
+
+    if (
+      insertError &&
+      /part_system|part_type/i.test(insertError.message ?? "")
+    ) {
+      const retry = await db
+        .from("products")
+        .insert(baseInsert)
+        .select("id, sku, slug, name, status")
+        .single();
+      created = retry.data;
+      insertError = retry.error;
+    }
 
     if (insertError || !created) {
       const isConflict = insertError?.code === "23505";

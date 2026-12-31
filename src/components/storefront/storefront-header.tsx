@@ -4,17 +4,22 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowRight,
   Heart,
+  Layers,
+  Loader2,
   Menu,
   Phone,
   Search,
   ShieldCheck,
   ShoppingCart,
   User,
+  Wrench,
   X,
 } from "lucide-react";
 import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
-import { cn } from "@/lib/utils";
+import type { SearchAutocompletePayload } from "@/lib/search/catalog-search";
+import { cn, formatMoney } from "@/lib/utils";
 import { SectionContainer } from "@/components/ui";
 import { useStorefront } from "./storefront-provider";
 import { MiniCartDrawer } from "./mini-cart-drawer";
@@ -98,6 +103,9 @@ export function StorefrontHeader({
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [autocomplete, setAutocomplete] =
+    React.useState<SearchAutocompletePayload | null>(null);
+  const [autocompleteLoading, setAutocompleteLoading] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
   const [badgePulse, setBadgePulse] = React.useState(false);
   const prevCartCountRef = React.useRef(cartCount);
@@ -141,6 +149,44 @@ export function StorefrontHeader({
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
   }, []);
+
+  React.useEffect(() => {
+    if (!searchOpen) {
+      setAutocomplete(null);
+      return;
+    }
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setAutocomplete(null);
+      setAutocompleteLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setAutocompleteLoading(true);
+      try {
+        const res = await fetch(
+          `/api/catalog/search?mode=autocomplete&q=${encodeURIComponent(q)}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as SearchAutocompletePayload;
+        setAutocomplete(data);
+      } catch {
+        // Ignore aborted or transient fetch errors during typing
+      } finally {
+        if (!controller.signal.aborted) {
+          setAutocompleteLoading(false);
+        }
+      }
+    }, 180);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchOpen, searchQuery]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -366,37 +412,249 @@ export function StorefrontHeader({
             </div>
           </div>
 
-          {/* Expandable Full-Width Search Bar */}
+          {/* Expandable Full-Width Search Bar with Live Smart Autocomplete */}
           {searchOpen && (
             <div className="pb-gutter-md pt-gutter-sm border-t border-outline-variant">
-              <form
-                onSubmit={handleSearch}
-                className="flex items-center gap-gutter-sm max-w-3xl mx-auto"
-              >
-                <label className="relative flex items-center flex-1">
-                  <span className="sr-only">
-                    Search mowers, OEM part numbers, or SKUs
-                  </span>
-                  <Search
-                    className="w-4 h-4 absolute left-3.5 text-on-surface-variant pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search OEM part # (e.g. 918-04822B), model (ZT1-54), or brand..."
-                    className="w-full pl-10 pr-4 py-2.5 bg-surface-container-low text-on-surface font-body text-body-md placeholder:text-on-surface-variant border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="px-gutter-lg py-2.5 bg-primary text-on-primary font-label text-label-md rounded hover:bg-secondary shrink-0"
+              <div className="max-w-3xl mx-auto">
+                <form
+                  onSubmit={handleSearch}
+                  className="flex items-center gap-gutter-sm"
                 >
-                  Search
-                </button>
-              </form>
+                  <label className="relative flex items-center flex-1">
+                    <span className="sr-only">
+                      Search mowers, OEM part numbers, or SKUs
+                    </span>
+                    <Search
+                      className="w-4 h-4 absolute left-3.5 text-on-surface-variant pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search OEM part # (e.g. 918-04822B), part name (carburetor), model, or brand..."
+                      className="w-full pl-10 pr-10 py-2.5 bg-surface-container-low text-on-surface font-body text-body-md placeholder:text-on-surface-variant border border-outline-variant rounded focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                    />
+                    {autocompleteLoading && (
+                      <Loader2
+                        className="w-4 h-4 absolute right-3 text-primary animate-spin"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </label>
+                  <button
+                    type="submit"
+                    className="px-gutter-lg py-2.5 bg-primary text-on-primary font-label text-label-md rounded hover:bg-secondary shrink-0"
+                  >
+                    Search
+                  </button>
+                </form>
+
+                {/* Instant Grouped Autocomplete Results */}
+                {autocomplete && searchQuery.trim().length >= 2 && (
+                  <div className="mt-2.5 rounded-md border border-outline-variant bg-surface shadow-[0_14px_36px_rgba(19,24,21,0.12)] overflow-hidden">
+                    {autocomplete.products.length === 0 &&
+                    autocomplete.parts.length === 0 &&
+                    autocomplete.models.length === 0 ? (
+                      <div className="px-4 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <p className="font-body text-body-sm text-on-surface-variant">
+                          No instant matches for{" "}
+                          <strong className="text-on-surface">
+                            &ldquo;{autocomplete.query}&rdquo;
+                          </strong>
+                          . Our parts counter can still source it by model or OEM #.
+                        </p>
+                        <Link
+                          href={`/contact?part=${encodeURIComponent(autocomplete.query)}`}
+                          onClick={() => setSearchOpen(false)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary font-label text-xs hover:bg-secondary shrink-0 self-start"
+                        >
+                          <span>Ask Counter</span>
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    ) : (
+                      <div
+                        className={cn(
+                          "grid grid-cols-1 divide-y md:divide-y-0 md:divide-x divide-outline-variant",
+                          autocomplete.parts.length > 0 ||
+                            autocomplete.models.length > 0
+                            ? "md:grid-cols-12"
+                            : "md:grid-cols-1"
+                        )}
+                      >
+                        {(autocomplete.parts.length > 0 ||
+                          autocomplete.models.length > 0) && (
+                          <div className="md:col-span-4 p-3.5 bg-surface-container-low/55 flex flex-col gap-4">
+                            {autocomplete.parts.length > 0 && (
+                              <div>
+                                <p className="font-label text-[11px] uppercase tracking-wider text-muted-text mb-1.5 flex items-center gap-1.5">
+                                  <Wrench
+                                    className="w-3 h-3 text-primary"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Part Categories</span>
+                                </p>
+                                <ul className="flex flex-col">
+                                  {autocomplete.parts.map((part) => (
+                                    <li key={part.slug}>
+                                      <Link
+                                        href={part.href}
+                                        onClick={() => setSearchOpen(false)}
+                                        className="flex items-center justify-between gap-2 py-1.5 px-2 rounded hover:bg-surface text-left transition-colors group"
+                                      >
+                                        <span className="min-w-0">
+                                          <span className="font-body text-[13px] font-medium text-on-surface group-hover:text-primary block truncate">
+                                            {part.name}
+                                          </span>
+                                          <span className="font-body text-[11px] text-muted-text block truncate">
+                                            {part.systemName}
+                                          </span>
+                                        </span>
+                                        <span
+                                          className={cn(
+                                            "shrink-0 font-mono text-[10.5px] tabular-nums px-1.5 py-0.5 rounded-sm",
+                                            part.count > 0
+                                              ? "bg-primary-container text-on-primary-container font-semibold"
+                                              : "text-muted-text"
+                                          )}
+                                        >
+                                          {part.count}
+                                        </span>
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {autocomplete.models.length > 0 && (
+                              <div>
+                                <p className="font-label text-[11px] uppercase tracking-wider text-muted-text mb-1.5 flex items-center gap-1.5">
+                                  <Layers
+                                    className="w-3 h-3 text-primary"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Matching Models</span>
+                                </p>
+                                <ul className="flex flex-col">
+                                  {autocomplete.models.map((m) => (
+                                    <li key={m.slug}>
+                                      <Link
+                                        href={m.href}
+                                        onClick={() => setSearchOpen(false)}
+                                        className="flex items-center justify-between gap-2 py-1.5 px-2 rounded hover:bg-surface transition-colors group"
+                                      >
+                                        <span className="min-w-0">
+                                          <span className="font-body text-[13px] font-medium text-on-surface group-hover:text-primary block truncate">
+                                            {m.brandName} {m.modelNumber}
+                                          </span>
+                                          <span className="font-body text-[11px] text-muted-text block truncate">
+                                            {m.seriesName}
+                                          </span>
+                                        </span>
+                                        <span className="shrink-0 font-mono text-[10.5px] tabular-nums px-1.5 py-0.5 rounded-sm bg-primary-container text-on-primary-container font-semibold">
+                                          {m.count}
+                                        </span>
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div
+                          className={cn(
+                            "p-3.5 flex flex-col gap-2",
+                            autocomplete.parts.length > 0 ||
+                              autocomplete.models.length > 0
+                              ? "md:col-span-8"
+                              : "md:col-span-1"
+                          )}
+                        >
+                          <p className="font-label text-[11px] uppercase tracking-wider text-muted-text">
+                            Top Matching Products ({autocomplete.totalMatches})
+                          </p>
+                          {autocomplete.products.length === 0 ? (
+                            <p className="font-body text-body-sm text-on-surface-variant py-3">
+                              No live products match yet — pick a part category
+                              on the left to request it from our counter.
+                            </p>
+                          ) : (
+                            <ul className="divide-y divide-outline-variant/60">
+                              {autocomplete.products.map((prod) => (
+                                <li key={prod.id}>
+                                  <Link
+                                    href={`/products/${prod.slug}`}
+                                    onClick={() => setSearchOpen(false)}
+                                    className="group flex items-center gap-3 py-2 hover:bg-surface-container-low/60 px-1.5 rounded transition-colors"
+                                  >
+                                    <div className="w-11 h-11 rounded border border-outline-variant bg-surface-container-low overflow-hidden shrink-0">
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={prod.imageUrl}
+                                        alt={prod.name}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="font-body text-[13.5px] font-medium text-on-surface group-hover:text-primary truncate">
+                                        {prod.name}
+                                      </p>
+                                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5 font-mono text-[11px] text-on-surface-variant">
+                                        <span>{prod.brandName}</span>
+                                        <span>·</span>
+                                        <span>MPN {prod.mpn}</span>
+                                        <span className="px-1.5 py-0 rounded-sm bg-surface-container text-[10px] font-sans font-medium text-on-surface">
+                                          {prod.departmentLabel}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <div className="text-right shrink-0">
+                                      <span className="font-mono text-[13px] font-bold text-on-surface tabular-nums block">
+                                        {formatMoney(
+                                          prod.salePriceCents ?? prod.priceCents
+                                        )}
+                                      </span>
+                                      <span className="font-body text-[10.5px] text-success">
+                                        {prod.stockQty > 0
+                                          ? "In Stock"
+                                          : "Counter"}
+                                      </span>
+                                    </div>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+
+                          {autocomplete.totalMatches > 0 && (
+                            <div className="pt-2 border-t border-outline-variant/80 flex justify-end">
+                              <Link
+                                href={`/shop?q=${encodeURIComponent(autocomplete.query)}`}
+                                onClick={() => setSearchOpen(false)}
+                                className="inline-flex items-center gap-1 font-label text-xs text-primary hover:underline"
+                              >
+                                <span>
+                                  View all {autocomplete.totalMatches} results
+                                  for &ldquo;{autocomplete.query}&rdquo;
+                                </span>
+                                <ArrowRight
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
+                              </Link>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

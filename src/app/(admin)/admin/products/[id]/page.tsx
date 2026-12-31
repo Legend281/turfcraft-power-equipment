@@ -123,6 +123,10 @@ export default async function AdminEditProductPage({
     slug: product.slug,
     brandId: product.brand_id ?? "",
     categoryId: product.category_id ?? "",
+    partSystem:
+      (product as { part_system?: string | null }).part_system ?? "",
+    partType:
+      (product as { part_type?: string | null }).part_type ?? "",
     condition: product.condition,
     status: product.status,
     shortDescription: product.short_description ?? "",

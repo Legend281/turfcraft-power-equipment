@@ -22,6 +22,10 @@ import {
 } from "lucide-react";
 import { slugify } from "@/lib/utils";
 import { generateTurfcraftSku } from "@/lib/admin/import-intelligence-shared";
+import {
+  MOWER_PART_SYSTEMS,
+  inferPartTaxonomyFromTitle,
+} from "@/lib/data/mower-parts-taxonomy";
 import type {
   ProductCondition,
   ProductStatus,
@@ -53,6 +57,8 @@ export interface ProductEditorInitialData {
   slug: string;
   brandId: string;
   categoryId: string;
+  partSystem?: string;
+  partType?: string;
   condition: ProductCondition;
   status: ProductStatus;
   shortDescription: string;
@@ -501,6 +507,14 @@ export function ProductEditorClient({
       slug: form.slug.trim() || slugify(form.name),
       brandId: form.brandId || null,
       categoryId: form.categoryId || null,
+      partSystem:
+        department === "new-mowers" || department === "used-mowers"
+          ? null
+          : form.partSystem || undefined,
+      partType:
+        department === "new-mowers" || department === "used-mowers"
+          ? null
+          : form.partType || undefined,
       condition: form.condition,
       status: form.status,
       shortDescription: form.shortDescription.trim() || null,
@@ -781,6 +795,90 @@ export function ProductEditorClient({
                   ))}
                 </select>
               </div>
+
+              {!isMowerDept && (
+                <>
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label className="font-body text-[12.5px] font-semibold text-on-surface">
+                        Part System (New/Used Parts Directory)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const catSlug =
+                            categories.find((c) => c.id === form.categoryId)
+                              ?.slug ?? "";
+                          const inferred = inferPartTaxonomyFromTitle({
+                            name: form.name,
+                            categorySlug: catSlug,
+                            isMower: false,
+                          });
+                          setForm((p) => ({
+                            ...p,
+                            partSystem: inferred.partSystem ?? "none",
+                            partType: inferred.partType ?? "",
+                          }));
+                        }}
+                        className="inline-flex items-center gap-1 font-body text-[11.5px] font-semibold text-primary hover:underline"
+                      >
+                        <Wand2 className="h-3 w-3" />
+                        Auto-detect
+                      </button>
+                    </div>
+                    <select
+                      value={form.partSystem ?? ""}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          partSystem: e.target.value,
+                          partType: "",
+                        }))
+                      }
+                      className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2.5 font-body text-[13.5px] text-on-surface"
+                    >
+                      <option value="">Auto-detect on save</option>
+                      <option value="none">
+                        Not a mower spare part (Generator / Attachment / Other)
+                      </option>
+                      {MOWER_PART_SYSTEMS.map((sys) => (
+                        <option key={sys.id} value={sys.id}>
+                          {sys.code} · {sys.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block font-body text-[12.5px] font-semibold text-on-surface">
+                      Specific Part Type
+                    </label>
+                    <select
+                      value={form.partType ?? ""}
+                      disabled={!form.partSystem || form.partSystem === "none"}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, partType: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2.5 font-body text-[13.5px] text-on-surface disabled:bg-surface-container-low disabled:text-muted-text"
+                    >
+                      <option value="">
+                        {form.partSystem === "none"
+                          ? "Excluded from Parts Directory"
+                          : "Select exact part (or leave blank for system-level)"}
+                      </option>
+                      {(
+                        MOWER_PART_SYSTEMS.find(
+                          (s) => s.id === form.partSystem
+                        )?.parts ?? []
+                      ).map((part) => (
+                        <option key={part.slug} value={part.slug}>
+                          {part.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
 
               <div>
                 <div className="mb-1 flex items-center justify-between">

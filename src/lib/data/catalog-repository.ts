@@ -26,7 +26,11 @@ import {
   type StorefrontBrandModel,
 } from "@/lib/data/brand-models-catalog";
 import { filterProductsForBrandModel } from "@/lib/data/model-matching";
-import { normalizePartNumber } from "@/lib/utils";
+import {
+  buildSearchAutocomplete,
+  searchRankedProducts,
+} from "@/lib/search/catalog-search";
+import { isWholeNonPartEquipment } from "@/lib/data/mower-parts-taxonomy";
 
 export const ENGINE_BRAND_SLUGS = new Set([
   "kawasaki-engines",
@@ -293,6 +297,14 @@ export async function fetchStorefrontProducts(): Promise<StorefrontProduct[]> {
         subcategorySlug: subSlug,
         categoryName: cat?.name ?? "Equipment & Parts",
         partGroup: hint === "mower" ? undefined : inferPartGroup(cat?.slug ?? "", p.name),
+        partSystem:
+          typeof (p as { part_system?: string | null }).part_system === "string"
+            ? (p as { part_system?: string | null }).part_system
+            : null,
+        partType:
+          typeof (p as { part_type?: string | null }).part_type === "string"
+            ? (p as { part_type?: string | null }).part_type
+            : null,
         condition: p.condition,
         shortDescription: p.short_description ?? "",
         description: p.description ?? p.short_description ?? "",
@@ -466,11 +478,18 @@ export async function fetchStorefrontDepartmentProducts(
       );
     }
     if (department === "new-parts") {
-      return p.categoryHint !== "mower" && p.condition === "new";
+      return (
+        p.categoryHint !== "mower" &&
+        p.condition === "new" &&
+        p.partSystem !== "none" &&
+        !isWholeNonPartEquipment(p)
+      );
     }
     return (
       p.categoryHint !== "mower" &&
-      (p.condition === "used" || p.condition === "refurbished")
+      (p.condition === "used" || p.condition === "refurbished") &&
+      p.partSystem !== "none" &&
+      !isWholeNonPartEquipment(p)
     );
   });
 }
@@ -542,12 +561,15 @@ export async function searchStorefrontCatalog(params: {
   limit?: number;
 }): Promise<StorefrontProduct[]> {
   const all = await fetchStorefrontProducts();
-  const q = (params.q ?? "").trim().toLowerCase();
-  const normQ = normalizePartNumber(params.q ?? "");
+  const q = (params.q ?? "").trim();
 
-  const matched = all.filter((p) => {
+  const scoped = all.filter((p) => {
     if (params.brand && p.brandSlug !== params.brand) return false;
-    if (params.condition && params.condition !== "all" && p.condition !== params.condition) {
+    if (
+      params.condition &&
+      params.condition !== "all" &&
+      p.condition !== params.condition
+    ) {
       return false;
     }
     if (params.department) {
@@ -565,37 +587,36 @@ export async function searchStorefrontCatalog(params: {
       }
       if (
         params.department === "new-parts" &&
-        !(p.categoryHint !== "mower" && p.condition === "new")
+        !(
+          p.categoryHint !== "mower" &&
+          p.condition === "new" &&
+          p.partSystem !== "none" &&
+          !isWholeNonPartEquipment(p)
+        )
       ) {
         return false;
       }
       if (
         params.department === "used-parts" &&
-        !(p.categoryHint !== "mower" && p.condition !== "new")
+        !(
+          p.categoryHint !== "mower" &&
+          p.condition !== "new" &&
+          p.partSystem !== "none" &&
+          !isWholeNonPartEquipment(p)
+        )
       ) {
         return false;
       }
     }
-    if (!q) return true;
-
-    const codeMatch =
-      normQ.length > 0 &&
-      (normalizePartNumber(p.mpn).includes(normQ) ||
-        normalizePartNumber(p.sku).includes(normQ) ||
-        p.crossReferenceMpns.some((m) =>
-          normalizePartNumber(m).includes(normQ)
-        ));
-
-    return (
-      codeMatch ||
-      p.name.toLowerCase().includes(q) ||
-      p.brandName.toLowerCase().includes(q) ||
-      p.categoryName.toLowerCase().includes(q) ||
-      p.shortDescription.toLowerCase().includes(q)
-    );
+    return true;
   });
 
-  return params.limit ? matched.slice(0, params.limit) : matched;
+  return searchRankedProducts(scoped, q, params.limit);
+}
+
+export async function getStorefrontAutocomplete(q: string) {
+  const all = await fetchStorefrontProducts();
+  return buildSearchAutocomplete(all, q);
 }
 
 export interface LiveStoreSettings {

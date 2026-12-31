@@ -834,7 +834,7 @@ const WHOLE_EQUIPMENT_PATTERNS = [
  * True when a product is a complete standalone machine/attachment (e.g., Inverter Generator,
  * Snow Blower, Complete Mower) rather than an individual mower component part.
  */
-function isWholeNonPartEquipment(product: StorefrontProduct): boolean {
+export function isWholeNonPartEquipment(product: StorefrontProduct): boolean {
   if (product.categoryHint === "mower") return true;
   const title = normalizeText(product.name);
   // Allow genuine replacement parts explicitly for a generator/snow blower only if title names a part
@@ -923,6 +923,17 @@ export function productMatchesPartType(
   part: PartTypeEntry,
   precomputedHaystack?: string
 ): boolean {
+  // 0. Explicit saved DB taxonomy is ALWAYS the #1 source of truth (zero guessing!)
+  if (product.partSystem === "none" || product.partType === "none") {
+    return false;
+  }
+  if (product.partType) {
+    return product.partType === part.slug;
+  }
+  if (product.partSystem && product.partSystem !== part.systemId) {
+    return false;
+  }
+
   // 1. Never match whole non-part equipment (generators, snow blowers, complete mowers)
   if (isWholeNonPartEquipment(product)) {
     return false;
@@ -959,6 +970,14 @@ export function productMatchesPartSystem(
   system: PartSystemGroup,
   precomputedHaystack?: string
 ): boolean {
+  // 0. Explicit saved DB taxonomy is ALWAYS the #1 source of truth
+  if (product.partSystem === "none" || product.partType === "none") {
+    return false;
+  }
+  if (product.partSystem) {
+    return product.partSystem === system.id;
+  }
+
   // 1. Never match whole non-part equipment (generators, snow blowers, complete mowers)
   if (isWholeNonPartEquipment(product)) {
     return false;
@@ -1021,7 +1040,10 @@ export function computePartsTaxonomyCounts(products: StorefrontProduct[]): {
   }
 
   for (const product of products) {
-    if (isWholeNonPartEquipment(product)) continue;
+    if (product.partSystem === "none" || product.partType === "none") continue;
+    if (!product.partSystem && !product.partType && isWholeNonPartEquipment(product)) {
+      continue;
+    }
     const haystack = buildProductTitleHaystack(product);
 
     for (const system of MOWER_PART_SYSTEMS) {
@@ -1048,4 +1070,71 @@ export function computePartsTaxonomyCounts(products: StorefrontProduct[]): {
   }
 
   return { bySystem, byPartSlug, byMowerType };
+}
+
+/**
+ * Deterministic helper used by Admin Import, Smart Paste, CSV, and Product Editor
+ * to infer exact `{ partSystem, partType }` from a product title & category before saving.
+ * Returns `{ partSystem: null, partType: null }` for complete mowers, generators, snow blowers, etc.
+ */
+export function inferPartTaxonomyFromTitle(input: {
+  name: string;
+  categorySlug?: string | null;
+  isMower?: boolean;
+}): { partSystem: PartSystemId | null; partType: string | null } {
+  if (input.isMower) {
+    return { partSystem: null, partType: null };
+  }
+
+  const fakeProduct = {
+    name: input.name,
+    categorySlug: input.categorySlug ?? "",
+    categoryHint: input.isMower ? "mower" : "part",
+    partSystem: null,
+    partType: null,
+  } as StorefrontProduct;
+
+  if (isWholeNonPartEquipment(fakeProduct)) {
+    return { partSystem: null, partType: null };
+  }
+
+  if (isCompleteReplacementEngine(fakeProduct)) {
+    return {
+      partSystem: "engine-parts",
+      partType: "engine-parts__engine-assembly",
+    };
+  }
+
+  const haystack = buildProductTitleHaystack(fakeProduct);
+  if (!haystack) return { partSystem: null, partType: null };
+
+  // Prefer the most specific (longest-name) matching part across all 13 systems
+  let bestMatch: { systemId: PartSystemId; slug: string; score: number } | null = null;
+  for (const system of MOWER_PART_SYSTEMS) {
+    for (const part of system.parts) {
+      if (productMatchesPartType(fakeProduct, part, haystack)) {
+        const specificity = part.name.length;
+        if (!bestMatch || specificity > bestMatch.score) {
+          bestMatch = {
+            systemId: system.id,
+            slug: part.slug,
+            score: specificity,
+          };
+        }
+      }
+    }
+  }
+
+  if (bestMatch) {
+    return { partSystem: bestMatch.systemId, partType: bestMatch.slug };
+  }
+
+  // System-level fallback if no individual part matched
+  for (const system of MOWER_PART_SYSTEMS) {
+    if (productMatchesPartSystem(fakeProduct, system, haystack)) {
+      return { partSystem: system.id, partType: null };
+    }
+  }
+
+  return { partSystem: null, partType: null };
 }

@@ -107,6 +107,20 @@ export function PartsTaxonomyExplorer({
 
   const workspaceRef = React.useRef<HTMLDivElement>(null);
 
+  // Support deep-links from Header Search Autocomplete (?part=<slug>)
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const partParam = new URLSearchParams(window.location.search).get("part");
+    if (!partParam) return;
+    const match = ALL_PART_TYPES.find((p) => p.slug === partParam);
+    if (match) {
+      setActiveSystemId(match.systemId);
+      setSelectedPartSlug(match.slug);
+      setSelectedMowerTypeId(null);
+      setFilterBySystemOnly(false);
+    }
+  }, []);
+
   const counts = React.useMemo(
     () => computePartsTaxonomyCounts(products),
     [products]

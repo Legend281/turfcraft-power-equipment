@@ -6,6 +6,8 @@ import {
   requireAdminApi,
 } from "@/lib/admin/server";
 import { productWriteSchema } from "@/lib/validations/catalog";
+import { sanitizeProductSpecifications } from "@/lib/admin/spec-sanitizer";
+import { inferPartTaxonomyFromTitle } from "@/lib/data/mower-parts-taxonomy";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 import type { Database } from "@/types/database";
 
@@ -155,40 +157,95 @@ export async function PATCH(
     }
 
     const input = parsed.data;
-    const { data: updated, error: updateError } = await db
+    const cleanSpecs = sanitizeProductSpecifications(input.specifications);
+
+    let categorySlug: string | null = null;
+    if (input.categoryId) {
+      const { data: catRow } = await db
+        .from("categories")
+        .select("slug")
+        .eq("id", input.categoryId)
+        .maybeSingle();
+      categorySlug = catRow?.slug ?? null;
+    }
+    const isMowerCat =
+      categorySlug != null &&
+      [
+        "zero-turn-riding",
+        "zero-turn-mowers",
+        "riding-mowers",
+        "walk-behind-mowers",
+        "used-equipment",
+        "lawn-mowers",
+      ].includes(categorySlug);
+    const inferredTax = inferPartTaxonomyFromTitle({
+      name: input.name,
+      categorySlug,
+      isMower: isMowerCat,
+    });
+    const resolvedPartSystem =
+      input.partSystem !== undefined
+        ? input.partSystem || null
+        : inferredTax.partSystem;
+    const resolvedPartType =
+      input.partType !== undefined
+        ? input.partType || null
+        : inferredTax.partType;
+
+    const baseUpdate = {
+      sku: input.sku.toUpperCase(),
+      mpn: input.mpn || null,
+      cross_reference_mpns: input.crossReferenceMpns,
+      name: input.name,
+      slug: input.slug,
+      brand_id: input.brandId || null,
+      category_id: input.categoryId || null,
+      condition: input.condition,
+      status: input.status,
+      short_description: input.shortDescription || null,
+      description: input.description || null,
+      specifications: cleanSpecs,
+      price_cents: input.priceCents,
+      sale_price_cents: input.salePriceCents ?? null,
+      cost_cents: input.costCents ?? null,
+      shipping_class: input.shippingClass,
+      weight_lbs: input.weightLbs ?? null,
+      is_featured: input.isFeatured,
+      is_bestseller: input.isBestseller,
+      moonpay_eligible: input.moonpayEligible,
+      used_year: input.usedYear ?? null,
+      used_hours: input.usedHours ?? null,
+      used_inspection_notes: input.usedInspectionNotes || null,
+      seo_title: input.seoTitle || null,
+      seo_description: input.seoDescription || null,
+      published_at:
+        input.status === "published" ? new Date().toISOString() : undefined,
+    };
+
+    let { data: updated, error: updateError } = await db
       .from("products")
       .update({
-        sku: input.sku.toUpperCase(),
-        mpn: input.mpn || null,
-        cross_reference_mpns: input.crossReferenceMpns,
-        name: input.name,
-        slug: input.slug,
-        brand_id: input.brandId || null,
-        category_id: input.categoryId || null,
-        condition: input.condition,
-        status: input.status,
-        short_description: input.shortDescription || null,
-        description: input.description || null,
-        specifications: input.specifications,
-        price_cents: input.priceCents,
-        sale_price_cents: input.salePriceCents ?? null,
-        cost_cents: input.costCents ?? null,
-        shipping_class: input.shippingClass,
-        weight_lbs: input.weightLbs ?? null,
-        is_featured: input.isFeatured,
-        is_bestseller: input.isBestseller,
-        moonpay_eligible: input.moonpayEligible,
-        used_year: input.usedYear ?? null,
-        used_hours: input.usedHours ?? null,
-        used_inspection_notes: input.usedInspectionNotes || null,
-        seo_title: input.seoTitle || null,
-        seo_description: input.seoDescription || null,
-        published_at:
-          input.status === "published" ? new Date().toISOString() : undefined,
+        ...baseUpdate,
+        part_system: resolvedPartSystem,
+        part_type: resolvedPartType,
       })
       .eq("id", id)
       .select("id, sku, slug, name, status")
       .single();
+
+    if (
+      updateError &&
+      /part_system|part_type/i.test(updateError.message ?? "")
+    ) {
+      const retry = await db
+        .from("products")
+        .update(baseUpdate)
+        .eq("id", id)
+        .select("id, sku, slug, name, status")
+        .single();
+      updated = retry.data;
+      updateError = retry.error;
+    }
 
     if (updateError || !updated) {
       const isConflict = updateError?.code === "23505";

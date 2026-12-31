@@ -20,7 +20,8 @@ import {
   type StorefrontBrand,
   type StorefrontProduct,
 } from "@/lib/data/dev-storefront";
-import { cn, normalizePartNumber } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { scoreProductForQuery } from "@/lib/search/catalog-search";
 import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
@@ -355,18 +356,8 @@ export function ShopCatalogClient({
       }
       if (priceBucket === "over-2500" && price <= 250000) return false;
 
-      const qLower = query.trim().toLowerCase();
-      if (qLower) {
-        const qNorm = normalizePartNumber(query);
-        const haystack =
-          `${p.name} ${p.brandName} ${p.categoryName} ${p.sku} ${p.mpn} ${p.crossReferenceMpns.join(" ")}`.toLowerCase();
-        const partHit =
-          normalizePartNumber(p.sku).includes(qNorm) ||
-          normalizePartNumber(p.mpn).includes(qNorm) ||
-          p.crossReferenceMpns.some((x) =>
-            normalizePartNumber(x).includes(qNorm)
-          );
-        if (!haystack.includes(qLower) && !partHit) return false;
+      if (query.trim()) {
+        if (scoreProductForQuery(p, query) <= 0) return false;
       }
 
       return true;
@@ -385,6 +376,7 @@ export function ShopCatalogClient({
   );
 
   const filteredProducts = React.useMemo(() => {
+    const trimmedQ = query.trim();
     const list = products.filter((p) => matchesFilters(p));
     return [...list].sort((a, b) => {
       if (sortBy === "price-asc") {
@@ -401,9 +393,15 @@ export function ShopCatalogClient({
       if (sortBy === "rating") {
         return b.rating - a.rating;
       }
+      // When a search query is active, rank by true relevance score first!
+      if (trimmedQ) {
+        const diff =
+          scoreProductForQuery(b, trimmedQ) - scoreProductForQuery(a, trimmedQ);
+        if (diff !== 0) return diff;
+      }
       return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
     });
-  }, [matchesFilters, sortBy, products]);
+  }, [matchesFilters, sortBy, products, query]);
 
   const {
     page,

@@ -19,6 +19,8 @@ import {
   syncProductCompatibilityRows,
 } from "@/lib/admin/import-intelligence";
 import { classifyProductsBatchWithGemini } from "@/lib/admin/gemini-import-ai";
+import { sanitizeProductSpecifications } from "@/lib/admin/spec-sanitizer";
+import { inferPartTaxonomyFromTitle } from "@/lib/data/mower-parts-taxonomy";
 import { slugify } from "@/lib/utils";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 
@@ -591,7 +593,17 @@ export async function POST(request: NextRequest) {
             ? Math.round(item.salePriceDollars * 100)
             : null;
 
-        const payload = {
+        const cleanSpecs = sanitizeProductSpecifications(item.specifications);
+        const isMowerCat = MOWER_CAT_SET.has(
+          (item.categorySlug ?? "").toLowerCase()
+        );
+        const inferredTax = inferPartTaxonomyFromTitle({
+          name: item.name,
+          categorySlug: item.categorySlug,
+          isMower: isMowerCat,
+        });
+
+        const basePayload = {
           sku: upperSku,
           mpn: item.mpn.trim() || upperSku,
           name: item.name,
@@ -610,7 +622,7 @@ export async function POST(request: NextRequest) {
           short_description:
             item.shortDescription || item.description.slice(0, 260) || null,
           description: item.description || item.shortDescription || null,
-          specifications: item.specifications,
+          specifications: cleanSpecs,
           cross_reference_mpns: item.crossReferenceMpns ?? [],
           used_year: item.usedYear ?? null,
           used_hours: item.usedHours ?? null,
@@ -618,25 +630,47 @@ export async function POST(request: NextRequest) {
             item.status === "published" ? new Date().toISOString() : null,
         };
 
+        const payload = {
+          ...basePayload,
+          part_system: inferredTax.partSystem,
+          part_type: inferredTax.partType,
+        };
+
         let productId = existing?.id ?? null;
         const isNew = !productId;
 
         if (productId) {
-          const { error: updErr } = await db
+          let { error: updErr } = await db
             .from("products")
             .update(payload)
             .eq("id", productId);
+          if (updErr && /part_system|part_type/i.test(updErr.message ?? "")) {
+            const retry = await db
+              .from("products")
+              .update(basePayload)
+              .eq("id", productId);
+            updErr = retry.error;
+          }
           if (updErr) {
             errors.push({ sku: upperSku, name: item.name, error: updErr.message });
             continue;
           }
           updatedCount += 1;
         } else {
-          const { data: inserted, error: insErr } = await db
+          let { data: inserted, error: insErr } = await db
             .from("products")
             .insert(payload)
             .select("id")
             .single();
+          if (insErr && /part_system|part_type/i.test(insErr.message ?? "")) {
+            const retry = await db
+              .from("products")
+              .insert(basePayload)
+              .select("id")
+              .single();
+            inserted = retry.data;
+            insErr = retry.error;
+          }
           if (insErr || !inserted) {
             errors.push({
               sku: upperSku,

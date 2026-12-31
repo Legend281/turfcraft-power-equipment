@@ -345,6 +345,8 @@ export type Database = {
           slug: string;
           brand_id: string | null;
           category_id: string | null;
+          part_system: string | null;
+          part_type: string | null;
           condition: ProductCondition;
           status: ProductStatus;
           short_description: string | null;
@@ -376,6 +378,8 @@ export type Database = {
           slug: string;
           brand_id?: string | null;
           category_id?: string | null;
+          part_system?: string | null;
+          part_type?: string | null;
           condition?: ProductCondition;
           status?: ProductStatus;
           short_description?: string | null;
@@ -404,6 +408,8 @@ export type Database = {
           slug?: string;
           brand_id?: string | null;
           category_id?: string | null;
+          part_system?: string | null;
+          part_type?: string | null;
           condition?: ProductCondition;
           status?: ProductStatus;
           short_description?: string | null;

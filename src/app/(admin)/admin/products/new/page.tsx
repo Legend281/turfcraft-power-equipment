@@ -81,6 +81,8 @@ export default async function AdminNewProductPage() {
     slug: "",
     brandId: "",
     categoryId: defaultMowerCat?.id ?? "",
+    partSystem: "",
+    partType: "",
     condition: "new",
     status: "published",
     shortDescription: "",
