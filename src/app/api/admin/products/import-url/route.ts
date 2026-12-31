@@ -114,6 +114,8 @@ const commitItemSchema = z.object({
   mpn: z.preprocess(clampString(64), z.string()).optional().default(""),
   brandSlug: z.preprocess(clampString(120), z.string()).optional().default(""),
   categorySlug: z.preprocess(clampString(120), z.string()).optional().default(""),
+  partSystem: z.preprocess(clampString(80), z.string()).nullable().optional(),
+  partType: z.preprocess(clampString(120), z.string()).nullable().optional(),
   condition: z.enum(["new", "used", "refurbished"]).default("new"),
   status: z.enum(["draft", "published"]).default("draft"),
   priceDollars: z.number().min(0).max(1_000_000),
@@ -234,9 +236,12 @@ async function applyGeminiSmartClassification(params: {
     items: okItems.map(({ d, idx }) => ({
       index: idx,
       name: d.name,
+      sourceUrl: d.sourceUrl,
       priceDollars: d.priceDollars,
       brandDetected: d.brandNameDetected,
       shortDescription: d.shortDescription || d.description.slice(0, 220),
+      description: d.description,
+      specifications: d.specifications,
       sku: d.sku,
       mpn: d.mpn,
     })),
@@ -285,10 +290,31 @@ async function applyGeminiSmartClassification(params: {
       d.brandSlug = ai.brandSlug;
     }
 
+    // Apply Gemini's exact part taxonomy (NULL for mowers, "none" for generators/snow blowers/attachments)
+    if (effectiveDept === "new-mowers" || effectiveDept === "used-mowers") {
+      d.partSystem = null;
+      d.partType = null;
+    } else if (effectiveDept === "engines") {
+      d.partSystem = "engine-parts";
+      d.partType = "engine-parts__engine-assembly";
+    } else if (ai.partSystem !== null) {
+      d.partSystem = ai.partSystem;
+      d.partType = ai.partType;
+    }
+
+    if (ai.usedYear != null && !d.usedYear) {
+      d.usedYear = ai.usedYear;
+    }
+    if (ai.usedHours != null && d.usedHours == null) {
+      d.usedHours = ai.usedHours;
+    }
+
     if (effectiveDept === "engines") {
-      d.specifications = extractEngineSpecifications(
-        `${d.name}\n${d.description}`,
-        d.specifications
+      d.specifications = sanitizeProductSpecifications(
+        extractEngineSpecifications(
+          `${d.name}\n${d.description}`,
+          d.specifications
+        )
       );
     }
 
@@ -602,6 +628,16 @@ export async function POST(request: NextRequest) {
           categorySlug: item.categorySlug,
           isMower: isMowerCat,
         });
+        const resolvedPartSystem = isMowerCat
+          ? null
+          : item.partSystem !== undefined && item.partSystem !== ""
+            ? item.partSystem
+            : inferredTax.partSystem;
+        const resolvedPartType = isMowerCat
+          ? null
+          : item.partType !== undefined && item.partType !== ""
+            ? item.partType
+            : inferredTax.partType;
 
         const basePayload = {
           sku: upperSku,
@@ -632,8 +668,8 @@ export async function POST(request: NextRequest) {
 
         const payload = {
           ...basePayload,
-          part_system: inferredTax.partSystem,
-          part_type: inferredTax.partType,
+          part_system: resolvedPartSystem,
+          part_type: resolvedPartType,
         };
 
         let productId = existing?.id ?? null;

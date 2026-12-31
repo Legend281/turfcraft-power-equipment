@@ -18,6 +18,8 @@ import {
   type PriceRoundingMode,
 } from "@/lib/admin/import-intelligence";
 import { getStaticModelsBySlugs } from "@/lib/data/brand-models-catalog";
+import { sanitizeProductSpecifications } from "@/lib/admin/spec-sanitizer";
+import { inferPartTaxonomyFromTitle } from "@/lib/data/mower-parts-taxonomy";
 
 export type ImportDepartmentTarget =
   | "auto"
@@ -52,6 +54,8 @@ export interface ExtractedProductDraft {
   brandSlug: string;
   brandNameDetected: string | null;
   categorySlug: string;
+  partSystem?: string | null;
+  partType?: string | null;
   condition: ProductCondition;
   status: "draft" | "published";
   priceDollars: number;
@@ -591,31 +595,63 @@ export function matchBrandSlug(
   });
 }
 
+const ENGINE_BRAND_SLUGS_SET = new Set([
+  "kawasaki-engines",
+  "kohler-engines",
+  "briggs-stratton",
+  "vanguard",
+  "honda-engines",
+  "kubota-engines",
+  "yanmar",
+  "yamaha-engines",
+  "subaru-robin",
+  "mtd-powermore",
+  "loncin",
+  "tecumseh",
+  "onan",
+  "predator",
+]);
+
 export function inferCategoryAndShipping(
   title: string,
   description: string,
   condition: ProductCondition,
   categories: CatalogCategoryRef[],
   priceDollars = 0,
-  brandSlug = ""
+  brandSlug = "",
+  sourceUrl = "",
+  specifications: Record<string, string> = {}
 ): { categorySlug: string; shippingClass: ShippingClass } {
   const titleLower = title.toLowerCase();
-  const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
+  const urlLower = sourceUrl.toLowerCase();
+  const specsText = Object.entries(specifications)
+    .map(([k, v]) => `${k} ${v}`)
+    .join(" ")
+    .toLowerCase();
+  const descHead = description.slice(0, 700).toLowerCase();
+  const text = `${titleLower} ${descHead}`.toLowerCase();
   const hasCat = (slug: string) => categories.some((c) => c.slug === slug);
 
-  // 0. Non-mower power equipment (generators, blowers, trimmers, pressure washers) -> Accessories
+  // 0. Non-mower power equipment & standalone attachments (generators, snow blowers, tillers, debris loaders, enclosures)
   if (
-    /\b(inverter\s+generator|portable\s+generator|generator|pressure\s+washer|leaf\s+blower|backpack\s+blower|string\s+trimmer|hedge\s+trimmer|chainsaw|edger|snow\s+blower|snow\s+thrower)\b/.test(
+    /\b(inverter\s+generator|portable\s+generator|generator|pressure\s+washer|leaf\s+blower|backpack\s+blower|debris\s+loader|string\s+trimmer|hedge\s+trimmer|chainsaw|edger|snow\s*blower|snow\s*thrower|driftbuster|winter\s+enclosure|cab\s+enclosure|tiller|rototiller|aerator|dethatcher|stump\s+grinder|wood\s+chipper|log\s+splitter)\b/.test(
       titleLower
     ) &&
     !/\bmower\b/.test(titleLower)
   ) {
+    const isAttachment =
+      /\b(driftbuster|winter\s+enclosure|cab\s+enclosure|snow\s*blower|snow\s*thrower|for\s+tractors|for\s+700|for\s+900)\b/.test(
+        titleLower
+      );
     return {
-      categorySlug: hasCat("accessories")
-        ? "accessories"
-        : hasCat("attachments")
+      categorySlug:
+        isAttachment && hasCat("attachments")
           ? "attachments"
-          : categories[0]?.slug ?? "",
+          : hasCat("accessories")
+            ? "accessories"
+            : hasCat("attachments")
+              ? "attachments"
+              : categories[0]?.slug ?? "",
       shippingClass: priceDollars >= 800 ? "freight_ltl" : "parcel",
     };
   }
@@ -701,14 +737,48 @@ export function inferCategoryAndShipping(
     }
   }
 
+  // URL path & spec-sheet mower signals (catches cryptic dealer titles like "GRASSHOPPER 226V61" or "GRASSHOPPER 729BT")
+  const urlIndicatesMower =
+    /\/(zero[-_]?turn|walk[-_]?behind|riding[-_]?mower|front[-_]?mount|stand[-_]?on|lawn[-_]?mower|used[-_]?mower|mowers?)\b/i.test(
+      urlLower
+    ) && !/\/(parts?|blades?|belts?|filters?|spindles?|engines?|accessories?)\b/i.test(urlLower);
+
+  const specsOrDescIndicateMower =
+    /\b(zero[- ]?turn\s+mower|frontmount|midmount|walk[- ]?behind\s+mower|stand[- ]?on\s+mower|riding\s+(?:lawn\s+)?mower|lawn\s+tractor|cutting\s+width|mowing\s+deck|ground\s+speed|forward\s+speed)\b/.test(
+      `${specsText} ${descHead}`
+    ) &&
+    !/\b(snow\s*blower|snow\s*thrower|generator|debris\s+loader|leaf\s+blower|tiller|enclosure)\b/.test(
+      titleLower
+    );
+
+  const isCrateEngineTitle =
+    !isPartByTitle &&
+    /\b(crate\s+engine|replacement\s+engine|vertical\s+(?:shaft\s+)?engine|horizontal\s+(?:shaft\s+)?engine|small\s+engine|short\s+block|long\s+block|repower\s+kit|diesel\s+engine|v-?twin\s+engine|engine\s+assembly|gas\s+engine|command\s+pro\s+engine)\b/.test(
+      titleLower
+    );
+
+  const highTicketMowerBrandMachine =
+    !isPartByTitle &&
+    !isCrateEngineTitle &&
+    Boolean(brandSlug) &&
+    !ENGINE_BRAND_SLUGS_SET.has(brandSlug) &&
+    priceDollars >= 1800 &&
+    !/\b(deck\s+only|powerfold\s+deck|pf\s+deck|complete\s+deck|mower\s+deck\b|snow|generator|loader|blower|tiller|enclosure|bagger|mulch|cab|spreader|sprayer|trailer|transaxle)\b/.test(
+      titleLower
+    );
+
   const isCompleteMower =
     !isPartByTitle &&
+    !isCrateEngineTitle &&
     (titleWalkBehind ||
       titleRidingTractor ||
       titleFrontMountOrSpecialty ||
       titleZeroTurnOrStandOn ||
       titleMentionsCompleteMower ||
-      catalogMowerType !== null);
+      catalogMowerType !== null ||
+      urlIndicatesMower ||
+      (specsOrDescIndicateMower && priceDollars >= 350) ||
+      highTicketMowerBrandMachine);
 
   if (isCompleteMower) {
     if (condition !== "new" && hasCat("used-equipment")) {
@@ -1071,9 +1141,12 @@ export async function extractProductFromUrl(
         shopify.description,
         options.departmentTarget
       );
+      const cleanShopifySpecs = sanitizeProductSpecifications(
+        shopify.specifications
+      );
       const autoCond =
         (options.departmentTarget ?? "auto") === "auto"
-          ? detectUsedConditionSignal(shopify.name, shopify.specifications) ??
+          ? detectUsedConditionSignal(shopify.name, cleanShopifySpecs) ??
             options.defaultCondition
           : options.defaultCondition;
       const inferred = inferCategoryAndShipping(
@@ -1082,7 +1155,9 @@ export async function extractProductFromUrl(
         autoCond,
         options.categories,
         shopify.price,
-        brandSlug
+        brandSlug,
+        parsedUrl.toString(),
+        cleanShopifySpecs
       );
       const { categorySlug, shippingClass, condition } =
         applyDepartmentOverride(
@@ -1133,13 +1208,22 @@ export async function extractProductFromUrl(
         title: shopify.name,
         seed: parsedUrl.toString(),
       });
-      const enrichedSpecs =
-        categorySlug === "replacement-engines" || options.departmentTarget === "engines"
+      const enrichedSpecs = sanitizeProductSpecifications(
+        categorySlug === "replacement-engines" ||
+          options.departmentTarget === "engines"
           ? extractEngineSpecifications(
               `${shopify.name}\n${shopify.description}`,
-              shopify.specifications
+              cleanShopifySpecs
             )
-          : shopify.specifications;
+          : cleanShopifySpecs
+      );
+      const isShopifyMower =
+        shopifyDept === "new-mowers" || shopifyDept === "used-mowers";
+      const inferredTax = inferPartTaxonomyFromTitle({
+        name: shopify.name,
+        categorySlug,
+        isMower: isShopifyMower,
+      });
       const compatibleModelSlugs = detectCompatibleModelSlugs({
         brandSlug,
         name: shopify.name,
@@ -1170,6 +1254,8 @@ export async function extractProductFromUrl(
         brandSlug,
         brandNameDetected: shopify.brand,
         categorySlug,
+        partSystem: inferredTax.partSystem,
+        partType: inferredTax.partType,
         condition,
         status: options.defaultStatus,
         priceDollars: adjustedPrice,
@@ -1382,9 +1468,10 @@ export async function extractProductFromUrl(
       structuredDesc || description,
       options.departmentTarget
     );
+    const cleanHtmlSpecs = sanitizeProductSpecifications(specs);
     const autoCond =
       (options.departmentTarget ?? "auto") === "auto"
-        ? detectUsedConditionSignal(name, specs) ?? options.defaultCondition
+        ? detectUsedConditionSignal(name, cleanHtmlSpecs) ?? options.defaultCondition
         : options.defaultCondition;
     const inferred = inferCategoryAndShipping(
       name,
@@ -1392,7 +1479,9 @@ export async function extractProductFromUrl(
       autoCond,
       options.categories,
       price,
-      brandSlug
+      brandSlug,
+      parsedUrl.toString(),
+      cleanHtmlSpecs
     );
     const { categorySlug, shippingClass, condition } = applyDepartmentOverride(
       inferred,
@@ -1434,13 +1523,28 @@ export async function extractProductFromUrl(
       options.priceRounding
     );
     const imageUrls = dedupeImageUrls(rawImages, res.finalUrl);
-    const enrichedSpecs =
-      categorySlug === "replacement-engines" || options.departmentTarget === "engines"
+    const enrichedSpecs = sanitizeProductSpecifications(
+      categorySlug === "replacement-engines" ||
+        options.departmentTarget === "engines"
         ? extractEngineSpecifications(
             `${name}\n${structuredDesc || description}`,
-            specs
+            cleanHtmlSpecs
           )
-        : specs;
+        : cleanHtmlSpecs
+    );
+    const isHtmlMower = [
+      "zero-turn-riding",
+      "zero-turn-mowers",
+      "riding-mowers",
+      "walk-behind-mowers",
+      "used-equipment",
+      "lawn-mowers",
+    ].includes(categorySlug.toLowerCase());
+    const htmlInferredTax = inferPartTaxonomyFromTitle({
+      name,
+      categorySlug,
+      isMower: isHtmlMower,
+    });
     const compatibleModelSlugs = detectCompatibleModelSlugs({
       brandSlug,
       name,
@@ -1471,6 +1575,8 @@ export async function extractProductFromUrl(
       brandSlug,
       brandNameDetected: detectedBrand,
       categorySlug,
+      partSystem: htmlInferredTax.partSystem,
+      partType: htmlInferredTax.partType,
       condition,
       status: options.defaultStatus,
       priceDollars: adjustedPrice,

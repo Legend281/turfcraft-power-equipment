@@ -30,6 +30,7 @@ import {
   generateTurfcraftSku,
   type PriceRoundingMode,
 } from "@/lib/admin/import-intelligence-shared";
+import { MOWER_PART_SYSTEMS } from "@/lib/data/mower-parts-taxonomy";
 import { ModelCompatibilityPicker } from "./model-compatibility-picker";
 
 interface ExtractedDraftItem {
@@ -47,6 +48,8 @@ interface ExtractedDraftItem {
   brandSlug: string;
   brandNameDetected: string | null;
   categorySlug: string;
+  partSystem?: string | null;
+  partType?: string | null;
   condition: ProductCondition;
   status: "draft" | "published";
   priceDollars: number;
@@ -760,6 +763,8 @@ export function UrlImportPanel({
             mpn: (d.mpn.trim() || d.sku.trim()).toUpperCase().slice(0, 64),
             brandSlug: d.brandSlug,
             categorySlug: d.categorySlug,
+            partSystem: d.partSystem ?? null,
+            partType: d.partType ?? null,
             condition: d.condition,
             status: d.status,
             priceDollars: Number(d.priceDollars) || 0,
@@ -1822,6 +1827,71 @@ export function UrlImportPanel({
                           />
                         </label>
                       </div>
+
+                      {currentDept !== "new-mowers" &&
+                        currentDept !== "used-mowers" && (
+                          <div className="grid grid-cols-1 gap-2.5 rounded-lg border border-outline-variant/80 bg-surface-container-low/50 p-2.5 sm:grid-cols-2">
+                            <label className="flex flex-col gap-1">
+                              <span className="font-body text-[10.5px] font-semibold uppercase text-on-surface-variant">
+                                Parts Directory System
+                              </span>
+                              <select
+                                value={item.partSystem ?? ""}
+                                onChange={(e) =>
+                                  updateDraft(item.id, {
+                                    partSystem: e.target.value || null,
+                                    partType:
+                                      e.target.value === "none" ? "none" : null,
+                                  })
+                                }
+                                className="rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 font-body text-[12px] text-on-surface"
+                              >
+                                <option value="">Auto-detect on save</option>
+                                <option value="none">
+                                  Excluded (Generator / Snow Blower / Attachment)
+                                </option>
+                                {MOWER_PART_SYSTEMS.map((sys) => (
+                                  <option key={sys.id} value={sys.id}>
+                                    {sys.code} · {sys.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <label className="flex flex-col gap-1">
+                              <span className="font-body text-[10.5px] font-semibold uppercase text-on-surface-variant">
+                                Specific Part Type
+                              </span>
+                              <select
+                                value={item.partType ?? ""}
+                                disabled={
+                                  !item.partSystem || item.partSystem === "none"
+                                }
+                                onChange={(e) =>
+                                  updateDraft(item.id, {
+                                    partType: e.target.value || null,
+                                  })
+                                }
+                                className="rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 font-body text-[12px] text-on-surface disabled:bg-surface-container-low disabled:text-muted-text"
+                              >
+                                <option value="">
+                                  {item.partSystem === "none"
+                                    ? "Excluded from Parts Directory"
+                                    : "System-level (or choose exact part)"}
+                                </option>
+                                {(
+                                  MOWER_PART_SYSTEMS.find(
+                                    (s) => s.id === item.partSystem
+                                  )?.parts ?? []
+                                ).map((part) => (
+                                  <option key={part.slug} value={part.slug}>
+                                    {part.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+                        )}
 
                       {/* Inline Interactive Equipment Model Compatibility Picker */}
                       <ModelCompatibilityPicker
