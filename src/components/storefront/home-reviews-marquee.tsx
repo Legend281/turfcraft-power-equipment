@@ -12,12 +12,6 @@ import {
 import { SectionContainer } from "@/components/ui";
 import type { LiveProductReview } from "@/lib/data/catalog-repository";
 
-function getStarBoxTone(rating: number): string {
-  if (rating >= 4) return "bg-primary text-white";
-  if (rating === 3) return "bg-amber-600 text-white";
-  return "bg-error text-white";
-}
-
 function getOverallLabel(avg: number, count: number): string {
   if (count === 0) return "No ratings yet";
   if (avg >= 4.5) return "Excellent";
@@ -60,21 +54,21 @@ function getInitials(name: string): string {
 
 function StarStrip({ rating }: { rating: number }) {
   const rounded = Math.round(rating);
-  const tone = getStarBoxTone(rounded);
   return (
     <span
       className="inline-flex items-center gap-0.5"
       aria-label={`${rating} out of 5 stars`}
     >
       {[1, 2, 3, 4, 5].map((n) => (
-        <span
+        <Star
           key={n}
-          className={`inline-flex h-5 w-5 items-center justify-center rounded-[2px] ${
-            n <= rounded ? tone : "bg-surface-container-high text-outline/60"
+          className={`h-4 w-4 ${
+            n <= rounded
+              ? "fill-amber-400 text-amber-500"
+              : "fill-surface-container-high text-outline/40"
           }`}
-        >
-          <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-        </span>
+          aria-hidden="true"
+        />
       ))}
     </span>
   );

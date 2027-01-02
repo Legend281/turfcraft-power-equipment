@@ -107,16 +107,18 @@ export function ProductListRow({ product }: { product: StorefrontProduct }) {
               <strong className="text-on-surface font-medium">{k}:</strong> {v}
             </span>
           ))}
-          <span className="inline-flex items-center gap-1 ml-auto font-body text-body-sm text-on-surface-variant tabular-nums">
-            <Star
-              className="w-3.5 h-3.5 text-primary fill-primary"
-              aria-hidden="true"
-            />
-            <strong className="text-on-surface">
-              {product.rating.toFixed(1)}
-            </strong>
-            <span>({product.reviewCount})</span>
-          </span>
+          {product.reviewCount > 0 && (
+            <span className="inline-flex items-center gap-1 ml-auto font-body text-body-sm text-on-surface-variant tabular-nums">
+              <Star
+                className="w-3.5 h-3.5 text-amber-500 fill-amber-400"
+                aria-hidden="true"
+              />
+              <strong className="text-on-surface">
+                {product.rating.toFixed(1)}
+              </strong>
+              <span>({product.reviewCount})</span>
+            </span>
+          )}
         </div>
       </div>
 

@@ -153,7 +153,7 @@ export function ProductCard({
           {product.reviewCount > 0 && (
             <div className="flex items-center gap-gutter-xs mt-gutter-xs">
               <Star
-                className="w-3.5 h-3.5 text-primary fill-primary"
+                className="w-3.5 h-3.5 text-amber-500 fill-amber-400"
                 aria-hidden="true"
               />
               <span className="font-label text-label-md text-on-surface tabular-nums">

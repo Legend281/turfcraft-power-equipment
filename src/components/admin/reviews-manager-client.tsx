@@ -545,7 +545,7 @@ export function ReviewsManagerClient({
             <span className="font-body text-[12.5px] font-medium text-on-surface-variant">
               Approved Average
             </span>
-            <Star className="h-4 w-4 fill-primary text-primary" />
+            <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
           </div>
           <p className="mt-2 font-headline text-[26px] font-bold leading-none tabular-nums text-on-surface sm:text-[30px]">
             {stats.averageApprovedRating !== null
@@ -844,13 +844,13 @@ export function ReviewsManagerClient({
 
                       {/* Rating */}
                       <td className="whitespace-nowrap px-3 py-3.5">
-                        <div className="inline-flex items-center gap-0.5 text-primary">
+                        <div className="inline-flex items-center gap-0.5">
                           {Array.from({ length: 5 }).map((_, i) => (
                             <Star
                               key={i}
                               className={`h-3.5 w-3.5 ${
                                 i < r.rating
-                                  ? "fill-current"
+                                  ? "fill-amber-400 text-amber-500"
                                   : "text-outline/30"
                               }`}
                             />
@@ -1023,12 +1023,14 @@ export function ReviewsManagerClient({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1 text-primary">
+                  <div className="flex items-center gap-1">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star
                         key={i}
                         className={`h-3.5 w-3.5 ${
-                          i < r.rating ? "fill-current" : "text-outline/30"
+                          i < r.rating
+                            ? "fill-amber-400 text-amber-500"
+                            : "text-outline/30"
                         }`}
                       />
                     ))}
@@ -1307,13 +1309,13 @@ export function ReviewsManagerClient({
 
               <div className="mt-4 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-0.5 text-primary">
+                  <span className="inline-flex items-center gap-0.5">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star
                         key={i}
                         className={`h-4 w-4 ${
                           i < detailTarget.rating
-                            ? "fill-current"
+                            ? "fill-amber-400 text-amber-500"
                             : "text-outline/30"
                         }`}
                       />

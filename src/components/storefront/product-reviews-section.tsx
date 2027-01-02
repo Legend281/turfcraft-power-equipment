@@ -38,12 +38,6 @@ function getOverallLabel(avg: number, count: number): string {
   return "Bad";
 }
 
-function getStarBoxTone(rating: number): string {
-  if (rating >= 4) return "bg-primary text-white";
-  if (rating === 3) return "bg-amber-600 text-white";
-  return "bg-error text-white";
-}
-
 function formatExperienceDate(
   experienceDate: string | null | undefined,
   createdAt: string
@@ -94,34 +88,26 @@ function TrustStarRow({
   size?: "sm" | "md" | "lg";
 }) {
   const rounded = Math.round(rating);
-  const activeTone = getStarBoxTone(Math.max(1, rounded));
-  const boxSize =
-    size === "lg"
-      ? "h-7 w-7 rounded-sm"
-      : size === "md"
-        ? "h-6 w-6 rounded-sm"
-        : "h-5 w-5 rounded-[3px]";
   const iconSize =
-    size === "lg" ? "h-4 w-4" : size === "md" ? "h-3.5 w-3.5" : "h-3 w-3";
+    size === "lg" ? "h-6 w-6" : size === "md" ? "h-5 w-5" : "h-4 w-4";
 
   return (
     <span
-      className="inline-flex items-center gap-1"
+      className="inline-flex items-center gap-0.5"
       aria-label={`Rated ${rating} out of 5 stars`}
     >
       {[1, 2, 3, 4, 5].map((star) => {
         const filled = star <= rounded;
         return (
-          <span
+          <Star
             key={star}
-            className={`inline-flex items-center justify-center ${boxSize} ${
+            className={`${iconSize} ${
               filled
-                ? activeTone
-                : "bg-surface-container-high text-outline/60"
+                ? "fill-amber-400 text-amber-500"
+                : "fill-surface-container-high text-outline/40"
             }`}
-          >
-            <Star className={`${iconSize} fill-current`} aria-hidden="true" />
-          </span>
+            aria-hidden="true"
+          />
         );
       })}
     </span>
@@ -626,7 +612,6 @@ export function ProductReviewsSection({
                 >
                   {[1, 2, 3, 4, 5].map((star) => {
                     const filled = star <= activeStarPreview;
-                    const tone = getStarBoxTone(activeStarPreview);
                     return (
                       <button
                         key={star}
@@ -635,14 +620,14 @@ export function ProductReviewsSection({
                         onMouseEnter={() => setHoveredRating(star)}
                         aria-label={`Rate ${star} out of 5 — ${RATING_LABELS[star]}`}
                         aria-pressed={rating === star}
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-sm transition-transform active:scale-95 ${
-                          filled
-                            ? tone
-                            : "bg-surface-container-high text-outline/60 hover:bg-surface-container"
-                        }`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-outline-variant/70 bg-surface transition-transform hover:border-amber-400 active:scale-95"
                       >
                         <Star
-                          className="h-5 w-5 fill-current"
+                          className={`h-5 w-5 ${
+                            filled
+                              ? "fill-amber-400 text-amber-500"
+                              : "fill-surface-container-high text-outline/45"
+                          }`}
                           aria-hidden="true"
                         />
                       </button>
