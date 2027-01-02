@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { STORE_SETTINGS } from "@/lib/data/dev-storefront";
 import { SectionContainer } from "@/components/ui";
+import { PaymentMethodIcons } from "./payment-method-icons";
 
 export interface FooterStoreSettings {
   legalName: string;
@@ -209,10 +210,7 @@ export function StorefrontFooter({
               Terms &amp; Conditions
             </Link>
           </div>
-          <span>
-            Accepted Payments: Major Cards, ACH, Local Pickup &amp; Eligible
-            MoonPay Methods
-          </span>
+          <PaymentMethodIcons />
         </div>
       </SectionContainer>
     </footer>
