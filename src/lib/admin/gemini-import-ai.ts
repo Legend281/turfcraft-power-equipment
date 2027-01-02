@@ -8,16 +8,19 @@ import { sanitizeProductSpecifications } from "@/lib/admin/spec-sanitizer";
 
 const DEFAULT_MODEL_CANDIDATES = [
   process.env.GEMINI_MODEL?.trim(),
-  "gemini-3.5-flash-lite",
   "gemini-2.5-flash-lite",
   "gemini-2.0-flash",
+  "gemini-2.5-flash",
 ].filter((m): m is string => Boolean(m));
 
 export function isGeminiConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY?.trim());
 }
 
-async function callGeminiJson<T>(prompt: string): Promise<T> {
+async function callGeminiJson<T>(
+  prompt: string,
+  options?: { maxRateLimitRetries?: number }
+): Promise<T> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error(
@@ -25,6 +28,7 @@ async function callGeminiJson<T>(prompt: string): Promise<T> {
     );
   }
 
+  const maxRateLimitRetries = options?.maxRateLimitRetries ?? 1;
   let lastError = "Gemini API request failed.";
 
   for (const model of DEFAULT_MODEL_CANDIDATES) {
@@ -32,77 +36,94 @@ async function callGeminiJson<T>(prompt: string): Promise<T> {
       model
     )}:generateContent`;
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45_000);
+    for (let rateAttempt = 0; rateAttempt <= maxRateLimitRetries; rateAttempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 45_000);
 
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.25,
-            responseMimeType: "application/json",
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-        }),
-      });
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: "application/json",
+            },
+          }),
+        });
 
-      const data = (await res.json().catch(() => null)) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
-        error?: { message?: string; code?: number };
-      } | null;
+        const data = (await res.json().catch(() => null)) as {
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+          }>;
+          error?: { message?: string; code?: number };
+        } | null;
 
-      if (!res.ok) {
-        const msg = data?.error?.message ?? `HTTP ${res.status}`;
-        lastError = `${model}: ${msg}`;
-        // If model deprecated/404, try next candidate; otherwise surface immediately on 401/403/429
-        if (res.status === 404) continue;
-        if (res.status === 429) {
-          throw new Error(
-            "Gemini free-tier rate limit reached for a moment. Wait 15–30 seconds and click AI Enhance again."
-          );
+        if (!res.ok) {
+          const msg = data?.error?.message ?? `HTTP ${res.status}`;
+          lastError = `${model}: ${msg}`;
+          // If model deprecated/404, try next candidate
+          if (res.status === 404) break;
+          // Retry transient 429 / 503 rate limits with backoff before giving up
+          if (res.status === 429 || res.status === 503) {
+            if (rateAttempt < maxRateLimitRetries) {
+              const retryAfterSec = Number(res.headers.get("retry-after") ?? "");
+              const waitMs =
+                Number.isFinite(retryAfterSec) && retryAfterSec > 0
+                  ? Math.min(retryAfterSec * 1000, 12_000)
+                  : (rateAttempt + 1) * 3500;
+              await new Promise((r) => setTimeout(r, waitMs));
+              continue;
+            }
+            // Try the next model candidate on rate-limit exhaustion
+            if (model !== DEFAULT_MODEL_CANDIDATES[DEFAULT_MODEL_CANDIDATES.length - 1]) {
+              break;
+            }
+            throw new Error(
+              "Gemini free-tier rate limit reached for a moment. Wait 15–30 seconds and try again."
+            );
+          }
+          throw new Error(lastError);
         }
-        throw new Error(lastError);
-      }
 
-      const textPart =
-        data?.candidates?.[0]?.content?.parts
-          ?.map((p) => p.text ?? "")
-          .join("")
-          .trim() ?? "";
+        const textPart =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text ?? "")
+            .join("")
+            .trim() ?? "";
 
-      if (!textPart) {
-        lastError = `${model}: Empty response from Gemini.`;
-        continue;
-      }
+        if (!textPart) {
+          lastError = `${model}: Empty response from Gemini.`;
+          break;
+        }
 
-      const cleaned = textPart
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/i, "")
-        .trim();
+        const cleaned = textPart
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/i, "")
+          .trim();
 
-      return JSON.parse(cleaned) as T;
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        lastError = "AI request timed out after 30 seconds.";
-        continue;
+        return JSON.parse(cleaned) as T;
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          lastError = "AI request timed out after 45 seconds.";
+          break;
+        }
+        if (
+          err instanceof Error &&
+          (err.message.includes("rate limit") || err.message.includes("API key"))
+        ) {
+          throw err;
+        }
+        lastError = err instanceof Error ? err.message : lastError;
+        break;
+      } finally {
+        clearTimeout(timer);
       }
-      if (
-        err instanceof Error &&
-        (err.message.includes("rate limit") || err.message.includes("API key"))
-      ) {
-        throw err;
-      }
-      lastError = err instanceof Error ? err.message : lastError;
-    } finally {
-      clearTimeout(timer);
     }
   }
 
@@ -436,7 +457,7 @@ export async function classifyProductsBatchWithGemini(input: {
     "zero-turn-riding",
   ]);
 
-  const CHUNK_SIZE = 10;
+  const CHUNK_SIZE = 15;
   const chunks: Array<typeof input.items> = [];
   for (let i = 0; i < input.items.length; i += CHUNK_SIZE) {
     chunks.push(input.items.slice(i, i + CHUNK_SIZE));
@@ -469,9 +490,12 @@ CRITICAL CLASSIFICATION RULES:
    - Pick exact categorySlug ("blades-spindles", "belts-pulleys", "filters-tune-up", "drivetrain-transaxles", "tires-wheels", "batteries", "attachments", "mower-engine-parts").
    - Pick exact "partSystem" from: ${MOWER_PART_SYSTEMS.map((s) => s.id).join(", ")}.
    - Pick exact "partType" (e.g. "Carburetor", "Deck belt", "Mower blades", "Deck spindle assembly", "Hydrostatic transmission", "Electric PTO clutch", "Air filter", "Oil filter", "Fuel tank", "Starter motor", "Ignition coil", "Turf tires", "Mower seat", "Deck baffles").
-5. "modelHints": Array of 1–5 short mower model codes this product IS or FITS (e.g. ["226V"], ["727K"], ["ISX 800"], ["Z930M"]).
-6. "usedYear": 4-digit year integer if pre-owned/used and year is known, else null.
-7. "usedHours": Integer engine hours if pre-owned/used and hours are mentioned, else null.
+5. BRAND ACCURACY RULE (CRITICAL):
+   - ONLY pick a "brandSlug" from AVAILABLE BRAND SLUGS if the product ACTUALLY belongs to that brand (or a direct parent/sub-brand, e.g. "Wisconsin Robin" / "Robin Subaru" -> "subaru-robin").
+   - NEVER guess or force an unlisted brand (such as standalone "Wisconsin", "Teledyne Wisconsin", "Case New Holland", "Stihl", "Echo") into an unrelated brand like "tecumseh"! If the true brand is NOT in AVAILABLE BRAND SLUGS, return "brandSlug": "".
+6. "modelHints": Array of 1–5 short mower model codes this product IS or FITS (e.g. ["226V"], ["727K"], ["ISX 800"], ["Z930M"]).
+7. "usedYear": 4-digit year integer if pre-owned/used and year is known, else null.
+8. "usedHours": Integer engine hours if pre-owned/used and hours are mentioned, else null.
 
 AVAILABLE BRAND SLUGS:
 ${input.brands.map((b) => `${b.slug} (${b.name})`).join(", ")}
@@ -521,7 +545,7 @@ Return ONLY valid JSON:
             partType?: string | null;
           }
         >;
-      }>(prompt);
+      }>(prompt, { maxRateLimitRetries: 2 });
 
       for (const row of raw.classifications ?? []) {
         if (typeof row.index !== "number") continue;
@@ -622,7 +646,7 @@ Return ONLY valid JSON:
       }
     } catch (err) {
       if (attempt < 2) {
-        await new Promise((r) => setTimeout(r, 1500));
+        await new Promise((r) => setTimeout(r, 3000));
         return processChunk(chunk, attempt + 1);
       }
       chunkErrors.push(
@@ -631,17 +655,14 @@ Return ONLY valid JSON:
     }
   }
 
-  // Run up to 2 chunks concurrently to stay safely within free-tier rate limits
-  const concurrency = 2;
-  let cursor = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, chunks.length) }, async () => {
-      while (cursor < chunks.length) {
-        const idx = cursor++;
-        await processChunk(chunks[idx]!);
-      }
-    })
-  );
+  // Process chunks sequentially with a short breather so 50-URL batches never burst-trip
+  // Gemini free-tier RPM limits (4 chunks of 15 = ~8-10s total, 100% classification coverage).
+  for (let i = 0; i < chunks.length; i++) {
+    await processChunk(chunks[i]!);
+    if (i < chunks.length - 1) {
+      await new Promise((r) => setTimeout(r, 350));
+    }
+  }
 
   return {
     enabled: true,

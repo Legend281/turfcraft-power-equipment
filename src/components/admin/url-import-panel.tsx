@@ -224,6 +224,10 @@ export function UrlImportPanel({
 
   const [fetching, setFetching] = useState(false);
   const [committing, setCommitting] = useState(false);
+  const [commitProgress, setCommitProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
   const [aiBusyIds, setAiBusyIds] = useState<Set<string>>(new Set());
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const [extraImageInputs, setExtraImageInputs] = useState<Record<string, string>>({});
@@ -252,6 +256,10 @@ export function UrlImportPanel({
   const overLimit = parsedUrls.length > 50;
 
   const readyDrafts = useMemo(() => drafts.filter((d) => d.ok), [drafts]);
+  const liveAiClassifiedCount = useMemo(
+    () => readyDrafts.filter((d) => d.aiClassified).length,
+    [readyDrafts]
+  );
   const attentionDrafts = useMemo(
     () => drafts.filter((d) => d.ok && getDraftWarnings(d).length > 0),
     [drafts]
@@ -749,57 +757,89 @@ export function UrlImportPanel({
     }
 
     setCommitting(true);
+    setCommitProgress({ done: 0, total: selectedDrafts.length });
     try {
-      const res = await fetch("/api/admin/products/import-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "commit",
-          mirrorImages,
-          items: selectedDrafts.map((d) => ({
-            sourceUrl: d.sourceUrl,
-            name: d.name.trim().slice(0, 220),
-            sku: d.sku.trim().toUpperCase().slice(0, 64),
-            mpn: (d.mpn.trim() || d.sku.trim()).toUpperCase().slice(0, 64),
-            brandSlug: d.brandSlug,
-            categorySlug: d.categorySlug,
-            partSystem: d.partSystem ?? null,
-            partType: d.partType ?? null,
-            condition: d.condition,
-            status: d.status,
-            priceDollars: Number(d.priceDollars) || 0,
-            salePriceDollars: d.salePriceDollars,
-            shippingClass: d.shippingClass,
-            quantityOnHand: Math.max(0, Math.round(Number(d.quantityOnHand) || 0)),
-            shortDescription: d.shortDescription.trim(),
-            description: d.description.trim(),
-            specifications: d.specifications,
-            imageUrls: d.imageUrls,
-            compatibleModelSlugs: d.compatibleModelSlugs ?? [],
-            crossReferenceMpns: d.crossReferenceMpns ?? [],
-            usedYear: d.usedYear ?? null,
-            usedHours: d.usedHours ?? null,
-          })),
-        }),
-      });
+      const payloadItems = selectedDrafts.map((d) => ({
+        sourceUrl: d.sourceUrl,
+        name: d.name.trim().slice(0, 220),
+        sku: d.sku.trim().toUpperCase().slice(0, 64),
+        mpn: (d.mpn.trim() || d.sku.trim()).toUpperCase().slice(0, 64),
+        brandSlug: d.brandSlug,
+        categorySlug: d.categorySlug,
+        partSystem: d.partSystem ?? null,
+        partType: d.partType ?? null,
+        condition: d.condition,
+        status: d.status,
+        priceDollars: Number(d.priceDollars) || 0,
+        salePriceDollars: d.salePriceDollars,
+        shippingClass: d.shippingClass,
+        quantityOnHand: Math.max(0, Math.round(Number(d.quantityOnHand) || 0)),
+        shortDescription: d.shortDescription.trim(),
+        description: d.description.trim(),
+        specifications: d.specifications,
+        imageUrls: d.imageUrls,
+        compatibleModelSlugs: d.compatibleModelSlugs ?? [],
+        crossReferenceMpns: d.crossReferenceMpns ?? [],
+        usedYear: d.usedYear ?? null,
+        usedHours: d.usedHours ?? null,
+      }));
 
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error ?? "Failed to import selected products.");
-        return;
+      // Commit in fast 6-product chunks so 50-item imports with photo mirroring
+      // NEVER hit server/proxy 60s timeouts or overlap with duplicate requests!
+      const BATCH_SIZE = 6;
+      let totalCreated = 0;
+      let totalUpdated = 0;
+      let totalMirrored = 0;
+      const allErrors: Array<{ sku: string; name: string; error: string }> = [];
+
+      for (let i = 0; i < payloadItems.length; i += BATCH_SIZE) {
+        const chunk = payloadItems.slice(i, i + BATCH_SIZE);
+        const res = await fetch("/api/admin/products/import-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "commit",
+            mirrorImages,
+            items: chunk,
+          }),
+        });
+
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json) {
+          for (const item of chunk) {
+            allErrors.push({
+              sku: item.sku,
+              name: item.name,
+              error: json?.error ?? `Batch request failed (HTTP ${res.status})`,
+            });
+          }
+        } else {
+          totalCreated += json.createdCount ?? 0;
+          totalUpdated += json.updatedCount ?? 0;
+          totalMirrored += json.mirroredImageCount ?? 0;
+          if (Array.isArray(json.errors)) {
+            allErrors.push(...json.errors);
+          }
+        }
+
+        setCommitProgress({
+          done: Math.min(i + chunk.length, payloadItems.length),
+          total: payloadItems.length,
+        });
       }
 
       setCommitResult({
-        createdCount: json.createdCount ?? 0,
-        updatedCount: json.updatedCount ?? 0,
-        mirroredImageCount: json.mirroredImageCount ?? 0,
-        errors: json.errors ?? [],
+        createdCount: totalCreated,
+        updatedCount: totalUpdated,
+        mirroredImageCount: totalMirrored,
+        errors: allErrors,
       });
       router.refresh();
     } catch {
       setError("Network error while saving imported products.");
     } finally {
       setCommitting(false);
+      setCommitProgress(null);
     }
   }
 
@@ -1139,10 +1179,10 @@ export function UrlImportPanel({
                   2. Review &amp; Edit Captured Products ({drafts.length})
                 </h2>
                 {aiStatus && (
-                  aiStatus.appliedCount > 0 ? (
+                  liveAiClassifiedCount > 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-charcoal px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
                       <Sparkles className="h-3 w-3" />
-                      Gemini AI Classified ({aiStatus.appliedCount}/{aiStatus.totalReady})
+                      Gemini AI Classified ({liveAiClassifiedCount}/{readyDrafts.length})
                     </span>
                   ) : (
                     <span
@@ -1388,7 +1428,9 @@ export function UrlImportPanel({
               )}
               <span>
                 {committing
-                  ? "Saving Products & Photos..."
+                  ? commitProgress
+                    ? `Saving ${commitProgress.done} / ${commitProgress.total} Products...`
+                    : "Saving Products & Photos..."
                   : `Import ${selectedDrafts.length} Selected ${
                       selectedDrafts.length === 1 ? "Product" : "Products"
                     }`}

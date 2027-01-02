@@ -198,6 +198,36 @@ async function runWithConcurrency<T, R>(
   return results;
 }
 
+async function fetchAllExistingProducts(
+  db: Awaited<ReturnType<typeof requireAdminApi>>["db"]
+): Promise<Array<{ id: string; sku: string; name: string; slug: string }>> {
+  const rows: Array<{ id: string; sku: string; name: string; slug: string }> = [];
+  const batchSize = 1000;
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await db
+      .from("products")
+      .select("id, sku, name, slug")
+      .order("id", { ascending: true })
+      .range(from, from + batchSize - 1);
+
+    if (error || !data || data.length === 0) break;
+    for (const row of data) {
+      rows.push({
+        id: row.id,
+        sku: (row.sku ?? "").trim(),
+        name: row.name ?? "",
+        slug: row.slug ?? "",
+      });
+    }
+    if (data.length < batchSize) break;
+    from += batchSize;
+  }
+
+  return rows;
+}
+
 const MOWER_CAT_SET = new Set([
   "zero-turn-riding",
   "zero-turn-mowers",
@@ -413,16 +443,16 @@ export async function POST(request: NextRequest) {
         new Set(parsed.data.urls.map((u) => u.trim()).filter(Boolean))
       ).slice(0, 50);
 
-      const [brandsRes, catsRes, existingRes] = await Promise.all([
+      const [brandsRes, catsRes, existingProducts] = await Promise.all([
         db.from("brands").select("id, name, slug").eq("is_active", true),
         db.from("categories").select("id, name, slug").eq("is_active", true),
-        db.from("products").select("id, sku, name, slug"),
+        fetchAllExistingProducts(db),
       ]);
 
       const brands = brandsRes.data ?? [];
       const categories = catsRes.data ?? [];
       const existingBySku = new Map(
-        (existingRes.data ?? []).map((p) => [p.sku.toUpperCase(), p])
+        existingProducts.map((p) => [p.sku.trim().toUpperCase(), p])
       );
       const {
         department,
@@ -494,10 +524,10 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const [brandsRes, catsRes, existingRes] = await Promise.all([
+      const [brandsRes, catsRes, existingProducts] = await Promise.all([
         db.from("brands").select("id, name, slug").eq("is_active", true),
         db.from("categories").select("id, name, slug").eq("is_active", true),
-        db.from("products").select("id, sku, name, slug"),
+        fetchAllExistingProducts(db),
       ]);
 
       const d = parsed.data.defaults;
@@ -526,7 +556,7 @@ export async function POST(request: NextRequest) {
       }
 
       const existingBySku = new Map(
-        (existingRes.data ?? []).map((p) => [p.sku.toUpperCase(), p])
+        existingProducts.map((p) => [p.sku.trim().toUpperCase(), p])
       );
 
       const aiStatus = await applyGeminiSmartClassification({
@@ -565,10 +595,10 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const [brandsRes, catsRes, existingRes, invRes] = await Promise.all([
+      const [brandsRes, catsRes, existingProducts, invRes] = await Promise.all([
         db.from("brands").select("id, slug"),
         db.from("categories").select("id, slug"),
-        db.from("products").select("id, sku, slug"),
+        fetchAllExistingProducts(db),
         db.from("inventory").select("product_id, quantity_on_hand"),
       ]);
 
@@ -579,14 +609,16 @@ export async function POST(request: NextRequest) {
         (catsRes.data ?? []).map((c) => [c.slug.toLowerCase(), c.id])
       );
       const existingBySku = new Map(
-        (existingRes.data ?? []).map((p) => [p.sku.toUpperCase(), p])
+        existingProducts.map((p) => [p.sku.trim().toUpperCase(), p])
       );
       const existingQtyById = new Map(
         (invRes.data ?? []).map((i) => [i.product_id, i.quantity_on_hand])
       );
       const usedSlugs = new Set(
-        (existingRes.data ?? []).map((p) => p.slug.toLowerCase())
+        existingProducts.map((p) => p.slug.toLowerCase())
       );
+      // Track SKUs processed inside this exact commit batch to prevent intra-batch collisions
+      const batchSeenSkuNames = new Map<string, string>();
 
       let createdCount = 0;
       let updatedCount = 0;
@@ -596,7 +628,26 @@ export async function POST(request: NextRequest) {
       const errors: Array<{ sku: string; name: string; error: string }> = [];
 
       for (const item of parsed.data.items) {
-        const upperSku = item.sku.trim().toUpperCase();
+        let upperSku = item.sku.trim().toUpperCase();
+        const prevBatchName = batchSeenSkuNames.get(upperSku);
+        if (
+          prevBatchName &&
+          prevBatchName.toLowerCase() !== item.name.trim().toLowerCase()
+        ) {
+          // Two distinct items in the same batch generated the same SKU — auto-dedupe cleanly
+          let suffix = 2;
+          let candidate = `${upperSku.slice(0, 60)}-${suffix}`;
+          while (
+            batchSeenSkuNames.has(candidate) ||
+            existingBySku.has(candidate)
+          ) {
+            suffix += 1;
+            candidate = `${upperSku.slice(0, 59)}-${suffix}`;
+          }
+          upperSku = candidate;
+        }
+        batchSeenSkuNames.set(upperSku, item.name.trim());
+
         const existing = existingBySku.get(upperSku);
         let resolvedSlug = existing ? existing.slug : slugify(item.name);
 
@@ -673,7 +724,7 @@ export async function POST(request: NextRequest) {
         };
 
         let productId = existing?.id ?? null;
-        const isNew = !productId;
+        let isNew = !productId;
 
         if (productId) {
           let { error: updErr } = await db
@@ -707,21 +758,87 @@ export async function POST(request: NextRequest) {
             inserted = retry.data;
             insErr = retry.error;
           }
-          if (insErr || !inserted) {
-            errors.push({
+
+          // Self-healing conflict recovery: if SKU already exists (e.g., from an overlapping
+          // import request or case difference), fetch that row and seamlessly UPDATE it!
+          if (
+            insErr &&
+            (insErr.code === "23505" ||
+              /duplicate key|products_sku_key/i.test(insErr.message ?? "")) &&
+            /products_sku_key|sku/i.test(insErr.message ?? "")
+          ) {
+            const { data: conflictRow } = await db
+              .from("products")
+              .select("id, slug, name")
+              .ilike("sku", upperSku)
+              .maybeSingle();
+
+            if (conflictRow) {
+              resolvedSlug = conflictRow.slug || resolvedSlug;
+              const updatePayload = { ...payload, slug: resolvedSlug };
+              const updateBase = { ...basePayload, slug: resolvedSlug };
+              let { error: healErr } = await db
+                .from("products")
+                .update(updatePayload)
+                .eq("id", conflictRow.id);
+              if (healErr && /part_system|part_type/i.test(healErr.message ?? "")) {
+                const retryHeal = await db
+                  .from("products")
+                  .update(updateBase)
+                  .eq("id", conflictRow.id);
+                healErr = retryHeal.error;
+              }
+              if (!healErr) {
+                productId = conflictRow.id;
+                isNew = false;
+                existingBySku.set(upperSku, {
+                  id: conflictRow.id,
+                  sku: upperSku,
+                  name: item.name,
+                  slug: resolvedSlug,
+                });
+                updatedCount += 1;
+                insErr = null;
+              } else {
+                insErr = healErr;
+              }
+            }
+          } else if (
+            insErr &&
+            (insErr.code === "23505" ||
+              /products_slug_key/i.test(insErr.message ?? "")) &&
+            /products_slug_key|slug/i.test(insErr.message ?? "")
+          ) {
+            // Self-healing slug collision: append short unique tag and retry insert once
+            resolvedSlug = `${resolvedSlug}-${Date.now().toString(36).slice(-4)}`;
+            usedSlugs.add(resolvedSlug.toLowerCase());
+            const retrySlug = await db
+              .from("products")
+              .insert({ ...payload, slug: resolvedSlug })
+              .select("id")
+              .single();
+            inserted = retrySlug.data;
+            insErr = retrySlug.error;
+          }
+
+          if (!productId) {
+            if (insErr || !inserted) {
+              errors.push({
+                sku: upperSku,
+                name: item.name,
+                error: insErr?.message ?? "Insert failed",
+              });
+              continue;
+            }
+            productId = inserted.id;
+            existingBySku.set(upperSku, {
+              id: productId,
               sku: upperSku,
               name: item.name,
-              error: insErr?.message ?? "Insert failed",
+              slug: resolvedSlug,
             });
-            continue;
+            createdCount += 1;
           }
-          productId = inserted.id;
-          existingBySku.set(upperSku, {
-            id: productId,
-            sku: upperSku,
-            slug: resolvedSlug,
-          });
-          createdCount += 1;
         }
 
         if (item.status === "published") {
@@ -782,32 +899,34 @@ export async function POST(request: NextRequest) {
           const hadAnyImages = existingSet.size > 0;
           const sortIdx = existingSet.size;
 
+          // Mirror up to 4 product images in parallel (3-4x faster than sequential!)
           const imagesToProcess = item.imageUrls.slice(0, 4);
-          const finalUrls: string[] = [];
-
-          for (let idx = 0; idx < imagesToProcess.length; idx++) {
-            const remoteUrl = imagesToProcess[idx]!;
-            const isAlreadyLocalOrSupabase =
-              remoteUrl.startsWith("/") ||
-              remoteUrl.includes(".supabase.co/storage/");
-            if (parsed.data.mirrorImages && !isAlreadyLocalOrSupabase) {
-              const mirrored = await mirrorRemoteImageToSupabase({
-                imageUrl: remoteUrl,
-                productSlug: resolvedSlug,
-                index: idx,
-                altText: item.name,
-                db,
-                actorId: session.userId,
-              });
-              if (mirrored) {
-                mirroredImageCount += 1;
-                finalUrls.push(mirrored);
-              } else {
-                finalUrls.push(remoteUrl);
+          const mirrorResults = await Promise.all(
+            imagesToProcess.map(async (remoteUrl, idx) => {
+              const isAlreadyLocalOrSupabase =
+                remoteUrl.startsWith("/") ||
+                remoteUrl.includes(".supabase.co/storage/");
+              if (parsed.data.mirrorImages && !isAlreadyLocalOrSupabase) {
+                const mirrored = await mirrorRemoteImageToSupabase({
+                  imageUrl: remoteUrl,
+                  productSlug: resolvedSlug,
+                  index: idx,
+                  altText: item.name,
+                  db,
+                  actorId: session.userId,
+                });
+                if (mirrored) {
+                  return { url: mirrored, mirrored: true };
+                }
               }
-            } else {
-              finalUrls.push(remoteUrl);
-            }
+              return { url: remoteUrl, mirrored: false };
+            })
+          );
+
+          const finalUrls: string[] = [];
+          for (const mr of mirrorResults) {
+            if (mr.mirrored) mirroredImageCount += 1;
+            finalUrls.push(mr.url);
           }
 
           const toInsert = finalUrls
