@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent, type ClipboardEvent } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ClipboardEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -200,12 +206,15 @@ function getDraftWarnings(item: ExtractedDraftItem): string[] {
   return warnings;
 }
 
+const MAX_IMPORT_URLS = 200;
+
 export function UrlImportPanel({
   brands,
   categories,
   onSwitchToSmartPaste,
 }: UrlImportPanelProps) {
   const router = useRouter();
+  const abortJobRef = useRef(false);
   const [collectionUrl, setCollectionUrl] = useState("");
   const [scanningCollection, setScanningCollection] = useState(false);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
@@ -223,12 +232,20 @@ export function UrlImportPanel({
   const [mirrorImages, setMirrorImages] = useState(true);
 
   const [fetching, setFetching] = useState(false);
+  const [fetchProgress, setFetchProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
   const [committing, setCommitting] = useState(false);
   const [commitProgress, setCommitProgress] = useState<{
     done: number;
     total: number;
   } | null>(null);
   const [aiBusyIds, setAiBusyIds] = useState<Set<string>>(new Set());
+  const [aiEnhanceProgress, setAiEnhanceProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const [extraImageInputs, setExtraImageInputs] = useState<Record<string, string>>({});
   const [bulkPricePct, setBulkPricePct] = useState<string>("0");
@@ -253,7 +270,7 @@ export function UrlImportPanel({
   } | null>(null);
 
   const parsedUrls = useMemo(() => extractUrlsFromText(urlText), [urlText]);
-  const overLimit = parsedUrls.length > 50;
+  const overLimit = parsedUrls.length > MAX_IMPORT_URLS;
 
   const readyDrafts = useMemo(() => drafts.filter((d) => d.ok), [drafts]);
   const liveAiClassifiedCount = useMemo(
@@ -297,7 +314,7 @@ export function UrlImportPanel({
         body: JSON.stringify({
           action: "scan-collection",
           collectionUrl: collectionUrl.trim(),
-          limit: 50,
+          limit: MAX_IMPORT_URLS,
         }),
       });
       const json = await res.json();
@@ -309,7 +326,10 @@ export function UrlImportPanel({
       }
 
       const existing = extractUrlsFromText(urlText);
-      const merged = Array.from(new Set([...existing, ...json.urls])).slice(0, 50);
+      const merged = Array.from(new Set([...existing, ...json.urls])).slice(
+        0,
+        MAX_IMPORT_URLS
+      );
       setUrlText(merged.join("\n"));
       setScanNotice(
         `Discovered ${json.urls.length} product link${
@@ -335,57 +355,100 @@ export function UrlImportPanel({
       return;
     }
 
-    const batch = parsedUrls.slice(0, 50);
+    const batch = parsedUrls.slice(0, MAX_IMPORT_URLS);
     const pct = Number(priceAdjustPercent) || 0;
     const stock = Math.max(0, Math.round(Number(defaultStock) || 0));
+    const inferredCondition: ProductCondition =
+      defaultDepartment === "used-mowers" || defaultDepartment === "used-parts"
+        ? "used"
+        : "new";
 
+    abortJobRef.current = false;
     setFetching(true);
+    setDrafts([]);
+    setAiStatus(null);
+    setFilterMode("all");
+    setExpandedId(null);
+    setFetchProgress({ done: 0, total: batch.length });
+
+    // Fetch & AI-classify in 20-URL chunks so even 200-URL imports NEVER hit 60s timeouts
+    // and stream captured + AI-classified products live into the review table!
+    const FETCH_CHUNK_SIZE = 20;
+    let totalAiApplied = 0;
+    let totalReadySoFar = 0;
+    let aiEnabled = true;
+    let lastAiError: string | null = null;
+    let globalIdx = 0;
+
     try {
-      const inferredCondition: ProductCondition =
-        defaultDepartment === "used-mowers" || defaultDepartment === "used-parts"
-          ? "used"
-          : "new";
+      for (let i = 0; i < batch.length; i += FETCH_CHUNK_SIZE) {
+        if (abortJobRef.current) break;
+        const urlChunk = batch.slice(i, i + FETCH_CHUNK_SIZE);
 
-      const res = await fetch("/api/admin/products/import-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "preview",
-          urls: batch,
-          defaults: {
-            department: defaultDepartment,
-            condition: inferredCondition,
-            status: defaultStatus,
-            priceAdjustPercent: pct,
-            priceRounding,
-            defaultStock: stock,
-          },
-        }),
-      });
+        const res = await fetch("/api/admin/products/import-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "preview",
+            urls: urlChunk,
+            defaults: {
+              department: defaultDepartment,
+              condition: inferredCondition,
+              status: defaultStatus,
+              priceAdjustPercent: pct,
+              priceRounding,
+              defaultStock: stock,
+            },
+          }),
+        });
 
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error ?? "Failed to fetch product URLs.");
-        return;
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json) {
+          setError(
+            json?.error ??
+              `Batch ${Math.floor(i / FETCH_CHUNK_SIZE) + 1} failed (HTTP ${res.status}).`
+          );
+          break;
+        }
+
+        const chunkItems: ExtractedDraftItem[] = (json.items ?? []).map(
+          (item: Omit<ExtractedDraftItem, "id" | "selected">) => {
+            const idx = globalIdx++;
+            return {
+              ...item,
+              brandSlug:
+                defaultBrandSlug !== "auto" ? defaultBrandSlug : item.brandSlug,
+              id: `${idx}-${item.sourceUrl}`,
+              selected: Boolean(item.ok),
+            };
+          }
+        );
+
+        setDrafts((prev) => [...prev, ...chunkItems]);
+
+        if (json.aiStatus) {
+          if (json.aiStatus.enabled === false) aiEnabled = false;
+          totalAiApplied += json.aiStatus.appliedCount ?? 0;
+          totalReadySoFar += json.aiStatus.totalReady ?? 0;
+          if (json.aiStatus.error) lastAiError = json.aiStatus.error;
+          setAiStatus({
+            enabled: aiEnabled,
+            appliedCount: totalAiApplied,
+            totalReady: totalReadySoFar,
+            error: lastAiError,
+          });
+        }
+
+        setFetchProgress({
+          done: Math.min(i + urlChunk.length, batch.length),
+          total: batch.length,
+        });
       }
-
-      const items: ExtractedDraftItem[] = (json.items ?? []).map(
-        (item: Omit<ExtractedDraftItem, "id" | "selected">, idx: number) => ({
-          ...item,
-          brandSlug:
-            defaultBrandSlug !== "auto" ? defaultBrandSlug : item.brandSlug,
-          id: `${idx}-${item.sourceUrl}`,
-          selected: Boolean(item.ok),
-        })
-      );
-      setDrafts(items);
-      setAiStatus(json.aiStatus ?? null);
-      setFilterMode("all");
-      setExpandedId(null);
     } catch {
       setError("Network error while fetching partner product pages.");
     } finally {
       setFetching(false);
+      setFetchProgress(null);
     }
   }
 
@@ -651,93 +714,135 @@ export function UrlImportPanel({
   }
 
   async function handleAiEnhance(targetItems: ExtractedDraftItem[]) {
-    const batch = targetItems.filter((d) => d.ok).slice(0, 15);
-    if (batch.length === 0) return;
+    const queue = targetItems.filter((d) => d.ok);
+    if (queue.length === 0) return;
     setError(null);
-    setAiBusyIds((prev) => {
-      const next = new Set(prev);
-      for (const b of batch) next.add(b.id);
-      return next;
-    });
+    abortJobRef.current = false;
+
+    const isBulk = queue.length > 1;
+    if (isBulk) {
+      setAiEnhanceProgress({ done: 0, total: queue.length });
+    }
+
+    // Enhance ALL selected products (up to 200!) in fast 6-item chunks
+    // so every single listing gets rewritten without ever timing out!
+    const ENHANCE_CHUNK_SIZE = 6;
+    let firstError: string | null = null;
 
     try {
-      const res = await fetch("/api/admin/products/ai-enhance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "product",
-          items: batch.map((d) => ({
-            id: d.id,
-            name: d.name,
-            brandSlug: d.brandSlug,
-            department: inferItemDepartment(d.categorySlug, d.condition),
-            condition: d.condition,
-            sku: d.sku,
-            mpn: d.mpn,
-            priceDollars: d.priceDollars,
-            description: d.description || d.shortDescription,
-            specifications: d.specifications,
-            compatibleModelSlugs: d.compatibleModelSlugs ?? [],
-          })),
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok || !Array.isArray(json.items)) {
-        setError(json.error ?? "AI SEO Enhance failed.");
-        return;
-      }
+      for (let i = 0; i < queue.length; i += ENHANCE_CHUNK_SIZE) {
+        if (abortJobRef.current) break;
+        const batch = queue.slice(i, i + ENHANCE_CHUNK_SIZE);
 
-      const byId = new Map<
-        string,
-        {
-          name: string;
-          brandSlug: string;
-          shortDescription: string;
-          description: string;
-          specifications: Record<string, string>;
-          crossReferenceMpns: string[];
-          compatibleModelSlugs: string[];
-          usedYear: number | null;
-          usedHours: number | null;
+        setAiBusyIds((prev) => {
+          const next = new Set(prev);
+          for (const b of batch) next.add(b.id);
+          return next;
+        });
+
+        try {
+          const res = await fetch("/api/admin/products/ai-enhance", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode: "product",
+              items: batch.map((d) => ({
+                id: d.id,
+                name: d.name,
+                brandSlug: d.brandSlug,
+                department: inferItemDepartment(d.categorySlug, d.condition),
+                condition: d.condition,
+                sku: d.sku,
+                mpn: d.mpn,
+                priceDollars: d.priceDollars,
+                description: d.description || d.shortDescription,
+                specifications: d.specifications,
+                compatibleModelSlugs: d.compatibleModelSlugs ?? [],
+              })),
+            }),
+          });
+          const json = await res.json().catch(() => null);
+          if (!res.ok || !json || !Array.isArray(json.items)) {
+            firstError = firstError ?? json?.error ?? "AI SEO Enhance failed.";
+            if (res.status === 503 || res.status === 401 || res.status === 403) {
+              break;
+            }
+          } else {
+            const byId = new Map<
+              string,
+              {
+                name: string;
+                brandSlug: string;
+                shortDescription: string;
+                description: string;
+                specifications: Record<string, string>;
+                crossReferenceMpns: string[];
+                compatibleModelSlugs: string[];
+                usedYear: number | null;
+                usedHours: number | null;
+              }
+            >();
+            for (const r of json.items) {
+              if (r.id) byId.set(r.id, r);
+            }
+
+            if (byId.size > 0) {
+              setDrafts((prev) =>
+                prev.map((d) => {
+                  const hit = byId.get(d.id);
+                  if (!hit) return d;
+                  return {
+                    ...d,
+                    name: hit.name || d.name,
+                    brandSlug: hit.brandSlug || d.brandSlug,
+                    shortDescription:
+                      hit.shortDescription || d.shortDescription,
+                    description: hit.description || d.description,
+                    specifications: hit.specifications ?? d.specifications,
+                    crossReferenceMpns:
+                      hit.crossReferenceMpns.length > 0
+                        ? hit.crossReferenceMpns
+                        : d.crossReferenceMpns,
+                    compatibleModelSlugs:
+                      hit.compatibleModelSlugs.length > 0
+                        ? hit.compatibleModelSlugs
+                        : d.compatibleModelSlugs,
+                    usedYear: hit.usedYear ?? d.usedYear,
+                    usedHours: hit.usedHours ?? d.usedHours,
+                    aiEnhanced: true,
+                  };
+                })
+              );
+            }
+
+            if (Array.isArray(json.errors) && json.errors.length > 0) {
+              firstError =
+                firstError ??
+                `${json.errors.length} item(s) skipped: ${json.errors[0]?.error ?? "AI error"}`;
+            }
+          }
+        } finally {
+          setAiBusyIds((prev) => {
+            const next = new Set(prev);
+            for (const b of batch) next.delete(b.id);
+            return next;
+          });
+          if (isBulk) {
+            setAiEnhanceProgress({
+              done: Math.min(i + batch.length, queue.length),
+              total: queue.length,
+            });
+          }
         }
-      >();
-      for (const r of json.items) {
-        if (r.id) byId.set(r.id, r);
       }
 
-      setDrafts((prev) =>
-        prev.map((d) => {
-          const hit = byId.get(d.id);
-          if (!hit) return d;
-          return {
-            ...d,
-            name: hit.name || d.name,
-            brandSlug: hit.brandSlug || d.brandSlug,
-            shortDescription: hit.shortDescription || d.shortDescription,
-            description: hit.description || d.description,
-            specifications: hit.specifications ?? d.specifications,
-            crossReferenceMpns:
-              hit.crossReferenceMpns.length > 0
-                ? hit.crossReferenceMpns
-                : d.crossReferenceMpns,
-            compatibleModelSlugs:
-              hit.compatibleModelSlugs.length > 0
-                ? hit.compatibleModelSlugs
-                : d.compatibleModelSlugs,
-            usedYear: hit.usedYear ?? d.usedYear,
-            usedHours: hit.usedHours ?? d.usedHours,
-            aiEnhanced: true,
-          };
-        })
-      );
+      if (firstError) {
+        setError(firstError);
+      }
     } catch {
       setError("Network error while running AI SEO Enhance.");
     } finally {
-      setAiBusyIds((prev) => {
-        const next = new Set(prev);
-        for (const b of batch) next.delete(b.id);
-        return next;
-      });
+      setAiEnhanceProgress(null);
     }
   }
 
@@ -862,10 +967,10 @@ export function UrlImportPanel({
             </div>
             <div>
               <h2 className="font-headline text-[16px] font-bold text-on-surface">
-                1. Paste Partner Product Links (1 to 50 URLs)
+                1. Paste Partner Product Links (1 to {MAX_IMPORT_URLS} URLs)
               </h2>
               <p className="font-body text-[12.5px] text-on-surface-variant">
-                Auto-captures title, price, SKU/MPN, brand, description, specs, and photos from partner dealer, Shopify, or WooCommerce product pages.
+                Auto-captures title, price, SKU/MPN, brand, description, specs, and photos from partner dealer, Shopify, or WooCommerce product pages — then runs Gemini AI deep analysis across every item.
               </p>
             </div>
           </div>
@@ -879,7 +984,7 @@ export function UrlImportPanel({
                   : "bg-surface-container text-on-surface-variant"
             }`}
           >
-            {parsedUrls.length} / 50 URLs
+            {parsedUrls.length} / {MAX_IMPORT_URLS} URLs
           </span>
         </div>
 
@@ -889,7 +994,7 @@ export function UrlImportPanel({
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <span className="font-body text-[12px] font-semibold text-primary">
-                  Scan an Entire Category / Collection Page (1 Click → Up to 50 Links)
+                  Scan an Entire Category / Collection Page (1 Click → Up to {MAX_IMPORT_URLS} Links)
                 </span>
                 <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
                   <input
@@ -943,7 +1048,7 @@ export function UrlImportPanel({
 
           {overLimit && (
             <p className="font-body text-[12.5px] text-amber-800">
-              You pasted {parsedUrls.length} links — the first 50 unique links will be fetched in this batch.
+              You pasted {parsedUrls.length} links — the first {MAX_IMPORT_URLS} unique links will be fetched in this batch.
             </p>
           )}
 
@@ -1087,6 +1192,19 @@ export function UrlImportPanel({
                   </button>
                 )}
 
+              {fetching && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    abortJobRef.current = true;
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-error/40 bg-error-container/50 px-3.5 py-2.5 font-body text-[13px] font-semibold text-error hover:bg-error-container"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Stop
+                </button>
+              )}
+
               <button
                 type="button"
                 disabled={fetching || committing || parsedUrls.length === 0}
@@ -1100,12 +1218,45 @@ export function UrlImportPanel({
                 )}
                 <span>
                   {fetching
-                    ? `Fetching ${Math.min(parsedUrls.length, 50)} URLs...`
-                    : `Fetch & Preview (${Math.min(parsedUrls.length, 50)})`}
+                    ? fetchProgress
+                      ? `Fetching & AI Analyzing ${fetchProgress.done} / ${fetchProgress.total}...`
+                      : `Fetching ${Math.min(parsedUrls.length, MAX_IMPORT_URLS)} URLs...`
+                    : `Fetch & Preview (${Math.min(parsedUrls.length, MAX_IMPORT_URLS)})`}
                 </span>
               </button>
             </div>
           </div>
+
+          {fetchProgress && (
+            <div className="flex flex-col gap-1.5 rounded-lg border border-primary/20 bg-primary-container/25 px-3.5 py-2.5">
+              <div className="flex items-center justify-between font-mono text-[11.5px] font-semibold text-primary">
+                <span>
+                  Reading pages &amp; running Gemini AI classification in 20-URL chunks...
+                </span>
+                <span>
+                  {fetchProgress.done} / {fetchProgress.total} (
+                  {Math.round(
+                    (fetchProgress.done / Math.max(1, fetchProgress.total)) * 100
+                  )}
+                  %)
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-container-high">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-300"
+                  style={{
+                    width: `${Math.max(
+                      4,
+                      Math.round(
+                        (fetchProgress.done / Math.max(1, fetchProgress.total)) *
+                          100
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -1389,7 +1540,12 @@ export function UrlImportPanel({
 
                   <button
                     type="button"
-                    disabled={aiBusyIds.size > 0 || selectedDrafts.length === 0}
+                    disabled={
+                      aiBusyIds.size > 0 ||
+                      selectedDrafts.length === 0 ||
+                      fetching ||
+                      committing
+                    }
                     onClick={() => handleAiEnhance(selectedDrafts)}
                     className="inline-flex items-center gap-1.5 rounded-md bg-charcoal px-3 py-1 font-body text-[11.5px] font-semibold text-accent hover:bg-primary hover:text-white disabled:opacity-50"
                   >
@@ -1399,9 +1555,24 @@ export function UrlImportPanel({
                       <Wand2 className="h-3 w-3" />
                     )}
                     <span>
-                      AI Enhance SEO ({Math.min(selectedDrafts.length, 15)})
+                      {aiEnhanceProgress
+                        ? `AI Enhancing ${aiEnhanceProgress.done} / ${aiEnhanceProgress.total}...`
+                        : `AI Enhance SEO (All ${selectedDrafts.length})`}
                     </span>
                   </button>
+
+                  {aiEnhanceProgress && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        abortJobRef.current = true;
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-error/35 bg-error-container/50 px-2 py-1 font-body text-[11px] font-semibold text-error hover:bg-error-container"
+                    >
+                      <X className="h-3 w-3" />
+                      Stop AI
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -1417,7 +1588,12 @@ export function UrlImportPanel({
 
             <button
               type="button"
-              disabled={committing || selectedDrafts.length === 0}
+              disabled={
+                committing ||
+                fetching ||
+                aiEnhanceProgress !== null ||
+                selectedDrafts.length === 0
+              }
               onClick={handleCommitImport}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 font-body text-[13.5px] font-semibold text-on-primary shadow-xs transition-[transform,background-color] hover:bg-secondary active:scale-[0.97] disabled:opacity-50"
             >
@@ -1437,6 +1613,37 @@ export function UrlImportPanel({
               </span>
             </button>
           </div>
+
+          {(aiEnhanceProgress || commitProgress) && (
+            <div className="border-b border-outline-variant/80 bg-surface-container-low px-5 py-3">
+              {(() => {
+                const prog = commitProgress ?? aiEnhanceProgress!;
+                const pct = Math.max(
+                  3,
+                  Math.round((prog.done / Math.max(1, prog.total)) * 100)
+                );
+                const label = commitProgress
+                  ? "Saving products, compatibility links & Supabase Storage photos in 6-item batches..."
+                  : "Rewriting titles, SEO descriptions, specs & cross-reference MPNs with Gemini 3.5 AI in 6-item batches...";
+                return (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between font-mono text-[11.5px] font-semibold text-primary">
+                      <span>{label}</span>
+                      <span>
+                        {prog.done} / {prog.total} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-surface-container-high">
+                      <div
+                        className="h-full rounded-full bg-primary transition-[width] duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
 
           <div className="divide-y divide-outline-variant/75">
             {visibleDrafts.map((item) => {

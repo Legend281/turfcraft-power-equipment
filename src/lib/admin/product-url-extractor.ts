@@ -1706,11 +1706,11 @@ export async function mirrorRemoteImageToSupabase(params: {
 
 /**
  * Scans a partner category / collection / brand listing URL and extracts up to
- * 50 individual product page URLs (supports Shopify collections JSON + HTML links).
+ * 200 individual product page URLs (supports Shopify collections JSON + multi-page HTML links).
  */
 export async function scanCollectionPageForProductUrls(
   rawCollectionUrl: string,
-  limit = 50
+  limit = 200
 ): Promise<{
   ok: boolean;
   blocked?: boolean;
@@ -1731,120 +1731,177 @@ export async function scanCollectionPageForProductUrls(
   }
 
   const sourceHost = parsedUrl.hostname.replace(/^www\./, "");
-  const maxItems = Math.min(Math.max(1, limit), 50);
+  const maxItems = Math.min(Math.max(1, limit), 200);
 
   // Strategy 1: Native Shopify Collection JSON (/collections/<handle>/products.json)
+  // Supports up to 250 items per page natively — fetches 200 links in 1 fast JSON request!
   const shopifyColl = parsedUrl.pathname.match(/\/collections\/([^/?#]+)/i);
   if (shopifyColl?.[1]) {
-    const jsonEndpoint = `${parsedUrl.origin}/collections/${shopifyColl[1]}/products.json?limit=${maxItems}`;
-    try {
-      const res = await fetchTextSafe(jsonEndpoint, "application/json");
-      if (res.status === 200 && res.contentType.includes("json")) {
+    const startPage = Math.max(
+      1,
+      Number.parseInt(parsedUrl.searchParams.get("page") ?? "1", 10) || 1
+    );
+    const collected: string[] = [];
+    const seenHandles = new Set<string>();
+
+    for (let page = startPage; page < startPage + 2 && collected.length < maxItems; page++) {
+      const jsonEndpoint = `${parsedUrl.origin}/collections/${shopifyColl[1]}/products.json?limit=250&page=${page}`;
+      try {
+        const res = await fetchTextSafe(jsonEndpoint, "application/json");
+        if (res.status !== 200 || !res.contentType.includes("json")) break;
         const data = JSON.parse(res.text) as {
           products?: Array<{ handle?: string }>;
         };
-        const urls = (data.products ?? [])
-          .map((p) => (p.handle ? `${parsedUrl.origin}/products/${p.handle}` : ""))
-          .filter(Boolean)
-          .slice(0, maxItems);
-        if (urls.length > 0) {
-          return { ok: true, sourceHost, urls };
+        const pageProducts = data.products ?? [];
+        if (pageProducts.length === 0) break;
+        for (const p of pageProducts) {
+          if (p.handle && !seenHandles.has(p.handle)) {
+            seenHandles.add(p.handle);
+            collected.push(`${parsedUrl.origin}/products/${p.handle}`);
+            if (collected.length >= maxItems) break;
+          }
         }
+        if (pageProducts.length < 250) break;
+      } catch {
+        break;
       }
-    } catch {
-      // Fall back to HTML scan
+    }
+
+    if (collected.length > 0) {
+      return { ok: true, sourceHost, urls: collected.slice(0, maxItems) };
     }
   }
 
-  // Strategy 2: HTML link discovery on category/brand page
+  // Strategy 2: HTML link discovery on category/brand page (follows up to 4 pages if needed)
   try {
-    const res = await fetchTextSafe(
-      parsedUrl.toString(),
-      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-    );
-
-    if (isBotChallengePage(res.status, res.text)) {
-      return {
-        ok: false,
-        blocked: true,
-        sourceHost,
-        urls: [],
-        error:
-          "This site uses anti-bot / Cloudflare protection on its category page. Open individual product pages and use Smart Paste (Ctrl+V) instead.",
-      };
-    }
-
-    if (res.status >= 400 || !res.text) {
-      return {
-        ok: false,
-        sourceHost,
-        urls: [],
-        error: `Category page returned HTTP ${res.status}.`,
-      };
-    }
-
-    const baseOrigin = new URL(res.finalUrl).origin;
-    const cleanedHtml = res.text
-      .replace(/<header[\s\S]*?<\/header>/gi, " ")
-      .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
-      .replace(/<nav[\s\S]*?<\/nav>/gi, " ");
-
-    const hrefRegex = /<a[^>]+href=["']([^"'#]+)["']/gi;
     const highConfidence: string[] = [];
     const mediumConfidence: string[] = [];
     const seen = new Set<string>();
+    const visitedPages = new Set<string>();
+    let currentPageUrl: string | null = parsedUrl.toString();
 
     const nonProductPath =
       /\/(cart|checkout|account|login|register|search|blog|blogs|news|contact|about|privacy|terms|faq|support|help|pages|policies|wishlist|compare|tag|tags|author|wp-content|wp-json|feed)(\/|$)/i;
 
-    let m: RegExpExecArray | null;
-    while ((m = hrefRegex.exec(cleanedHtml)) !== null) {
-      const rawHref = (m[1] ?? "").trim();
-      if (!rawHref || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:") || rawHref.startsWith("javascript:")) {
-        continue;
-      }
-      const resolved = resolveUrl(rawHref, res.finalUrl);
-      if (!resolved) continue;
+    for (let pageIdx = 0; pageIdx < 4 && currentPageUrl; pageIdx++) {
+      if (visitedPages.has(currentPageUrl)) break;
+      visitedPages.add(currentPageUrl);
 
-      let u: URL;
-      try {
-        u = new URL(resolved);
-      } catch {
-        continue;
-      }
-      if (u.origin !== baseOrigin) continue;
-      if (u.pathname === parsedUrl.pathname || u.pathname === "/") continue;
-      if (nonProductPath.test(u.pathname)) continue;
-      if (/\.(pdf|jpg|jpeg|png|webp|gif|svg|css|js|xml|zip)$/i.test(u.pathname)) {
-        continue;
+      const res = await fetchTextSafe(
+        currentPageUrl,
+        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      );
+
+      if (pageIdx === 0 && isBotChallengePage(res.status, res.text)) {
+        return {
+          ok: false,
+          blocked: true,
+          sourceHost,
+          urls: [],
+          error:
+            "This site uses anti-bot / Cloudflare protection on its category page. Open individual product pages and use Smart Paste (Ctrl+V) instead.",
+        };
       }
 
-      // Normalize tracking query params
-      u.search = "";
-      u.hash = "";
-      const canonical = u.toString();
-      if (seen.has(canonical)) continue;
-      seen.add(canonical);
-
-      if (
-        /\/(products?|item|p|pd|dp|sku|parts?|mowers?|engines?)\/[^/]+/i.test(
-          u.pathname
-        )
-      ) {
-        highConfidence.push(canonical);
-      } else if (
-        u.pathname.split("/").filter(Boolean).length >= 2 &&
-        /[a-z0-9]+-[a-z0-9]+/i.test(u.pathname) &&
-        !/\/(collections?|product-category|categories?|brands?)\/[^/]+\/?$/i.test(
-          u.pathname
-        )
-      ) {
-        mediumConfidence.push(canonical);
+      if (res.status >= 400 || !res.text) {
+        if (pageIdx === 0) {
+          return {
+            ok: false,
+            sourceHost,
+            urls: [],
+            error: `Category page returned HTTP ${res.status}.`,
+          };
+        }
+        break;
       }
+
+      const baseOrigin = new URL(res.finalUrl).origin;
+
+      // Detect next-page pagination link before stripping header/footer
+      let nextPageUrl: string | null = null;
+      const relNextMatch =
+        res.text.match(/<link[^>]+rel=["']next["'][^>]+href=["']([^"']+)["']/i) ??
+        res.text.match(/<a[^>]+rel=["']next["'][^>]+href=["']([^"']+)["']/i) ??
+        res.text.match(
+          /<a[^>]+href=["']([^"']*(?:[?&]page=|\/page\/)\d+[^"']*)["'][^>]*>\s*(?:Next|›|»|&raquo;|&rsaquo;)/i
+        );
+      if (relNextMatch?.[1]) {
+        const resolvedNext = resolveUrl(relNextMatch[1], res.finalUrl);
+        if (resolvedNext && resolvedNext.startsWith(baseOrigin)) {
+          nextPageUrl = resolvedNext;
+        }
+      }
+
+      const cleanedHtml = res.text
+        .replace(/<header[\s\S]*?<\/header>/gi, " ")
+        .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+        .replace(/<nav[\s\S]*?<\/nav>/gi, " ");
+
+      const hrefRegex = /<a[^>]+href=["']([^"'#]+)["']/gi;
+      const beforeCount = highConfidence.length + mediumConfidence.length;
+
+      let m: RegExpExecArray | null;
+      while ((m = hrefRegex.exec(cleanedHtml)) !== null) {
+        const rawHref = (m[1] ?? "").trim();
+        if (
+          !rawHref ||
+          rawHref.startsWith("mailto:") ||
+          rawHref.startsWith("tel:") ||
+          rawHref.startsWith("javascript:")
+        ) {
+          continue;
+        }
+        const resolved = resolveUrl(rawHref, res.finalUrl);
+        if (!resolved) continue;
+
+        let u: URL;
+        try {
+          u = new URL(resolved);
+        } catch {
+          continue;
+        }
+        if (u.origin !== baseOrigin) continue;
+        if (u.pathname === parsedUrl.pathname || u.pathname === "/") continue;
+        if (nonProductPath.test(u.pathname)) continue;
+        if (/\.(pdf|jpg|jpeg|png|webp|gif|svg|css|js|xml|zip)$/i.test(u.pathname)) {
+          continue;
+        }
+
+        // Normalize tracking query params
+        u.search = "";
+        u.hash = "";
+        const canonical = u.toString();
+        if (seen.has(canonical)) continue;
+        seen.add(canonical);
+
+        if (
+          /\/(products?|item|p|pd|dp|sku|parts?|mowers?|engines?)\/[^/]+/i.test(
+            u.pathname
+          )
+        ) {
+          highConfidence.push(canonical);
+        } else if (
+          u.pathname.split("/").filter(Boolean).length >= 2 &&
+          /[a-z0-9]+-[a-z0-9]+/i.test(u.pathname) &&
+          !/\/(collections?|product-category|categories?|brands?)\/[^/]+\/?$/i.test(
+            u.pathname
+          )
+        ) {
+          mediumConfidence.push(canonical);
+        }
+      }
+
+      const afterCount = highConfidence.length + mediumConfidence.length;
+      if (highConfidence.length >= maxItems || afterCount === beforeCount) {
+        break;
+      }
+      currentPageUrl = nextPageUrl;
     }
 
     const combined = (
-      highConfidence.length >= 2 ? highConfidence : [...highConfidence, ...mediumConfidence]
+      highConfidence.length >= 2
+        ? highConfidence
+        : [...highConfidence, ...mediumConfidence]
     ).slice(0, maxItems);
 
     if (combined.length === 0) {

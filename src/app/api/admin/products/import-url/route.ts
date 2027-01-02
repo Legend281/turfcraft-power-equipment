@@ -28,7 +28,7 @@ export const maxDuration = 60;
 
 const previewRequestSchema = z.object({
   action: z.literal("preview"),
-  urls: z.array(z.string().trim().min(5).max(2000)).min(1).max(50),
+  urls: z.array(z.string().trim().min(5).max(2000)).min(1).max(200),
   defaults: z
     .object({
       department: z
@@ -63,7 +63,7 @@ const previewRequestSchema = z.object({
 const scanCollectionSchema = z.object({
   action: z.literal("scan-collection"),
   collectionUrl: z.string().trim().min(5).max(2000),
-  limit: z.number().int().min(1).max(50).optional().default(50),
+  limit: z.number().int().min(1).max(200).optional().default(200),
 });
 
 const parseTextRequestSchema = z.object({
@@ -173,7 +173,7 @@ const commitItemSchema = z.object({
 const commitRequestSchema = z.object({
   action: z.literal("commit"),
   mirrorImages: z.boolean().default(true),
-  items: z.array(commitItemSchema).min(1).max(50),
+  items: z.array(commitItemSchema).min(1).max(200),
 });
 
 async function runWithConcurrency<T, R>(
@@ -425,7 +425,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(scan);
     }
 
-    // ACTION 1: Fetch & preview 1..50 partner product URLs
+    // ACTION 1: Fetch & preview 1..200 partner product URLs (UI chunks in 20s for fast streaming)
     if (body.action === "preview") {
       const parsed = previewRequestSchema.safeParse(body);
       if (!parsed.success) {
@@ -433,7 +433,7 @@ export async function POST(request: NextRequest) {
           {
             error:
               parsed.error.issues[0]?.message ??
-              "Provide between 1 and 50 valid product URLs.",
+              "Provide between 1 and 200 valid product URLs.",
           },
           { status: 400 }
         );
@@ -441,7 +441,7 @@ export async function POST(request: NextRequest) {
 
       const uniqueUrls = Array.from(
         new Set(parsed.data.urls.map((u) => u.trim()).filter(Boolean))
-      ).slice(0, 50);
+      ).slice(0, 200);
 
       const [brandsRes, catsRes, existingProducts] = await Promise.all([
         db.from("brands").select("id, name, slug").eq("is_active", true),

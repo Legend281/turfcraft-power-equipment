@@ -8,9 +8,11 @@ import { sanitizeProductSpecifications } from "@/lib/admin/spec-sanitizer";
 
 const DEFAULT_MODEL_CANDIDATES = [
   process.env.GEMINI_MODEL?.trim(),
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
-  "gemini-2.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3-flash-preview",
+  "gemini-flash-lite-latest",
 ].filter((m): m is string => Boolean(m));
 
 export function isGeminiConfigured(): boolean {
@@ -186,7 +188,9 @@ ${JSON.stringify(
   2
 )}`;
 
-  const raw = await callGeminiJson<Partial<AiEnhancedProductOutput>>(prompt);
+  const raw = await callGeminiJson<Partial<AiEnhancedProductOutput>>(prompt, {
+    maxRateLimitRetries: 2,
+  });
 
   const cleanSpecs: Record<string, string> = {};
   if (raw.specifications && typeof raw.specifications === "object") {
@@ -285,7 +289,9 @@ ${JSON.stringify(
   2
 )}`;
 
-  const raw = await callGeminiJson<Partial<AiEnhancedJunkyardOutput>>(prompt);
+  const raw = await callGeminiJson<Partial<AiEnhancedJunkyardOutput>>(prompt, {
+    maxRateLimitRetries: 2,
+  });
 
   const validTypes = new Set([
     "Zero-Turn Mower",

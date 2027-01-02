@@ -324,7 +324,7 @@ export function CsvImportClient({
             Bulk Product Import &amp; Export
           </h1>
           <p className="mt-1 font-body text-[13.5px] text-on-surface-variant">
-            Smart-import up to 50 products from partner URLs, paste raw listings, upload CSVs, or import salvage donor machines to /junkyard — with automatic 45-brand &amp; 1,835-model detection ({totalCatalogProducts} live products).
+            Smart-import up to 200 products from partner URLs, paste raw listings, upload CSVs, or import salvage donor machines to /junkyard — with automatic 45-brand &amp; 1,835-model detection ({totalCatalogProducts} live products).
           </p>
         </div>
 

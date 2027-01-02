@@ -105,69 +105,107 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Mode: product (single or batch up to 15)
-    const results = [];
-    for (const item of parsed.data.items) {
-      const brandObj = brandList.find((b) => b.slug === item.brandSlug);
-      const enhanced = await enhanceProductWithGemini({
-        name: item.name,
-        brandName: brandObj?.name,
-        department: item.department,
-        condition: item.condition,
-        sku: item.sku,
-        mpn: item.mpn,
-        priceDollars: item.priceDollars,
-        description: item.description,
-        specifications: item.specifications,
-      });
+    // Mode: product (fast concurrent batch; UI chunks up to 200 items in batches of 6)
+    const items = parsed.data.items;
+    const results: Array<{
+      id: string | undefined;
+      name: string;
+      brandSlug: string;
+      shortDescription: string;
+      description: string;
+      specifications: Record<string, string>;
+      crossReferenceMpns: string[];
+      compatibleModelSlugs: string[];
+      usedYear: number | null;
+      usedHours: number | null;
+    }> = [];
+    const errors: Array<{ id?: string; name: string; error: string }> = [];
 
-      const resolvedBrandSlug =
-        item.brandSlug ||
-        matchSmartBrandSlug({
-          detectedBrand: null,
-          title: enhanced.name,
-          description: `${enhanced.description} ${enhanced.detectedModelHints.join(" ")}`,
-          departmentTarget:
-            item.department === "engines" ? "engines" : "auto",
-          brands: brandList,
-        });
+    const concurrency = Math.min(3, items.length);
+    let cursor = 0;
 
-      const mergedSpecs =
-        item.department === "engines"
-          ? extractEngineSpecifications(
-              `${enhanced.name}\n${enhanced.description}`,
-              enhanced.specifications
-            )
-          : enhanced.specifications;
+    await Promise.all(
+      Array.from({ length: concurrency }, async () => {
+        while (cursor < items.length) {
+          const item = items[cursor++]!;
+          try {
+            const brandObj = brandList.find((b) => b.slug === item.brandSlug);
+            const enhanced = await enhanceProductWithGemini({
+              name: item.name,
+              brandName: brandObj?.name,
+              department: item.department,
+              condition: item.condition,
+              sku: item.sku,
+              mpn: item.mpn,
+              priceDollars: item.priceDollars,
+              description: item.description,
+              specifications: item.specifications,
+            });
 
-      const autoModels = detectCompatibleModelSlugs({
-        brandSlug: resolvedBrandSlug,
-        name: `${enhanced.name} ${enhanced.detectedModelHints.join(" ")}`,
-        mpn: item.mpn,
-        sku: item.sku,
-        description: enhanced.description,
-        specifications: mergedSpecs,
-      });
+            const resolvedBrandSlug =
+              item.brandSlug ||
+              matchSmartBrandSlug({
+                detectedBrand: null,
+                title: enhanced.name,
+                description: `${enhanced.description} ${enhanced.detectedModelHints.join(" ")}`,
+                departmentTarget:
+                  item.department === "engines" ? "engines" : "auto",
+                brands: brandList,
+              });
 
-      const mergedModels = Array.from(
-        new Set([...item.compatibleModelSlugs, ...autoModels])
-      ).slice(0, 30);
+            const mergedSpecs =
+              item.department === "engines"
+                ? extractEngineSpecifications(
+                    `${enhanced.name}\n${enhanced.description}`,
+                    enhanced.specifications
+                  )
+                : enhanced.specifications;
 
-      results.push({
-        id: item.id,
-        name: enhanced.name,
-        brandSlug: resolvedBrandSlug,
-        shortDescription: enhanced.shortDescription,
-        description: enhanced.description,
-        specifications: mergedSpecs,
-        crossReferenceMpns: enhanced.crossReferenceMpns,
-        compatibleModelSlugs: mergedModels,
-        usedYear: enhanced.usedYear,
-        usedHours: enhanced.usedHours,
-      });
+            const autoModels = detectCompatibleModelSlugs({
+              brandSlug: resolvedBrandSlug,
+              name: `${enhanced.name} ${enhanced.detectedModelHints.join(" ")}`,
+              mpn: item.mpn,
+              sku: item.sku,
+              description: enhanced.description,
+              specifications: mergedSpecs,
+            });
+
+            const mergedModels = Array.from(
+              new Set([...item.compatibleModelSlugs, ...autoModels])
+            ).slice(0, 30);
+
+            results.push({
+              id: item.id,
+              name: enhanced.name,
+              brandSlug: resolvedBrandSlug,
+              shortDescription: enhanced.shortDescription,
+              description: enhanced.description,
+              specifications: mergedSpecs,
+              crossReferenceMpns: enhanced.crossReferenceMpns,
+              compatibleModelSlugs: mergedModels,
+              usedYear: enhanced.usedYear,
+              usedHours: enhanced.usedHours,
+            });
+          } catch (err) {
+            errors.push({
+              id: item.id,
+              name: item.name,
+              error:
+                err instanceof Error ? err.message : "AI SEO Enhance failed.",
+            });
+          }
+        }
+      })
+    );
+
+    if (results.length === 0 && errors.length > 0) {
+      return NextResponse.json(
+        { error: errors[0]!.error, items: [], errors },
+        { status: 502 }
+      );
     }
 
-    return NextResponse.json({ items: results });
+    return NextResponse.json({ items: results, errors });
   } catch (error) {
     return handleAdminApiError(error);
   }
