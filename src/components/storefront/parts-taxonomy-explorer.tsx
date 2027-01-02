@@ -72,23 +72,42 @@ type SortKey = "featured" | "price-asc" | "price-desc";
 interface PartsTaxonomyExplorerProps {
   department: "new-parts" | "used-parts";
   products: StorefrontProduct[];
+  brandName?: string;
+  modelNumber?: string;
+  equipmentType?: string;
+  onShowAllProducts?: () => void;
   onSwitchToBrands?: () => void;
 }
 
 /**
  * Open, precision-retail 2-column Parts Directory (McMaster-Carr / PartsTree style).
+ * Scoped to the selected Brand -> Model (Step 3 of Brand -> Model -> Select Part).
  * Left rail: flat 13-system index (no repetitive boxed cards).
- * Right canvas: live search, mower-type quick filters, crisp 3-column typographic part links,
- * and an un-boxed product listing stage when any part or system is selected.
+ * Right canvas: live search, crisp 3-column typographic part links, and un-boxed
+ * product results (or pre-filled Brand + Model + Part counter request).
  */
 export function PartsTaxonomyExplorer({
   department,
   products,
+  brandName,
+  modelNumber,
+  equipmentType,
+  onShowAllProducts,
   onSwitchToBrands,
 }: PartsTaxonomyExplorerProps) {
   const { storeSettings } = useStorefront();
   const isUsed = department === "used-parts";
   const conditionLabel = isUsed ? "Used OEM" : "New OEM";
+  const machineLabel = [brandName, modelNumber].filter(Boolean).join(" ");
+
+  function buildPartContactHref(partName: string): string {
+    const params = new URLSearchParams();
+    if (brandName) params.set("brand", brandName);
+    if (modelNumber) params.set("model", modelNumber);
+    params.set("part", partName);
+    params.set("condition", isUsed ? "used" : "new");
+    return `/contact?${params.toString()}`;
+  }
 
   const [partQuery, setPartQuery] = React.useState("");
   const [activeSystemId, setActiveSystemId] =
@@ -362,7 +381,11 @@ export function PartsTaxonomyExplorer({
               type="search"
               value={partQuery}
               onChange={(e) => setPartQuery(e.target.value)}
-              placeholder={`Search all ${TOTAL_PART_TYPE_COUNT} mower parts (carburetor, spindle, deck belt, PTO clutch, hydro pump)...`}
+              placeholder={
+                machineLabel
+                  ? `Search ${TOTAL_PART_TYPE_COUNT} ${machineLabel} parts (carburetor, spindle, deck belt, PTO clutch)...`
+                  : `Search all ${TOTAL_PART_TYPE_COUNT} mower parts (carburetor, spindle, deck belt, PTO clutch, hydro pump)...`
+              }
               aria-label={`Search ${TOTAL_PART_TYPE_COUNT} lawn mower parts`}
               className="w-full pl-10 pr-9 py-2.5 bg-surface-container-low border border-outline-variant rounded-md font-body text-body-md text-on-surface placeholder:text-muted-text focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
             />
@@ -378,41 +401,58 @@ export function PartsTaxonomyExplorer({
             )}
           </div>
 
-          {/* Inline Mower Type Pills (Section 14) */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-label text-xs text-muted-text mr-1 hidden sm:inline">
-              Mower Type:
-            </span>
-            {MOWER_TYPE_PARTS_SHORTCUTS.map((shortcut) => {
-              const active = selectedMowerTypeId === shortcut.id;
-              const matchCount = counts.byMowerType[shortcut.id] ?? 0;
-              return (
-                <button
-                  key={shortcut.id}
-                  type="button"
-                  onClick={() => handleSelectMowerType(shortcut)}
-                  aria-pressed={active}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-xs transition-colors",
-                    active
-                      ? "bg-primary text-on-primary"
-                      : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                  )}
-                >
-                  <span>{shortcut.shortLabel}</span>
-                  {matchCount > 0 && (
-                    <span
+          {/* Right Action: Show All Model Parts (when scoped to a model with stock) OR Mower Type Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            {onShowAllProducts && products.length > 0 && (
+              <button
+                type="button"
+                onClick={onShowAllProducts}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-primary/35 bg-primary-container/30 text-primary hover:bg-primary hover:text-on-primary font-label text-xs transition-colors"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  View All {products.length}{" "}
+                  {machineLabel ? `${machineLabel} ` : ""}Parts
+                </span>
+              </button>
+            )}
+            {!equipmentType && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-label text-xs text-muted-text mr-1 hidden sm:inline">
+                  Mower Type:
+                </span>
+                {MOWER_TYPE_PARTS_SHORTCUTS.map((shortcut) => {
+                  const active = selectedMowerTypeId === shortcut.id;
+                  const matchCount = counts.byMowerType[shortcut.id] ?? 0;
+                  return (
+                    <button
+                      key={shortcut.id}
+                      type="button"
+                      onClick={() => handleSelectMowerType(shortcut)}
+                      aria-pressed={active}
                       className={cn(
-                        "font-mono text-[10.5px] tabular-nums",
-                        active ? "text-accent" : "text-primary"
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-xs transition-colors",
+                        active
+                          ? "bg-primary text-on-primary"
+                          : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                       )}
                     >
-                      {matchCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                      <span>{shortcut.shortLabel}</span>
+                      {matchCount > 0 && (
+                        <span
+                          className={cn(
+                            "font-mono text-[10.5px] tabular-nums",
+                            active ? "text-accent" : "text-primary"
+                          )}
+                        >
+                          {matchCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -567,7 +607,7 @@ export function PartsTaxonomyExplorer({
                     href={
                       isUsed
                         ? "/junkyard#pull-request"
-                        : `/contact?part=${encodeURIComponent(partQuery.trim())}&condition=new`
+                        : buildPartContactHref(partQuery.trim())
                     }
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-primary text-on-primary rounded font-label text-label-md hover:bg-secondary shrink-0 self-start"
                   >
@@ -725,19 +765,22 @@ export function PartsTaxonomyExplorer({
                     <div className="max-w-xl">
                       <h4 className="font-headline text-title-lg text-on-surface">
                         No {conditionLabel} &ldquo;{activeSelectionTitle}&rdquo;
-                        listed online yet
+                        {machineLabel ? ` for ${machineLabel}` : ""} listed
+                        online yet
                       </h4>
                       <p className="font-body text-body-sm text-on-surface-variant mt-1">
-                        Send us your mower brand and model number — we stock and
-                        pull {activeSelectionTitle.toLowerCase()} through our
-                        parts desk ({storeSettings.phone}) and reply same day.
+                        We stock and pull{" "}
+                        {machineLabel ? `${machineLabel} ` : ""}
+                        {activeSelectionTitle.toLowerCase()} through our parts
+                        desk ({storeSettings.phone}). Request it below and our
+                        counter will confirm fitment &amp; pricing same day.
                       </p>
                     </div>
                     <Link
                       href={
                         isUsed
                           ? "/junkyard#pull-request"
-                          : `/contact?part=${encodeURIComponent(activeSelectionTitle)}&condition=new`
+                          : buildPartContactHref(activeSelectionTitle)
                       }
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-primary text-on-primary rounded font-label text-label-md hover:bg-secondary shrink-0 self-start"
                     >
@@ -825,6 +868,12 @@ export function PartsTaxonomyExplorer({
                 <div>
                   <h3 className="font-headline text-headline-md text-on-surface">
                     {activeSystem.name}
+                    {machineLabel ? (
+                      <span className="font-body text-title-md font-normal text-on-surface-variant">
+                        {" "}
+                        · {machineLabel}
+                      </span>
+                    ) : null}
                   </h3>
                   <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
                     {activeSystem.tagline}

@@ -458,7 +458,7 @@ export function buildSearchAutocomplete(
         name: part.name,
         systemName: sys.name,
         count,
-        href: `/new-parts?part=${encodeURIComponent(part.slug)}`,
+        href: `/shop?q=${encodeURIComponent(part.name)}&category=mower-engine-parts`,
       });
     }
   }

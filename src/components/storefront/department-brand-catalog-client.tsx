@@ -24,6 +24,7 @@ import {
 import type { StorefrontBrandModel } from "@/lib/data/brand-models-catalog";
 import { cn, normalizePartNumber } from "@/lib/utils";
 import { PaginationBar, SectionContainer, usePagination } from "@/components/ui";
+import { PartsTaxonomyExplorer } from "./parts-taxonomy-explorer";
 import { ProductCard } from "./product-card";
 import { ProductListRow } from "./product-list-row";
 import { useStorefront } from "./storefront-provider";
@@ -61,11 +62,14 @@ export function DepartmentBrandCatalogClient({
   const config = STOREFRONT_DEPARTMENTS[department];
   const isMowerDept =
     department === "new-mowers" || department === "used-mowers";
+  const isPartsDept =
+    department === "new-parts" || department === "used-parts";
 
   const [query, setQuery] = React.useState("");
   const [subFilter, setSubFilter] = React.useState("all");
   const [sortBy, setSortBy] = React.useState<SortKey>("featured");
   const [viewMode, setViewMode] = React.useState<"grid" | "list">("grid");
+  const [showAllModelParts, setShowAllModelParts] = React.useState(false);
   const listRef = React.useRef<HTMLDivElement>(null);
 
   // Counts for switching across departments for this same brand (live Supabase counts)
@@ -289,8 +293,42 @@ export function DepartmentBrandCatalogClient({
       {/* Brand + Department Filtered Catalog */}
       <section ref={listRef} className="py-gutter-xl lg:py-section-sm">
         <SectionContainer className="flex flex-col gap-gutter-lg">
-          {products.length > 0 ? (
+          {isPartsDept && !showAllModelParts ? (
+            <PartsTaxonomyExplorer
+              department={department}
+              products={products}
+              brandName={brand.name}
+              modelNumber={model?.modelNumber}
+              equipmentType={model?.equipmentType}
+              onShowAllProducts={
+                products.length > 0
+                  ? () => setShowAllModelParts(true)
+                  : undefined
+              }
+            />
+          ) : products.length > 0 ? (
             <>
+              {isPartsDept && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllModelParts(false)}
+                    className="inline-flex items-center gap-1.5 font-label text-xs text-primary hover:underline"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      Back to{" "}
+                      {model
+                        ? `${brand.name} ${model.modelNumber}`
+                        : brand.name}{" "}
+                      Parts by System
+                    </span>
+                  </button>
+                  <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+                    Showing all {products.length} listings
+                  </span>
+                </div>
+              )}
               {/* Toolbar */}
               <div className="bg-surface border border-outline-variant rounded-md p-gutter-md flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
                 <div className="flex flex-wrap items-center gap-gutter-sm">
